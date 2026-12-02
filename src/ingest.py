@@ -6,6 +6,7 @@ Page numbers are PDF page numbers (what a PDF viewer shows), starting at 1.
 
 from __future__ import annotations
 
+import time
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
@@ -93,10 +94,44 @@ def chunk_pages(pages: list[Page], chunk_words: int, overlap_words: int) -> list
     return [chunk for page in pages for chunk in split_page(page, chunk_words, overlap_words)]
 
 
-def index_chunks(chunks: list[Chunk], store: VectorStore) -> None:
-    """Embed the chunks and add them to the vector store, with doc name and page."""
-    store.add(
-        ids=[chunk.id for chunk in chunks],
-        texts=[chunk.text for chunk in chunks],
-        metadatas=[{"doc_name": chunk.doc_name, "page": chunk.page} for chunk in chunks],
+def index_chunks(chunks: list[Chunk], store: VectorStore, batch_size: int = 64) -> None:
+    """Embed the chunks and add them to the vector store in batches, with doc name and page."""
+    if batch_size < 1:
+        raise ValueError(f"batch_size must be at least 1, got {batch_size}.")
+    for start in range(0, len(chunks), batch_size):
+        batch = chunks[start : start + batch_size]
+        store.add(
+            ids=[chunk.id for chunk in batch],
+            texts=[chunk.text for chunk in batch],
+            metadatas=[{"doc_name": chunk.doc_name, "page": chunk.page} for chunk in batch],
+        )
+
+
+@dataclass(frozen=True)
+class DocumentReport:
+    """What indexing one PDF produced."""
+
+    doc_name: str
+    pages_with_text: int
+    chunks: int
+    seconds: float
+
+
+def index_document(
+    path: str | Path,
+    store: VectorStore,
+    chunk_words: int,
+    overlap_words: int,
+    batch_size: int = 64,
+) -> DocumentReport:
+    """Read, chunk and index one PDF, and report how much it added."""
+    start = time.perf_counter()
+    pages = load_pdf(path)
+    chunks = chunk_pages(pages, chunk_words, overlap_words)
+    index_chunks(chunks, store, batch_size)
+    return DocumentReport(
+        doc_name=Path(path).stem,
+        pages_with_text=len(pages),
+        chunks=len(chunks),
+        seconds=time.perf_counter() - start,
     )

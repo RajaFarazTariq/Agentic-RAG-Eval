@@ -20,7 +20,7 @@ flowchart TB
 
 1. **Read:** PyMuPDF extracts the text of every page. The text is normalized, so typographic ligatures like "ﬁ" become plain "fi" and search still matches.
 2. **Chunk:** each page is split into 200-word chunks that overlap by 40 words. Every chunk keeps its document name and page number.
-3. **Embed and store:** BGE-M3 turns each chunk into a vector of 1,024 numbers that captures its meaning. The vectors are stored in Chroma.
+3. **Embed and store:** BGE-M3 turns each chunk into a vector of 1,024 numbers that captures its meaning. The vectors are saved in a Chroma index on disk, with a manifest recording the exact model version and chunk settings used.
 4. **Retrieve:** the question is embedded the same way, and the chunks closest in meaning (cosine similarity) are returned.
 5. **Answer:** the LLM is instructed to answer only from those chunks and to cite them as `[document, p. N]`. If they don't contain the answer, it should reply "I couldn't find this in the documents."
 
@@ -33,7 +33,7 @@ flowchart TB
 | `configs/base.yaml` | All settings: models, server address, chunk size, top-k |
 | `data/sources.csv` | Links to the source documents (the PDFs are downloaded, not stored here) |
 | `src/` | The project code, one file per job |
-| `scripts/` | Things you run: data download and demos |
+| `scripts/` | Things you run: data download, index build, questions and demos |
 | `tests/` | Automatic checks (pytest) |
 
 | Module | Job |
@@ -56,14 +56,18 @@ py -m venv .venv
 python -m pip install -r requirements.txt
 ollama pull qwen2.5:3b
 
-python -m scripts.download_data   # download the source PDFs
-python -m scripts.demo_rag        # answer questions about an HEC policy, with page citations
+python -m scripts.download_data   # download the 42 source PDFs
+python -m scripts.build_index     # build the search index (minutes on a GPU, hours on an older CPU)
+python -m scripts.ask "What is the minimum CGPA for an Associate Degree?"
 ```
 
-Smaller demos:
+`python -m scripts.ask "..." --retrieve-only` shows the closest chunks without calling the LLM. `python -m scripts.build_index --limit 2` indexes only the first two documents, for a quick check.
+
+Demos:
 
 | Command | What it shows |
 |---|---|
+| `python -m scripts.demo_rag` | Answer questions about one HEC policy, with page citations (builds a small index in memory) |
 | `python -m scripts.demo_llm` | Ask the LLM directly |
 | `python -m scripts.demo_search` | Search sentences by meaning (first run downloads BGE-M3, about 2.3 GB) |
 | `python -m scripts.demo_graph` | A small LangGraph with a conditional edge and a capped retry loop: the shape of the agentic graph, with stand-in steps instead of models |

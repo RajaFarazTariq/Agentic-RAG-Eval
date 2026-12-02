@@ -99,6 +99,17 @@ def test_real_policy_search_finds_the_page_with_the_answer(embedder, config):
     assert "120-144 credit hours" in best.text
 
 
+def test_saved_index_survives_reopening_and_reset_empties_it(embedder, tmp_path):
+    path = str(tmp_path / "index")
+    VectorStore(embedder, collection_name="docs", path=path).add(ids=IDS, texts=TEXTS)
+
+    reopened = VectorStore(embedder, collection_name="docs", path=path)
+    assert reopened.count() == len(TEXTS)
+    assert reopened.search("MS fee", top_k=1)[0].id == "fee"
+
+    assert VectorStore(embedder, collection_name="docs", path=path, reset=True).count() == 0
+
+
 def test_bad_inputs_are_rejected(embedder):
     store = new_store(embedder)
     with pytest.raises(ValueError):
