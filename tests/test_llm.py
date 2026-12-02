@@ -4,6 +4,8 @@ Tests marked `integration` need the model server (Ollama) and are skipped
 automatically when it isn't running.
 """
 
+from collections.abc import Iterator
+
 import pytest
 import requests
 
@@ -20,12 +22,30 @@ def _server_is_running(base_url: str) -> bool:
     return True
 
 
+def _unload_model(client: LLMClient) -> None:
+    """Ask Ollama to free the model's memory now, so later tests have room for BGE-M3.
+
+    Ollama keeps a model in memory for 5 minutes after use; on a 16 GB laptop that can
+    leave too little memory for the next model. Other servers just don't answer this.
+    """
+    server_root = client.base_url.removesuffix("/v1")
+    try:
+        requests.post(
+            f"{server_root}/api/generate",
+            json={"model": client.model, "keep_alive": 0},
+            timeout=30,
+        )
+    except requests.RequestException:
+        pass
+
+
 @pytest.fixture(scope="module")
-def client(config) -> LLMClient:
+def client(config) -> Iterator[LLMClient]:
     client = LLMClient.from_config(config["llm"])
     if not _server_is_running(client.base_url):
         pytest.skip(f"model server not running at {client.base_url}")
-    return client
+    yield client
+    _unload_model(client)  # runs after the last test in this file
 
 
 def test_unreachable_server_gives_clear_error():

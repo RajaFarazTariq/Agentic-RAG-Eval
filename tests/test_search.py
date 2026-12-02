@@ -3,6 +3,7 @@
 They load BGE-M3, so they are marked `integration` (slower).
 """
 
+import threading
 import uuid
 
 import numpy as np
@@ -36,6 +37,13 @@ def store(embedder) -> VectorStore:
     store = new_store(embedder)
     store.add(ids=IDS, texts=TEXTS, metadatas=[{"topic": topic} for topic in IDS])
     return store
+
+
+def test_loading_starts_no_background_download(embedder):
+    # transformers can start a thread that downloads a converted copy of the weights;
+    # src/embeddings.py switches it off (we never use that copy).
+    running = [thread.name for thread in threading.enumerate()]
+    assert "Thread-auto_conversion" not in running
 
 
 def test_vectors_have_the_right_shape_and_length_one(embedder):

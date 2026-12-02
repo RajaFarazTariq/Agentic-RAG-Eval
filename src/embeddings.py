@@ -5,6 +5,7 @@ Texts with similar meanings get similar vectors, even when they share no words.
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 import numpy as np
@@ -23,6 +24,10 @@ class Embedder:
     ) -> None:
         self.model_name = model_name
         self.batch_size = batch_size
+        # When transformers loads a .bin weights file, it starts a background download of a
+        # converted .safetensors copy "for next time". We never use that copy (the revision is
+        # pinned), and an unfinished download can crash Python at exit. This switch turns it off.
+        os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
         # device=None lets the library pick the GPU if there is one, otherwise the CPU.
         self.model = SentenceTransformer(model_name, revision=revision, device=device)
 
