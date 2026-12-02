@@ -226,4 +226,4 @@ __marimo__/
 data/raw/
 
 # Saved search index (re-create with: python -m scripts.build_index)
-data/index/
+data/index*/

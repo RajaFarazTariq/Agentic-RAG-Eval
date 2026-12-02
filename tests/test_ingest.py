@@ -83,9 +83,11 @@ class FakeStore:
 
     def __init__(self) -> None:
         self.batches: list[tuple[list[str], list[str], list[dict]]] = []
+        self.embedded: list[list[str] | None] = []
 
-    def add(self, ids, texts, metadatas=None):
+    def add(self, ids, texts, metadatas=None, embed_texts=None):
         self.batches.append((ids, texts, metadatas))
+        self.embedded.append(embed_texts)
 
 
 def test_index_chunks_adds_in_batches_with_doc_and_page():
@@ -98,6 +100,22 @@ def test_index_chunks_adds_in_batches_with_doc_and_page():
     all_ids = [chunk_id for ids, _, _ in store.batches for chunk_id in ids]
     assert all_ids == [chunk.id for chunk in chunks]  # nothing lost or repeated
     assert store.batches[2][2] == [{"doc_name": "doc", "page": 3}]
+
+
+def test_title_is_embedded_but_the_stored_text_stays_plain():
+    chunks = chunk_pages([make_page(5)], chunk_words=200, overlap_words=0)
+    store = FakeStore()
+    index_chunks(chunks, store, title="UET Lahore Semester Regulations")
+
+    stored_texts = store.batches[0][1]
+    assert stored_texts == ["w0 w1 w2 w3 w4"]
+    assert store.embedded[0] == ["UET Lahore Semester Regulations\n\nw0 w1 w2 w3 w4"]
+
+
+def test_without_a_title_the_text_itself_is_embedded():
+    store = FakeStore()
+    index_chunks(chunk_pages([make_page(5)], 200, 0), store)
+    assert store.embedded == [None]
 
 
 def test_index_chunks_rejects_a_bad_batch_size():

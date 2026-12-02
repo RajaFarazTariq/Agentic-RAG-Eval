@@ -69,16 +69,23 @@ class VectorStore:
         ids: list[str],
         texts: list[str],
         metadatas: list[dict[str, Any]] | None = None,
+        embed_texts: list[str] | None = None,
     ) -> None:
-        """Embed the texts and store them. Each text needs a unique id."""
+        """Embed the texts and store them. Each text needs a unique id.
+
+        `embed_texts`, if given, is what gets embedded instead of `texts` (for example
+        the document title + the text); the stored text stays `texts`.
+        """
         if len(ids) != len(texts):
             raise ValueError(f"Got {len(ids)} ids for {len(texts)} texts.")
         if metadatas is not None and len(metadatas) != len(texts):
             raise ValueError(f"Got {len(metadatas)} metadatas for {len(texts)} texts.")
+        if embed_texts is not None and len(embed_texts) != len(texts):
+            raise ValueError(f"Got {len(embed_texts)} embed_texts for {len(texts)} texts.")
         if not texts:
             return
 
-        vectors = self.embedder.embed(texts)
+        vectors = self.embedder.embed(embed_texts if embed_texts is not None else texts)
         self.collection.add(ids=ids, documents=texts, embeddings=vectors, metadatas=metadatas)
 
     def search(self, query: str, top_k: int) -> list[SearchResult]:

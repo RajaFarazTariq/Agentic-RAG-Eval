@@ -94,8 +94,22 @@ def chunk_pages(pages: list[Page], chunk_words: int, overlap_words: int) -> list
     return [chunk for page in pages for chunk in split_page(page, chunk_words, overlap_words)]
 
 
-def index_chunks(chunks: list[Chunk], store: VectorStore, batch_size: int = 64) -> None:
-    """Embed the chunks and add them to the vector store in batches, with doc name and page."""
+def with_title(title: str, text: str) -> str:
+    """What gets embedded when document titles are on: the title, a blank line, the text."""
+    return f"{title}\n\n{text}"
+
+
+def index_chunks(
+    chunks: list[Chunk],
+    store: VectorStore,
+    batch_size: int = 64,
+    title: str | None = None,
+) -> None:
+    """Embed the chunks and add them to the vector store in batches, with doc name and page.
+
+    With a `title`, each chunk is embedded as "title + text" so searches that name the
+    document or institution can match it; the stored text is still the plain chunk.
+    """
     if batch_size < 1:
         raise ValueError(f"batch_size must be at least 1, got {batch_size}.")
     for start in range(0, len(chunks), batch_size):
@@ -104,6 +118,7 @@ def index_chunks(chunks: list[Chunk], store: VectorStore, batch_size: int = 64) 
             ids=[chunk.id for chunk in batch],
             texts=[chunk.text for chunk in batch],
             metadatas=[{"doc_name": chunk.doc_name, "page": chunk.page} for chunk in batch],
+            embed_texts=[with_title(title, chunk.text) for chunk in batch] if title else None,
         )
 
 
@@ -123,12 +138,13 @@ def index_document(
     chunk_words: int,
     overlap_words: int,
     batch_size: int = 64,
+    title: str | None = None,
 ) -> DocumentReport:
     """Read, chunk and index one PDF, and report how much it added."""
     start = time.perf_counter()
     pages = load_pdf(path)
     chunks = chunk_pages(pages, chunk_words, overlap_words)
-    index_chunks(chunks, store, batch_size)
+    index_chunks(chunks, store, batch_size, title)
     return DocumentReport(
         doc_name=Path(path).stem,
         pages_with_text=len(pages),

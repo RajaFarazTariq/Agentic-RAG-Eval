@@ -65,6 +65,8 @@ python -m scripts.ask "What is the minimum CGPA for an Associate Degree?"
 
 **Building the index on a free GPU:** `notebooks/kaggle_build_index.ipynb` runs the same scripts on a Kaggle T4 GPU and packs the result as `index.zip`. Unzip it into `data/` to get `data/index/`.
 
+**Changing a setting for one run:** scripts accept `--set section.key=value`, e.g. `python -m scripts.build_index --set index.add_document_title=true --set index.path=data/index_titles`. The index manifest records the settings actually used.
+
 Demos:
 
 | Command | What it shows |

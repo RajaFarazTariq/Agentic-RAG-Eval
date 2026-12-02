@@ -3,6 +3,7 @@
 Run from the repo root, after python -m scripts.download_data:
     python -m scripts.build_index
     python -m scripts.build_index --limit 2   # only the first 2 documents, for a quick check
+    python -m scripts.build_index --set index.add_document_title=true --set index.path=data/x
 
 On a GPU this takes minutes; on an older laptop CPU it can take hours.
 The index is written to data/index/, with a manifest.json recording how it was built.
@@ -49,6 +50,7 @@ def write_manifest(
         "libraries": library_versions(),
         "embeddings": config["embeddings"],
         "chunking": config["chunking"],
+        "index": config.get("index", {}),
         "documents": [
             {"file": f"{r.doc_name}.pdf", "pages_with_text": r.pages_with_text, "chunks": r.chunks}
             for r in reports
@@ -62,14 +64,20 @@ def write_manifest(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build the saved search index.")
     parser.add_argument("--limit", type=int, help="index only the first N documents")
+    parser.add_argument(
+        "--set", action="append", default=[], metavar="KEY=VALUE",
+        help="change a setting, e.g. --set index.add_document_title=true (repeatable)",
+    )
     args = parser.parse_args()
 
     use_utf8_output()
     quiet_model_loading()
-    config = load_config()
+    config = load_config(overrides=args.set)
 
     raw_dir = PROJECT_ROOT / config["data"]["raw_dir"]
-    pdfs = [raw_dir / source["file"] for source in read_sources()][: args.limit]
+    sources = read_sources()[: args.limit]
+    pdfs = [raw_dir / source["file"] for source in sources]
+    titles = {source["file"]: source["title"] for source in sources}
     missing = [pdf.name for pdf in pdfs if not pdf.exists()]
     if missing:
         sys.exit(
@@ -83,13 +91,15 @@ def main() -> None:
         embedder, collection_name=config["index"]["collection"], path=str(index_dir), reset=True
     )
     device = str(embedder.model.device)
-    print(f"Indexing {len(pdfs)} documents on {device}...")
+    add_title = config["index"]["add_document_title"]
+    print(f"Indexing {len(pdfs)} documents on {device} (document titles: {add_title})...")
 
     start = time.perf_counter()
     reports = []
     for number, pdf in enumerate(pdfs, start=1):
         report = index_document(
-            pdf, store, **config["chunking"], batch_size=config["index"]["batch_size"]
+            pdf, store, **config["chunking"], batch_size=config["index"]["batch_size"],
+            title=titles[pdf.name] if add_title else None,
         )
         reports.append(report)
         print(
