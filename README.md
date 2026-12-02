@@ -74,6 +74,12 @@ Demos:
 | `python -m scripts.demo_search` | Search sentences by meaning (first run downloads BGE-M3, about 2.3 GB) |
 | `python -m scripts.demo_graph` | A small LangGraph with a conditional edge and a capped retry loop: the shape of the agentic graph, with stand-in steps instead of models |
 
+## Evaluation data
+
+`data/eval/dev.jsonl` holds 15 development questions (factual, multi-hop, table, unanswerable and paraphrased), each with its reference answer and the exact evidence text, document and page it comes from. A test checks that every evidence quote appears on its stated page. The dev set is for testing and tuning; the separate test set is kept for scored runs only.
+
+`python -m scripts.check_retrieval` shows, for each dev question, at what rank retrieval returns the source page (search only, no LLM).
+
 ## Tests
 
 ```powershell
