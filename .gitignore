@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Downloaded documents (re-create with: python -m scripts.download_data)
+data/raw/

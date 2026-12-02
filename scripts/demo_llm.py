@@ -1,4 +1,4 @@
-"""Demo (Day 2): ask the model one question and show the answer and its speed.
+"""Demo: ask the model one question and show the answer and its speed.
 
 Run from the repo root, with the model server (Ollama) running:
     python -m scripts.demo_llm
@@ -6,6 +6,7 @@ Run from the repo root, with the model server (Ollama) running:
 
 import sys
 
+from scripts.common import use_utf8_output
 from src.config import load_config
 from src.llm import LLMClient, LLMError
 
@@ -14,6 +15,7 @@ QUESTION = "What is a credit hour at a university? Answer in 2 sentences."
 
 
 def main() -> None:
+    use_utf8_output()
     config = load_config()
     client = LLMClient.from_config(config["llm"])
     messages = [

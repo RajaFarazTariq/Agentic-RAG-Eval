@@ -1,6 +1,13 @@
 # Project settings. All code reads its settings from here; nothing is hard-coded.
 # To run somewhere else (e.g., Kaggle), copy this file and change only what differs.
 
+data:
+  raw_dir: "data/raw"                    # downloaded PDFs (listed in data/sources.csv)
+
+chunking:
+  chunk_words: 200                       # words per chunk
+  overlap_words: 40                      # words repeated from the previous chunk
+
 llm:
   base_url: "http://localhost:11434/v1"  # OpenAI-compatible server (Ollama on the laptop)
   model: "qwen2.5:3b"

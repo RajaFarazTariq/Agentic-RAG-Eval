@@ -8,6 +8,9 @@ requests==2.34.2
 # Settings
 pyyaml==6.0.4
 
+# Reading PDFs
+pymupdf==2.2
+
 # Embeddings and search
 numpy==2.5.5
 sentence-transformers==6.3.0

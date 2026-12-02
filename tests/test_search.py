@@ -9,7 +9,9 @@ import uuid
 import numpy as np
 import pytest
 
+from src.config import PROJECT_ROOT
 from src.embeddings import Embedder
+from src.ingest import chunk_pages, index_chunks, load_pdf
 from src.vector_store import VectorStore
 
 pytestmark = pytest.mark.integration
@@ -80,6 +82,21 @@ def test_top_k_larger_than_the_store_returns_everything(store):
 
 def test_empty_store_returns_no_results(embedder):
     assert new_store(embedder).search("MS fee", top_k=3) == []
+
+
+def test_real_policy_search_finds_the_page_with_the_answer(embedder, config):
+    pdf = PROJECT_ROOT / config["data"]["raw_dir"] / "hec_undergraduate_education_policy.pdf"
+    if not pdf.exists():
+        pytest.skip("PDF not downloaded (python -m scripts.download_data)")
+    store = new_store(embedder)
+    index_chunks(chunk_pages(load_pdf(pdf), **config["chunking"]), store)
+
+    # Page 10 states the 120-144 credit hour range. This checks the pipeline end to end
+    # (pages, chunks, embeddings, search), so it uses a clearly worded question.
+    # Retrieval quality on vaguer wording is measured by the evaluation, not here.
+    best = store.search("What is the credit hour range for a BS degree?", top_k=1)[0]
+    assert best.metadata["page"] == 10
+    assert "120-144 credit hours" in best.text
 
 
 def test_bad_inputs_are_rejected(embedder):

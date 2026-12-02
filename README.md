@@ -1,16 +1,50 @@
 # Agentic-RAG-Eval
 An agentic RAG assistant built with LangGraph and small open LLMs. It grades its own retrieval, rewrites queries, checks its answers for hallucinations and refuses when the documents don't contain the answer. It is evaluated against baselines on a hand-built 100-question test set.
 
-**Status:** work in progress (started December 2026).
+**Status:** work in progress. The vanilla RAG baseline works; the agentic checks and the evaluation are being built.
+
+## How it works
+
+```mermaid
+flowchart TB
+    subgraph indexing["Indexing: once per document"]
+        direction LR
+        pdf["PDF"] --> read["Read and clean the text"] --> chunk["Split into overlapping chunks"] --> embed["Embed with BGE-M3"] --> store[("Chroma vector store")]
+    end
+    subgraph answering["Answering: for each question"]
+        direction LR
+        question["Question"] --> qembed["Embed the question"] --> search["Find the closest chunks"] --> prompt["Prompt: answer only from these chunks"] --> llm["LLM"] --> answer["Answer with page citations"]
+    end
+    store --> search
+```
+
+1. **Read:** PyMuPDF extracts the text of every page. The text is normalized, so typographic ligatures like "ﬁ" become plain "fi" and search still matches.
+2. **Chunk:** each page is split into 200-word chunks that overlap by 40 words. Every chunk keeps its document name and page number.
+3. **Embed and store:** BGE-M3 turns each chunk into a vector of 1,024 numbers that captures its meaning. The vectors are stored in Chroma.
+4. **Retrieve:** the question is embedded the same way, and the chunks closest in meaning (cosine similarity) are returned.
+5. **Answer:** the LLM is instructed to answer only from those chunks and to cite them as `[document, p. N]`. If they don't contain the answer, it should reply "I couldn't find this in the documents."
+
+**Planned additions:** a reranker, document grading with query rewriting, a hallucination check, and an evaluation comparing five systems at two model sizes.
 
 ## Project structure
 
 | Path | What it holds |
 |---|---|
-| `configs/base.yaml` | All settings: model, server address, embedding model, top-k |
+| `configs/base.yaml` | All settings: models, server address, chunk size, top-k |
+| `data/sources.csv` | Links to the source documents (the PDFs are downloaded, not stored here) |
 | `src/` | The project code, one file per job |
-| `scripts/` | Demos you can run |
+| `scripts/` | Things you run: data download and demos |
 | `tests/` | Automatic checks (pytest) |
+
+| Module | Job |
+|---|---|
+| `src/ingest.py` | Read PDFs, clean the text, split it into chunks |
+| `src/embeddings.py` | Turn text into BGE-M3 vectors |
+| `src/vector_store.py` | Store chunks in Chroma and search them by meaning |
+| `src/llm.py` | Talk to the LLM through the OpenAI-compatible API |
+| `src/prompts.py` | All prompts in one place |
+| `src/baselines.py` | Baseline systems: LLM only and vanilla RAG |
+| `src/config.py` | Load the settings file |
 
 ## Quick start (Windows, Python 3.14)
 
@@ -22,7 +56,21 @@ py -m venv .venv
 python -m pip install -r requirements.txt
 ollama pull qwen2.5:3b
 
-python -m scripts.demo_llm      # ask the local model a question
-python -m scripts.demo_search   # search sentences by meaning (first run downloads BGE-M3, ~2.3 GB)
-python -m pytest                # run all tests
+python -m scripts.download_data   # download the source PDFs
+python -m scripts.demo_rag        # answer questions about an HEC policy, with page citations
 ```
+
+Smaller demos: `python -m scripts.demo_llm` (ask the LLM directly) and `python -m scripts.demo_search` (search by meaning). The first run downloads BGE-M3 (about 2.3 GB).
+
+## Tests
+
+```powershell
+python -m pytest                        # all tests
+python -m pytest -m "not integration"   # fast tests only, no models needed
+```
+
+The integration tests load BGE-M3 and call Ollama, so they need about 6 GB of free memory.
+
+## Data
+
+The source documents are public HEC policy PDFs. `scripts/download_data.py` downloads them from [hec.gov.pk](https://www.hec.gov.pk); they are not redistributed in this repository.

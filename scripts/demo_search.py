@@ -1,4 +1,4 @@
-"""Demo (Day 3): search 10 sentences by meaning with BGE-M3 embeddings and Chroma.
+"""Demo: search 10 sentences by meaning with BGE-M3 embeddings and Chroma.
 
 Run from the repo root:
     python -m scripts.demo_search
@@ -8,9 +8,7 @@ The first run downloads BGE-M3 (about 2.3 GB) into the Hugging Face cache.
 
 import string
 
-from huggingface_hub.utils import logging as hub_logging
-from transformers import logging as transformers_logging
-
+from scripts.common import quiet_model_loading, use_utf8_output
 from src.config import load_config
 from src.embeddings import Embedder
 from src.vector_store import VectorStore
@@ -43,14 +41,8 @@ def words(text: str) -> set[str]:
     return set(cleaned.split())
 
 
-def quiet_model_loading() -> None:
-    """Hide library chatter (notices, progress bars) while loading. Errors still show."""
-    hub_logging.set_verbosity_error()
-    transformers_logging.set_verbosity_error()
-    transformers_logging.disable_progress_bar()
-
-
 def main() -> None:
+    use_utf8_output()
     quiet_model_loading()
     config = load_config()
     top_k = config["retrieval"]["top_k"]
@@ -67,7 +59,7 @@ def main() -> None:
             print(f"  {rank}. {hit.score:.2f}  {hit.text}")
         print()
 
-    # The Day 3 check: "MS fee" must find the tuition sentence, which shares no words with it.
+    # The key check: "MS fee" must find the tuition sentence, which shares no words with it.
     best = store.search("MS fee", top_k=1)[0]
     passed = best.text == SENTENCES[0]
     shared = words("MS fee") & words(best.text)
