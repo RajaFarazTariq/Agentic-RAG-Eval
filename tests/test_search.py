@@ -1,0 +1,82 @@
+"""Tests for src/embeddings.py and src/vector_store.py.
+
+They load BGE-M3, so they are marked `integration` (slower).
+"""
+
+import uuid
+
+import numpy as np
+import pytest
+
+from src.embeddings import Embedder
+from src.vector_store import VectorStore
+
+pytestmark = pytest.mark.integration
+
+TEXTS = [
+    "The tuition cost for the master's program is PKR 150,000 per semester.",
+    "Students must attend at least 75% of classes to sit the final exam.",
+    "The library is open from 8 am to 10 pm on weekdays.",
+]
+IDS = ["fee", "attendance", "library"]
+
+
+@pytest.fixture(scope="module")
+def embedder(config) -> Embedder:
+    return Embedder.from_config(config["embeddings"])
+
+
+def new_store(embedder: Embedder) -> VectorStore:
+    """An empty in-memory store with a unique name, so tests don't share data."""
+    return VectorStore(embedder, collection_name=f"test-{uuid.uuid4().hex}")
+
+
+@pytest.fixture
+def store(embedder) -> VectorStore:
+    store = new_store(embedder)
+    store.add(ids=IDS, texts=TEXTS, metadatas=[{"topic": topic} for topic in IDS])
+    return store
+
+
+def test_vectors_have_the_right_shape_and_length_one(embedder):
+    vectors = embedder.embed(TEXTS)
+    assert vectors.shape == (len(TEXTS), embedder.dimension)
+    assert np.allclose(np.linalg.norm(vectors, axis=1), 1.0, atol=1e-4)
+
+
+def test_same_text_gives_the_same_vector(embedder):
+    assert np.allclose(embedder.embed(TEXTS), embedder.embed(TEXTS), atol=1e-5)
+
+
+def test_embedding_nothing_returns_an_empty_array(embedder):
+    assert embedder.embed([]).shape == (0, embedder.dimension)
+
+
+def test_search_matches_meaning_not_words(store):
+    best = store.search("MS fee", top_k=1)[0]
+    assert best.id == "fee"
+    assert best.metadata == {"topic": "fee"}
+
+
+def test_results_are_best_first_with_valid_scores(store):
+    results = store.search("When can I use the library?", top_k=3)
+    scores = [hit.score for hit in results]
+    assert results[0].id == "library"
+    assert scores == sorted(scores, reverse=True)
+    assert all(-1.0001 <= score <= 1.0001 for score in scores)
+
+
+def test_top_k_larger_than_the_store_returns_everything(store):
+    assert len(store.search("anything", top_k=10)) == len(TEXTS)
+
+
+def test_empty_store_returns_no_results(embedder):
+    assert new_store(embedder).search("MS fee", top_k=3) == []
+
+
+def test_bad_inputs_are_rejected(embedder):
+    store = new_store(embedder)
+    with pytest.raises(ValueError):
+        store.add(ids=["only-one-id"], texts=TEXTS)
+    with pytest.raises(ValueError):
+        store.search("MS fee", top_k=0)

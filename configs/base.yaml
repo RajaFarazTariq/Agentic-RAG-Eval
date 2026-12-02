@@ -1,0 +1,17 @@
+# Project settings. All code reads its settings from here; nothing is hard-coded.
+# To run somewhere else (e.g., Kaggle), copy this file and change only what differs.
+
+llm:
+  base_url: "http://localhost:11434/v1"  # OpenAI-compatible server (Ollama on the laptop)
+  model: "qwen2.5:3b"
+  temperature: 0.0                       # 0 = no randomness
+  timeout_seconds: 300                   # a CPU-only laptop can be slow
+
+embeddings:
+  model_name: "BAAI/bge-m3"
+  revision: "5617a9f61b028005a4858fdac845db406aefb181"  # exact model version, for reproducibility
+  device: null                           # null = GPU if available, otherwise CPU
+  batch_size: 16
+
+retrieval:
+  top_k: 3                               # how many results a search returns

@@ -1,0 +1,15 @@
+# Settings for the test runner (pytest). Run all tests from the repo root:
+#   python -m pytest
+# Skip the slow tests that need Ollama or a downloaded model:
+#   python -m pytest -m "not integration"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "integration: needs the model server (Ollama) or loads a downloaded model; slower",
+]
+filterwarnings = [
+    # Chroma's own code uses a function that Python 3.14 deprecates; not ours to fix.
+    "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:chromadb",
+]
