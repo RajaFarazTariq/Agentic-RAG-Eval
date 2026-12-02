@@ -10,6 +10,8 @@ markers = [
     "integration: needs the model server (Ollama) or loads a downloaded model; slower",
 ]
 filterwarnings = [
-    # Chroma's own code uses a function that Python 3.14 deprecates; not ours to fix.
+    # Chroma's and LangSmith's own code use a function that Python 3.14 deprecates;
+    # not ours to fix.
     "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:chromadb",
+    "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:langsmith",
 ]

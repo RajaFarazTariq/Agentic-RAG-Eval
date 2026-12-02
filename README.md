@@ -60,7 +60,13 @@ python -m scripts.download_data   # download the source PDFs
 python -m scripts.demo_rag        # answer questions about an HEC policy, with page citations
 ```
 
-Smaller demos: `python -m scripts.demo_llm` (ask the LLM directly) and `python -m scripts.demo_search` (search by meaning). The first run downloads BGE-M3 (about 2.3 GB).
+Smaller demos:
+
+| Command | What it shows |
+|---|---|
+| `python -m scripts.demo_llm` | Ask the LLM directly |
+| `python -m scripts.demo_search` | Search sentences by meaning (first run downloads BGE-M3, about 2.3 GB) |
+| `python -m scripts.demo_graph` | A small LangGraph with a conditional edge and a capped retry loop: the shape of the agentic graph, with stand-in steps instead of models |
 
 ## Tests
 
