@@ -4,7 +4,15 @@ import pymupdf
 import pytest
 
 from src.config import PROJECT_ROOT, load_config
-from src.ingest import Page, chunk_pages, clean_text, load_pdf, split_page
+from src.ingest import (
+    Page,
+    chunk_pages,
+    clean_text,
+    index_chunks,
+    index_document,
+    load_pdf,
+    split_page,
+)
 
 RAW_DIR = PROJECT_ROOT / load_config()["data"]["raw_dir"]
 POLICY_PDF = RAW_DIR / "hec_undergraduate_education_policy.pdf"
@@ -68,6 +76,47 @@ def test_load_pdf_numbers_pages_and_skips_blank_ones(tmp_path):
     assert [page.page for page in pages] == [1, 3]
     assert pages[0].doc_name == "sample_policy"
     assert pages[0].text == "First page about tuition."
+
+
+class FakeStore:
+    """Records every batch it is given instead of embedding anything."""
+
+    def __init__(self) -> None:
+        self.batches: list[tuple[list[str], list[str], list[dict]]] = []
+
+    def add(self, ids, texts, metadatas=None):
+        self.batches.append((ids, texts, metadatas))
+
+
+def test_index_chunks_adds_in_batches_with_doc_and_page():
+    chunks = chunk_pages([make_page(200, page=1), make_page(200, page=2), make_page(10, page=3)],
+                         chunk_words=100, overlap_words=0)  # 2 + 2 + 1 = 5 chunks
+    store = FakeStore()
+    index_chunks(chunks, store, batch_size=2)
+
+    assert [len(ids) for ids, _, _ in store.batches] == [2, 2, 1]
+    all_ids = [chunk_id for ids, _, _ in store.batches for chunk_id in ids]
+    assert all_ids == [chunk.id for chunk in chunks]  # nothing lost or repeated
+    assert store.batches[2][2] == [{"doc_name": "doc", "page": 3}]
+
+
+def test_index_chunks_rejects_a_bad_batch_size():
+    with pytest.raises(ValueError):
+        index_chunks([], FakeStore(), batch_size=0)
+
+
+def test_index_document_reports_what_it_added(tmp_path):
+    path = tmp_path / "small_policy.pdf"
+    with pymupdf.open() as document:
+        document.new_page().insert_text((72, 72), "Students must attend at least 75% of classes.")
+        document.save(path)
+
+    store = FakeStore()
+    report = index_document(path, store, chunk_words=200, overlap_words=40)
+
+    assert (report.doc_name, report.pages_with_text, report.chunks) == ("small_policy", 1, 1)
+    assert report.seconds >= 0
+    assert store.batches[0][1] == ["Students must attend at least 75% of classes."]
 
 
 def test_downloaded_policy_pdf_reads_cleanly():

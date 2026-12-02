@@ -224,3 +224,6 @@ __marimo__/
 
 # Downloaded documents (re-create with: python -m scripts.download_data)
 data/raw/
+
+# Saved search index (re-create with: python -m scripts.build_index)
+data/index/

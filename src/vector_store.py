@@ -7,6 +7,7 @@ from typing import Any
 
 import chromadb
 from chromadb.config import Settings
+from chromadb.errors import NotFoundError
 
 from src.embeddings import Embedder
 
@@ -29,12 +30,28 @@ class VectorStore:
     instance, so give each one its own `collection_name`.
     """
 
-    def __init__(self, embedder: Embedder, collection_name: str, path: str | None = None) -> None:
+    def __init__(
+        self,
+        embedder: Embedder,
+        collection_name: str,
+        path: str | None = None,
+        reset: bool = False,
+    ) -> None:
+        """Open (or create) a collection. With `path`, it is saved on disk at that folder.
+
+        `reset=True` deletes the collection first, so a rebuild starts from empty.
+        """
         settings = Settings(anonymized_telemetry=False)  # don't send usage data to Chroma
         if path is None:
             client = chromadb.EphemeralClient(settings=settings)
         else:
             client = chromadb.PersistentClient(path=path, settings=settings)
+
+        if reset:
+            try:
+                client.delete_collection(collection_name)
+            except NotFoundError:
+                pass  # nothing to delete yet
 
         self.embedder = embedder
         self.collection = client.get_or_create_collection(

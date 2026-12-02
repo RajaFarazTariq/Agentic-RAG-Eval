@@ -8,6 +8,11 @@ chunking:
   chunk_words: 200                       # words per chunk
   overlap_words: 40                      # words repeated from the previous chunk
 
+index:
+  path: "data/index"                     # saved search index (not on GitHub)
+  collection: "documents"
+  batch_size: 64                         # chunks embedded and stored per step
+
 llm:
   base_url: "http://localhost:11434/v1"  # OpenAI-compatible server (Ollama on the laptop)
   model: "qwen2.5:3b"
