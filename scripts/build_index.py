@@ -14,6 +14,7 @@ import platform
 import sys
 import time
 from datetime import UTC, datetime
+from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,14 @@ from src.config import PROJECT_ROOT, load_config
 from src.embeddings import Embedder
 from src.ingest import DocumentReport, index_document
 from src.vector_store import VectorStore
+
+
+LIBRARIES = ["torch", "sentence-transformers", "transformers", "chromadb", "pymupdf"]
+
+
+def library_versions() -> dict[str, str]:
+    """Installed versions of the libraries that affect the index (they can differ by machine)."""
+    return {name: version(name) for name in LIBRARIES}
 
 
 def write_manifest(
@@ -37,6 +46,7 @@ def write_manifest(
         "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "device": device,
         "python": platform.python_version(),
+        "libraries": library_versions(),
         "embeddings": config["embeddings"],
         "chunking": config["chunking"],
         "documents": [
