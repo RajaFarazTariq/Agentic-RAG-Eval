@@ -25,6 +25,11 @@ def test_every_source_has_a_pdf_name_and_a_secure_link():
         assert source["url"].startswith("https://")
 
 
+def test_every_source_has_a_title():
+    untitled = [source["file"] for source in read_sources() if not source.get("title", "").strip()]
+    assert not untitled, f"missing titles: {untitled}"
+
+
 def test_file_names_are_unique():
     names = [source["file"] for source in read_sources()]
     assert len(names) == len(set(names))

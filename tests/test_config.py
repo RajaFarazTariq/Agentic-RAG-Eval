@@ -2,6 +2,9 @@
 
 import re
 
+import pytest
+
+from src.config import apply_overrides, load_config
 from src.llm import LLMClient
 
 
@@ -20,6 +23,31 @@ def test_llm_settings_build_a_client(config):
 def test_embedding_model_is_pinned(config):
     # A full 40-character commit hash means the exact same model files every time.
     assert re.fullmatch(r"[0-9a-f]{40}", config["embeddings"]["revision"])
+
+
+def test_document_titles_are_off_by_default(config):
+    assert config["index"]["add_document_title"] is False
+
+
+def test_overrides_change_nested_settings_with_yaml_types():
+    config = {"index": {"path": "data/index", "add_document_title": False}, "top": 3}
+    apply_overrides(config, ["index.path=data/index_titles", "index.add_document_title=true",
+                             "top=5"])
+    assert config == {"index": {"path": "data/index_titles", "add_document_title": True}, "top": 5}
+
+
+@pytest.mark.parametrize("override, error", [
+    ("index.pth=x", KeyError),         # typo in the last part
+    ("indx.path=x", KeyError),         # typo in a section
+    ("index.path", ValueError),        # no '='
+])
+def test_bad_overrides_are_rejected(override, error):
+    with pytest.raises(error):
+        apply_overrides({"index": {"path": "data/index"}}, [override])
+
+
+def test_load_config_applies_overrides():
+    assert load_config(overrides=["retrieval.top_k=7"])["retrieval"]["top_k"] == 7
 
 
 def test_top_k_is_a_positive_whole_number(config):

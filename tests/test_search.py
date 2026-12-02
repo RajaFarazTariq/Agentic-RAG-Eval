@@ -110,6 +110,15 @@ def test_saved_index_survives_reopening_and_reset_empties_it(embedder, tmp_path)
     assert VectorStore(embedder, collection_name="docs", path=path, reset=True).count() == 0
 
 
+def test_embed_texts_change_the_vector_but_not_the_stored_text(embedder):
+    store = new_store(embedder)
+    store.add(ids=["t"], texts=["plain text"], embed_texts=["Some Title\n\nplain text"])
+    hit = store.search("plain text", top_k=1)[0]
+    assert hit.text == "plain text"
+    with pytest.raises(ValueError):
+        store.add(ids=["u"], texts=["a"], embed_texts=["a", "b"])
+
+
 def test_bad_inputs_are_rejected(embedder):
     store = new_store(embedder)
     with pytest.raises(ValueError):

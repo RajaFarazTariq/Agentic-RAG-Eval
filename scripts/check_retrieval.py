@@ -2,10 +2,12 @@
 
 Run from the repo root, after building the index:
     python -m scripts.check_retrieval
+    python -m scripts.check_retrieval --set index.path=data/index_titles   # another index
 
 Only searches (no LLM), so it is quick even on a laptop CPU.
 """
 
+import argparse
 import sys
 
 from scripts.common import quiet_model_loading, use_utf8_output
@@ -19,11 +21,19 @@ SEARCH_DEPTH = 10  # look this far down the results for the source page
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Check retrieval on the dev set.")
+    parser.add_argument(
+        "--set", action="append", default=[], metavar="KEY=VALUE",
+        help="change a setting, e.g. --set index.path=data/index_titles (repeatable)",
+    )
+    args = parser.parse_args()
+
     use_utf8_output()
     quiet_model_loading()
-    config = load_config()
+    config = load_config(overrides=args.set)
 
     index_dir = PROJECT_ROOT / config["index"]["path"]
+    print(f"Index: {index_dir}")
     if not (index_dir / "manifest.json").exists():
         sys.exit("No saved index found. Build it first: python -m scripts.build_index")
     store = VectorStore(
