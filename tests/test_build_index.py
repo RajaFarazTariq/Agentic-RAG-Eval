@@ -2,7 +2,7 @@
 
 import json
 
-from scripts.build_index import write_manifest
+from scripts.build_index import LIBRARIES, write_manifest
 from src.ingest import DocumentReport
 
 CONFIG = {
@@ -27,3 +27,5 @@ def test_manifest_records_settings_and_counts(tmp_path):
     assert manifest["device"] == "cpu"
     assert manifest["build_seconds"] == 6
     assert manifest["built_at"]  # a timestamp is recorded
+    assert set(manifest["libraries"]) == set(LIBRARIES)
+    assert all(manifest["libraries"].values())  # every version is filled in

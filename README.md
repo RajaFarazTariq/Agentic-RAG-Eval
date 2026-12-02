@@ -63,6 +63,8 @@ python -m scripts.ask "What is the minimum CGPA for an Associate Degree?"
 
 `python -m scripts.ask "..." --retrieve-only` shows the closest chunks without calling the LLM. `python -m scripts.build_index --limit 2` indexes only the first two documents, for a quick check.
 
+**Building the index on a free GPU:** `notebooks/kaggle_build_index.ipynb` runs the same scripts on a Kaggle T4 GPU and packs the result as `index.zip`. Unzip it into `data/` to get `data/index/`.
+
 Demos:
 
 | Command | What it shows |
