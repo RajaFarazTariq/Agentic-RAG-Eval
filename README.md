@@ -79,4 +79,9 @@ The integration tests load BGE-M3 and call Ollama, so they need about 6 GB of fr
 
 ## Data
 
-The source documents are public HEC policy PDFs. `scripts/download_data.py` downloads them from [hec.gov.pk](https://www.hec.gov.pk); they are not redistributed in this repository.
+42 public English documents, about 1,800 pages:
+
+- **19 HEC policies:** undergraduate and graduate education, plagiarism, fee refunds, harassment, distance learning, exams and credit transfer, qualifications framework, degree attestation and more.
+- **23 regulation documents from 11 Pakistani universities:** student handbooks, academic rules, admission, grading, conduct, hostel and refund policies.
+
+`data/sources.csv` lists every document with its official link, and `python -m scripts.download_data` downloads them into `data/raw/`. The PDFs come from the publishers' own websites and are not redistributed in this repository.
