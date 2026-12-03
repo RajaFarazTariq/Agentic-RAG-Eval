@@ -19,10 +19,11 @@ index:
 
 llm:
   base_url: "http://localhost:11434/v1"  # OpenAI-compatible server (Ollama on the laptop)
-  model: "qwen2.5:3b"
+  model: "qwen3:4b-q4_K_M"               # the original Qwen3-4B (plain "qwen3:4b" always thinks)
   temperature: 0.0                       # 0 = no randomness
   timeout_seconds: 300                   # a CPU-only laptop can be slow
-  extra_body: {}                         # extra request fields some servers need, e.g.
+  extra_body:                            # extra request fields, here: answer without thinking
+    reasoning_effort: "none"             # Ollama's switch; vLLM uses
                                          # {"chat_template_kwargs": {"enable_thinking": false}}
 
 embeddings:
