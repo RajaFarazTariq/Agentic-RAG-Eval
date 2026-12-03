@@ -15,6 +15,9 @@ pymupdf==2.2
 numpy==2.5.5
 sentence-transformers==6.3.0
 chromadb==1.5.9
+# installed by sentence-transformers, pinned because the scripts also import them
+transformers==5.25.0
+huggingface-hub==2.5.0
 
 # Agent graph
 langgraph==1.2.25
