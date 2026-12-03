@@ -5,18 +5,7 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It grades its
 
 ## How it works
 
-```mermaid
-flowchart TB
-    subgraph indexing["Indexing: once per document"]
-        direction LR
-        pdf["PDF"] --> read["Read and clean the text"] --> chunk["Split into overlapping chunks"] --> embed["Embed with BGE-M3"] --> store[("Chroma vector store")]
-    end
-    subgraph answering["Answering: for each question"]
-        direction LR
-        question["Question"] --> qembed["Embed the question"] --> search["Find the closest chunks"] --> prompt["Prompt: answer only from these chunks"] --> llm["LLM"] --> answer["Answer with page citations"]
-    end
-    store --> search
-```
+![Indexing, once per document: PDFs are read and cleaned, chunked, embedded with BGE-M3 and saved in a Chroma index. Answering, for each question: the question is embedded, the 3 closest chunks are retrieved, Qwen3 answers only from them, and its citations become document and page references.](assets/rag_pipeline.svg)
 
 1. **Read:** PyMuPDF extracts the text of every page. The text is normalized, so typographic ligatures like "ﬁ" become plain "fi" and search still matches.
 2. **Chunk:** each page is split into 200-word chunks that overlap by 40 words. Every chunk keeps its document name and page number.
@@ -35,6 +24,7 @@ flowchart TB
 | `src/` | The project code, one file per job |
 | `scripts/` | Things you run: data download, index build, questions and demos |
 | `tests/` | Automatic checks (pytest) |
+| `assets/` | Images used in this README |
 
 | Module | Job |
 |---|---|

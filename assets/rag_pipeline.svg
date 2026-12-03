@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 504" width="960" height="504" role="img" aria-labelledby="title desc">
+  <title id="title">How the RAG pipeline works</title>
+  <desc id="desc">Indexing, once per document: PDFs are read and cleaned, split into overlapping chunks, embedded with BGE-M3 and saved in a Chroma index. Answering, for each question: the question is embedded, the 3 closest chunks are retrieved from the index, Qwen3 answers only from them, and its passage-number citations are turned into document and page citations, or it refuses.</desc>
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient><linearGradient id="teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#115e59"/></linearGradient><linearGradient id="violet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#6d28d9"/></linearGradient><linearGradient id="orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c2410c"/><stop offset="1" stop-color="#9a3412"/></linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".22"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 1L9 5L0 9z" fill="#7d8590"/>
+    </marker>
+    <marker id="arrow-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 1L9 5L0 9z" fill="#7c3aed"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif; text-anchor: middle; fill: #fff; }
+      .title { font-size: 15px; font-weight: 600; }
+      .sub { font-size: 12.5px; fill-opacity: .88; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace; font-size: 12px; fill-opacity: 1; }
+      .lane, .link { font-size: 12px; }
+      .link { font-weight: 600; }
+      .icon { fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      .flow { fill: none; stroke: #7d8590; stroke-width: 2; }
+    </style>
+  </defs>
+
+  <rect x="8" y="8" width="944" height="214" rx="18" fill="#2563eb" fill-opacity=".06" stroke="#2563eb" stroke-opacity=".4" stroke-width="1.5"/>
+  <rect x="28" y="24" width="232" height="26" rx="13" fill="#2563eb"/>
+  <text class="lane" x="144.0" y="41.5"><tspan font-weight="700" letter-spacing="1.2">INDEXING</tspan><tspan fill-opacity=".9">&#160;&#160;&#183;&#160;&#160;once per document</tspan></text>
+  <path class="flow" d="M185 134H211" marker-end="url(#arrow)"/>
+  <path class="flow" d="M373 134H399" marker-end="url(#arrow)"/>
+  <path class="flow" d="M561 134H587" marker-end="url(#arrow)"/>
+  <path class="flow" d="M749 134H775" marker-end="url(#arrow)"/>
+  <!-- PDFs -->
+  <rect x="28" y="66" width="152" height="136" rx="14" fill="url(#blue)" filter="url(#shadow)"/>
+  <rect x="28" y="66" width="152" height="136" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(89 84) scale(1.25)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></g>
+  <text class="title" x="104" y="140">PDFs</text>
+  <text class="sub" x="104" y="162">42 public documents</text>
+  <text class="sub" x="104" y="180">&#8776; 1,800 pages</text>
+  <!-- Read and clean -->
+  <rect x="216" y="66" width="152" height="136" rx="14" fill="url(#blue)" filter="url(#shadow)"/>
+  <rect x="216" y="66" width="152" height="136" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(277 84) scale(1.25)"><path d="M4 8h9M4 13h16M4 18h12"/><path d="M19 2.5v5M16.5 5h5"/></g>
+  <text class="title" x="292" y="140">Read and clean</text>
+  <text class="sub" x="292" y="162">PyMuPDF text,</text>
+  <text class="sub" x="292" y="180">Unicode-normalized</text>
+  <!-- Chunk -->
+  <rect x="404" y="66" width="152" height="136" rx="14" fill="url(#blue)" filter="url(#shadow)"/>
+  <rect x="404" y="66" width="152" height="136" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(465 84) scale(1.25)"><rect x="2.5" y="3" width="13" height="8" rx="1.5" fill="#fff" fill-opacity=".16"/><rect x="5.5" y="8" width="13" height="8" rx="1.5" fill="#fff" fill-opacity=".16"/><rect x="8.5" y="13" width="13" height="8" rx="1.5" fill="#fff" fill-opacity=".16"/></g>
+  <text class="title" x="480" y="140">Chunk</text>
+  <text class="sub" x="480" y="162">200 words each,</text>
+  <text class="sub" x="480" y="180">40-word overlap</text>
+  <!-- Embed -->
+  <rect x="592" y="66" width="152" height="136" rx="14" fill="url(#blue)" filter="url(#shadow)"/>
+  <rect x="592" y="66" width="152" height="136" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(653 84) scale(1.25)"><path d="M7 3H4v18h3M17 3h3v18h-3"/><path d="M9 8h6M9 12h4M9 16h6"/></g>
+  <text class="title" x="668" y="140">Embed</text>
+  <text class="sub" x="668" y="162">BGE-M3 on</text>
+  <text class="sub" x="668" y="180">title + chunk text</text>
+  <!-- Chroma index -->
+  <rect x="780" y="66" width="152" height="136" rx="14" fill="url(#violet)" filter="url(#shadow)"/>
+  <rect x="780" y="66" width="152" height="136" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(841 84) scale(1.25)"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></g>
+  <text class="title" x="856" y="140">Chroma index</text>
+  <text class="sub" x="856" y="162">1,024-number vectors</text>
+  <text class="sub" x="856" y="180">saved on disk</text>
+
+  <!-- the index feeds retrieval -->
+  <path d="M856 202V240Q856 252 844 252H492Q480 252 480 264V336"
+        fill="none" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#arrow-violet)"/>
+  <rect x="600" y="240" width="136" height="24" rx="12" fill="#7c3aed"/>
+  <text class="link" x="668" y="256.5">search the index</text>
+
+  <rect x="8" y="282" width="944" height="214" rx="18" fill="#0f766e" fill-opacity=".06" stroke="#0f766e" stroke-opacity=".4" stroke-width="1.5"/>
+  <rect x="28" y="298" width="240" height="26" rx="13" fill="#0f766e"/>
+  <text class="lane" x="148.0" y="315.5"><tspan font-weight="700" letter-spacing="1.2">ANSWERING</tspan><tspan fill-opacity=".9">&#160;&#160;&#183;&#160;&#160;for each question</tspan></text>
+  <path class="flow" d="M185 408H211" marker-end="url(#arrow)"/>
+  <path class="flow" d="M373 408H399" marker-end="url(#arrow)"/>
+  <path class="flow" d="M561 408H587" marker-end="url(#arrow)"/>
+  <path class="flow" d="M749 408H775" marker-end="url(#arrow)"/>
+  <!-- Question -->
+  <rect x="28" y="340" width="152" height="136" rx="14" fill="url(#teal)" filter="url(#shadow)"/>
+  <rect x="28" y="340" width="152" height="136" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(89 358) scale(1.25)"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.75 7.75a2.25 2.25 0 1 1 3.2 2.04c-.6.28-.95.75-.95 1.4v.31"/><circle cx="12" cy="14.1" r=".9" fill="#fff" stroke="none"/></g>
+  <text class="title" x="104" y="414">Question</text>
+  <text class="sub" x="104" y="436">&#8220;Minimum CGPA for</text>
+  <text class="sub" x="104" y="454">an Associate Degree?&#8221;</text>
+  <!-- Embed -->
+  <rect x="216" y="340" width="152" height="136" rx="14" fill="url(#teal)" filter="url(#shadow)"/>
+  <rect x="216" y="340" width="152" height="136" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(277 358) scale(1.25)"><path d="M7 3H4v18h3M17 3h3v18h-3"/><path d="M9 8h6M9 12h4M9 16h6"/></g>
+  <text class="title" x="292" y="414">Embed</text>
+  <text class="sub" x="292" y="436">same BGE-M3 model</text>
+  <text class="sub" x="292" y="454">as the chunks</text>
+  <!-- Retrieve -->
+  <rect x="404" y="340" width="152" height="136" rx="14" fill="url(#teal)" filter="url(#shadow)"/>
+  <rect x="404" y="340" width="152" height="136" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(465 358) scale(1.25)"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.9-4.9"/></g>
+  <text class="title" x="480" y="414">Retrieve</text>
+  <text class="sub" x="480" y="436">top 3 chunks by</text>
+  <text class="sub" x="480" y="454">cosine similarity</text>
+  <!-- Qwen3 LLM -->
+  <rect x="592" y="340" width="152" height="136" rx="14" fill="url(#orange)" filter="url(#shadow)"/>
+  <rect x="592" y="340" width="152" height="136" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(653 358) scale(1.25)"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9.5 2v4M14.5 2v4M9.5 18v4M14.5 18v4M2 9.5h4M2 14.5h4M18 9.5h4M18 14.5h4"/></g>
+  <text class="title" x="668" y="414">Qwen3 LLM</text>
+  <text class="sub" x="668" y="436">4B or 8B, answers</text>
+  <text class="sub" x="668" y="454">only from the chunks</text>
+  <!-- Answer -->
+  <rect x="780" y="340" width="152" height="136" rx="14" fill="url(#teal)" filter="url(#shadow)"/>
+  <rect x="780" y="340" width="152" height="136" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(841 358) scale(1.25)"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></g>
+  <text class="title" x="856" y="414">Answer</text>
+  <text class="sub mono" x="856" y="436">[2] &#8594; [doc, p. 23]</text>
+  <text class="sub" x="856" y="454">or a clear refusal</text>
+</svg>
