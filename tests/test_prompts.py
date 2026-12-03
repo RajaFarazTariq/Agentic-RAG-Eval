@@ -1,7 +1,7 @@
 """Tests for src/prompts.py."""
 
 from src.prompts import REFUSAL, format_context, llm_only_messages, rag_messages
-from src.vector_store import SearchResult
+from src.search_result import SearchResult
 
 RESULTS = [
     SearchResult(id="a", text="BS needs 120-144 credit hours.", score=0.8,

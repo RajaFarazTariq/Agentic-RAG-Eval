@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from typing import Any
 
 import chromadb
@@ -10,16 +9,9 @@ from chromadb.config import Settings
 from chromadb.errors import NotFoundError
 
 from src.embeddings import Embedder
+from src.search_result import SearchResult  # also importable from here, as before
 
-
-@dataclass(frozen=True)
-class SearchResult:
-    """One search hit."""
-
-    id: str
-    text: str
-    score: float  # cosine similarity: closer to 1 means closer in meaning
-    metadata: dict[str, Any] = field(default_factory=dict)
+__all__ = ["SearchResult", "VectorStore"]
 
 
 class VectorStore:

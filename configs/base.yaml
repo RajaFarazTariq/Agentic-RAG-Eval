@@ -22,6 +22,8 @@ llm:
   model: "qwen2.5:3b"
   temperature: 0.0                       # 0 = no randomness
   timeout_seconds: 300                   # a CPU-only laptop can be slow
+  extra_body: {}                         # extra request fields some servers need, e.g.
+                                         # {"chat_template_kwargs": {"enable_thinking": false}}
 
 embeddings:
   model_name: "BAAI/bge-m3"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from src.vector_store import SearchResult
+from src.search_result import SearchResult
 
 REFUSAL = "I couldn't find this in the documents."
 

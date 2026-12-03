@@ -20,6 +20,16 @@ def test_llm_settings_build_a_client(config):
     assert client.temperature == 0.0
 
 
+def test_no_extra_request_fields_by_default(config):
+    assert LLMClient.from_config(config["llm"]).extra_body == {}
+
+
+def test_extra_body_can_be_set_from_the_command_line():
+    override = 'llm.extra_body={"chat_template_kwargs": {"enable_thinking": false}}'
+    client = LLMClient.from_config(load_config(overrides=[override])["llm"])
+    assert client.extra_body == {"chat_template_kwargs": {"enable_thinking": False}}
+
+
 def test_embedding_model_is_pinned(config):
     # A full 40-character commit hash means the exact same model files every time.
     assert re.fullmatch(r"[0-9a-f]{40}", config["embeddings"]["revision"])
