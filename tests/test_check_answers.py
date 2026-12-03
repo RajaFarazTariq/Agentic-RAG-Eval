@@ -119,7 +119,18 @@ def test_citing_one_of_two_source_pages():
 
 def test_citation_to_a_page_that_was_not_shown_is_invented():
     score = score_answer(MULTI, SHOWN, "One [b, p. 2]. Made up [b, p. 99].")
-    assert score["invented_citations"] == [["b", 99]]
+    assert score["invented_citations"] == ["[b, p. 99]"]
+
+
+def test_passage_numbers_are_turned_into_pages_before_scoring():
+    score = score_answer(MULTI, SHOWN, "One [1]. Two [2].")  # SHOWN: [1] = b p. 2, [2] = c p. 3
+    assert score["answer"] == "One [b, p. 2]. Two [c, p. 3]."
+    assert score["cited_every_source"] and not score["invented_citations"]
+
+
+def test_a_passage_number_that_was_not_shown_is_invented():
+    score = score_answer(MULTI, SHOWN, "One [1]. Odd [4].")
+    assert score["cited_source"] and score["invented_citations"] == ["[4]"]
 
 
 def test_only_the_text_after_leaked_thinking_counts():
@@ -167,7 +178,7 @@ def test_summary_counts_and_leaves_errors_out_of_the_scores():
     rows = [
         row(citations=[["b", 2]], cited_source=True, cited_every_source=True, tokens=30),
         row(refused=True, tokens=10),
-        row(citations=[["b", 9]], invented=[["b", 9]], finish_reason="length", tokens=60),
+        row(citations=[["b", 9]], invented=["[b, p. 9]"], finish_reason="length", tokens=60),
         row(kind="unanswerable", refused=True, tokens=8, thinking=True),
         row(error="timed out", seconds=0.0, tokens=0),
     ]

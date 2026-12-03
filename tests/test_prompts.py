@@ -11,17 +11,18 @@ RESULTS = [
 ]
 
 
-def test_context_numbers_passages_and_labels_citations():
+def test_context_numbers_passages_and_names_their_sources():
     context = format_context(RESULTS)
-    assert "Passage 1 [policy, p. 10]:\nBS needs 120-144 credit hours." in context
-    assert "Passage 2 [policy, p. 13]:" in context
+    assert context.startswith("[1] Source: policy, page 10\nBS needs 120-144 credit hours.")
+    assert "\n\n[2] Source: policy, page 13\nAssociate Degree needs 60-72." in context
 
 
 def test_rag_messages_hold_rules_passages_and_question():
     system, user = rag_messages("How many credit hours?", RESULTS)
     assert system["role"] == "system" and REFUSAL in system["content"]
+    assert "[1]" in system["content"]  # the model is told to cite passage numbers
     assert user["role"] == "user"
-    assert "[policy, p. 10]" in user["content"]
+    assert "[1] Source: policy, page 10" in user["content"]
     assert user["content"].endswith("Question: How many credit hours?")
 
 

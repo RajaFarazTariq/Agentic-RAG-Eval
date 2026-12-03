@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.common import use_utf8_output
-from src.baselines import extract_citations
+from src.citations import extract_citations, resolve_citations
 from src.config import PROJECT_ROOT, load_config
 from src.evaluate import is_refusal
 from src.ingest import Chunk, chunk_pages, load_pdf
@@ -112,19 +112,24 @@ def as_search_results(chunks: list[Chunk]) -> list[SearchResult]:
 def score_answer(q: Question, shown: list[Chunk], text: str) -> dict[str, Any]:
     """Judge one answer: refusal, citations, and whether they point at the right pages.
 
-    If the model leaks its thinking (<think>...</think>), only the part after it counts.
+    Passage numbers like [2] are first turned into [doc_name, p. N], exactly as the
+    baselines do; the rewritten text is returned as "answer". If the model leaks its
+    thinking (<think>...</think>), only the part after it counts.
     """
     visible = text.rsplit("</think>", 1)[-1]
-    citations = extract_citations(visible)
+    resolved, unknown_numbers = resolve_citations(visible, as_search_results(shown))
+    citations = extract_citations(resolved)
     shown_pages = {(chunk.doc_name, chunk.page) for chunk in shown}
     source_pages = {(source.doc, source.page) for source in q.sources}
     cited = set(citations)
+    invented = [f"[{doc}, p. {page}]" for doc, page in citations if (doc, page) not in shown_pages]
     return {
-        "refused": is_refusal(visible),
+        "answer": resolved.strip(),
+        "refused": is_refusal(resolved),
         "citations": [list(c) for c in citations],
         "cited_source": bool(cited & source_pages),
         "cited_every_source": bool(source_pages) and source_pages <= cited,
-        "invented_citations": [list(c) for c in citations if c not in shown_pages],
+        "invented_citations": invented + [f"[{number}]" for number in unknown_numbers],
         "thinking_leaked": "<think>" in text or "</think>" in text,
     }
 
@@ -176,11 +181,11 @@ def print_summary(summary: dict[str, Any]) -> None:
     s = summary
     print(f"\nAnswerable questions ({s['answerable']}):")
     print(f"  answered instead of refusing:   {s['answered']}/{s['answerable']}")
-    print(f"  cite a page as [doc, p. N]:     {s['with_citation']}/{s['answerable']}")
+    print(f"  cite a passage:                 {s['with_citation']}/{s['answerable']}")
     print(f"  cite a right page:              {s['cited_source_page']}/{s['answerable']}")
     print(f"  cite every right page:          {s['cited_every_source_page']}/{s['answerable']}")
     print(f"Unanswerable questions refused:   {s['refused_unanswerable']}/{s['unanswerable']}")
-    print(f"Citations to pages not shown:     {s['invented_citations']}")
+    print(f"Citations to passages not shown:  {s['invented_citations']}")
     print(f"Answers cut off (too long):       {s['cut_off']}")
     print(f"Answers with thinking text:       {s['thinking_leaked']}")
     print(f"Questions that hit an error:      {s['errors']}")
@@ -221,7 +226,7 @@ def main() -> None:
             "reference_answer": q.reference_answer,
             "sources": [[source.doc, source.page] for source in q.sources],
             "passages": [[chunk.doc_name, chunk.page] for chunk in shown],
-            "answer": "", "error": "", "seconds": 0.0, "prompt_tokens": 0,
+            "raw_answer": "", "error": "", "seconds": 0.0, "prompt_tokens": 0,
             "completion_tokens": 0, "finish_reason": "",
         }
         try:
@@ -230,7 +235,7 @@ def main() -> None:
             row["error"] = str(err)
             row.update(score_answer(q, shown, ""))
         else:
-            row.update(answer=reply.text, seconds=round(reply.seconds, 2),
+            row.update(raw_answer=reply.text, seconds=round(reply.seconds, 2),
                        prompt_tokens=reply.prompt_tokens,
                        completion_tokens=reply.completion_tokens,
                        finish_reason=reply.finish_reason)
