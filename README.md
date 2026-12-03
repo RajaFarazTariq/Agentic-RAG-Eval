@@ -103,6 +103,8 @@ Chunk text rarely names its institution, so a question like "At UET Lahore, ..."
 
 Qwen3 4B and 8B are the project's two model sizes. Qwen3.5 did not start: vLLM compiles one of its kernels for the T4 while loading, and linking it failed on Kaggle's image (`cannot find -lcuda`). Citing the right page is not the same as answering correctly: Qwen3-8B cited the right page for a refund question but answered 60% instead of 50%, so the final evaluation also judges correctness.
 
+**Tables.** About a quarter of the pages hold tables: PyMuPDF's table finder detects 606 tables on 492 of the 1,796 pages, in 32 of the 42 documents. The plain page text already reads most of them row by row: of 5,278 table rows that link two or more cells, 4,413 (84%) appear side by side and in order, like "B+ 80 – 84 3.3" in a grading table. Checked by hand, the lowest-scoring tables are mostly tables of contents, checklists and lists read down their columns, and in a few the check is too strict (wrapped cells that the text reads correctly). A Markdown table reader (pymupdf4llm) drew neater tables, but it turned the merged cell "Tuition Fee" in a refund table into "Tii F" and "uton ee", joined some words, and took up to 2.6 s per page, so the index keeps the plain text. `python -m scripts.check_tables` reproduces these numbers (11 minutes with 3 processes on a laptop CPU).
+
 ## Tests
 
 ```powershell

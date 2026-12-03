@@ -46,13 +46,22 @@ def clean_text(text: str) -> str:
     return " ".join(unicodedata.normalize("NFKC", text).split())
 
 
+def page_text(pdf_page: pymupdf.Page) -> str:
+    """The cleaned plain text of one PDF page: what gets chunked and indexed.
+
+    Tables come out as their cells in reading order, usually row by row,
+    e.g. "B+ 80 – 84 3.3" (scripts/check_tables.py measures how often).
+    """
+    return clean_text(pdf_page.get_text())
+
+
 def load_pdf(path: str | Path) -> list[Page]:
     """Read a PDF and return its pages that contain text. The file name is the doc name."""
     path = Path(path)
     pages = []
     with pymupdf.open(path) as document:
         for number, pdf_page in enumerate(document, start=1):
-            text = clean_text(pdf_page.get_text())
+            text = page_text(pdf_page)
             if text:
                 pages.append(Page(doc_name=path.stem, page=number, text=text))
     return pages
