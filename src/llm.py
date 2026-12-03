@@ -12,6 +12,9 @@ from typing import Any
 
 import requests
 
+# Request fields that have their own setting, so `extra_body` may not change them.
+RESERVED_FIELDS = ("model", "messages", "temperature")
+
 
 class LLMError(RuntimeError):
     """The model server could not be reached, timed out or returned an error."""
@@ -25,6 +28,7 @@ class LLMResponse:
     prompt_tokens: int  # tokens the model read
     completion_tokens: int  # tokens the model wrote
     seconds: float  # wall-clock time of the whole request
+    finish_reason: str = ""  # "stop" = finished by itself, "length" = cut off by max_tokens
 
 
 class LLMClient:
@@ -36,11 +40,21 @@ class LLMClient:
         model: str,
         temperature: float = 0.0,
         timeout_seconds: float = 300,
+        extra_body: dict[str, Any] | None = None,
     ) -> None:
+        """`extra_body` adds server-specific fields to every request, for example
+        {"chat_template_kwargs": {"enable_thinking": False}} to switch off Qwen's
+        thinking on vLLM, or {"max_tokens": 512} to cap the answer length.
+        """
+        extra_body = dict(extra_body or {})
+        clashes = [name for name in RESERVED_FIELDS if name in extra_body]
+        if clashes:
+            raise ValueError(f"extra_body cannot set {clashes}: they have their own settings")
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.temperature = temperature
         self.timeout_seconds = timeout_seconds
+        self.extra_body = extra_body
 
     @classmethod
     def from_config(cls, settings: dict[str, Any]) -> LLMClient:
@@ -55,7 +69,12 @@ class LLMClient:
 
         Raises LLMError with a clear message if anything goes wrong.
         """
-        body = {"model": self.model, "messages": messages, "temperature": self.temperature}
+        body = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": self.temperature,
+            **self.extra_body,
+        }
         url = f"{self.base_url}/chat/completions"
 
         start = time.perf_counter()
@@ -76,9 +95,11 @@ class LLMClient:
 
         data = response.json()
         usage = data.get("usage") or {}
+        choice = data["choices"][0]
         return LLMResponse(
-            text=data["choices"][0]["message"]["content"],
+            text=choice["message"]["content"] or "",  # some servers send null for an empty reply
             prompt_tokens=usage.get("prompt_tokens", 0),
             completion_tokens=usage.get("completion_tokens", 0),
             seconds=seconds,
+            finish_reason=choice.get("finish_reason") or "",
         )

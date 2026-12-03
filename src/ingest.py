@@ -10,10 +10,12 @@ import time
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pymupdf
 
-from src.vector_store import VectorStore
+if TYPE_CHECKING:  # only for type hints: keeps the search libraries out of this import
+    from src.vector_store import VectorStore
 
 
 @dataclass(frozen=True)

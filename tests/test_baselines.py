@@ -2,7 +2,7 @@
 
 from src.baselines import extract_citations, llm_only, vanilla_rag
 from src.llm import LLMResponse
-from src.vector_store import SearchResult
+from src.search_result import SearchResult
 
 
 class FakeLLM:

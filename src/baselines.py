@@ -9,10 +9,14 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from src.llm import LLMClient, LLMResponse
 from src.prompts import llm_only_messages, rag_messages
-from src.vector_store import SearchResult, VectorStore
+from src.search_result import SearchResult
+
+if TYPE_CHECKING:  # only for type hints: keeps the search libraries out of this import
+    from src.vector_store import VectorStore
 
 CITATION = re.compile(r"\[([^\[\],]+),\s*p\.\s*(\d+)\]")
 

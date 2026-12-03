@@ -41,9 +41,12 @@ flowchart TB
 | `src/ingest.py` | Read PDFs, clean the text, split it into chunks |
 | `src/embeddings.py` | Turn text into BGE-M3 vectors |
 | `src/vector_store.py` | Store chunks in Chroma and search them by meaning |
+| `src/search_result.py` | The search-hit type, usable without loading the search libraries |
 | `src/llm.py` | Talk to the LLM through the OpenAI-compatible API |
 | `src/prompts.py` | All prompts in one place |
 | `src/baselines.py` | Baseline systems: LLM only and vanilla RAG |
+| `src/questions.py` | Load and validate question sets |
+| `src/evaluate.py` | Scoring helpers: source-page rank, refusal detection |
 | `src/config.py` | Load the settings file |
 
 ## Quick start (Windows, Python 3.14)
@@ -81,6 +84,10 @@ Demos:
 `data/eval/dev.jsonl` holds 15 development questions (factual, multi-hop, table, unanswerable and paraphrased), each with its reference answer and the exact evidence text, document and page it comes from. A test checks that every evidence quote appears on its stated page. The dev set is for testing and tuning; the separate test set is kept for scored runs only.
 
 `python -m scripts.check_retrieval` shows, for each dev question, at what rank retrieval returns the source page (search only, no LLM).
+
+`python -m scripts.check_answers` tests the LLM as a reader, without search: each dev question comes with the chunks holding its evidence plus distractor chunks from other documents (unanswerable questions get distractors only). It reports whether each answer cites the right page, refuses when it should, and how fast the model writes. Add `--json answers.json` to save every answer.
+
+**Comparing models on a free GPU:** `notebooks/kaggle_compare_llms.ipynb` serves Qwen3.5 4B and 9B and Qwen3 4B and 8B one after another with [vLLM](https://docs.vllm.ai) on Kaggle's 2 x T4 GPUs and runs the same answer check on each (`scripts/compare_llms.py`), with thinking switched off through `llm.extra_body`.
 
 ## Development findings
 

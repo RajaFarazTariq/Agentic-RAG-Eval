@@ -1,8 +1,11 @@
 """Tests for src/evaluate.py."""
 
-from src.evaluate import source_rank
+import pytest
+
+from src.evaluate import is_refusal, source_rank
+from src.prompts import REFUSAL
 from src.questions import Source
-from src.vector_store import SearchResult
+from src.search_result import SearchResult
 
 
 def hit(doc: str, page: int) -> SearchResult:
@@ -23,3 +26,22 @@ def test_same_document_but_another_page_does_not_count():
 
 def test_no_results_means_not_found():
     assert source_rank([], Source(doc="policy_a", page=4, evidence="x")) is None
+
+
+@pytest.mark.parametrize("answer", [
+    REFUSAL,                                                  # exactly as the prompt asks
+    "i couldn’t  find this in the\ndocuments.",         # curly apostrophe, odd spacing
+    "Sorry, I could not find this in the documents.",         # no contraction
+    "The fee is not stated. I couldn't find this in the documents.",  # inside a longer answer
+])
+def test_refusals_are_recognised(answer):
+    assert is_refusal(answer)
+
+
+@pytest.mark.parametrize("answer", [
+    "The fee is Rs. 5,000 [fee_policy, p. 3].",
+    "I couldn't find the form, but the fee is Rs. 5,000 [fee_policy, p. 3].",
+    "",
+])
+def test_answers_are_not_refusals(answer):
+    assert not is_refusal(answer)
