@@ -14,7 +14,8 @@ index:
   path: "data/index"                     # saved search index (not on GitHub)
   collection: "documents"
   batch_size: 64                         # chunks embedded and stored per step
-  add_document_title: false              # embed "document title + chunk" (stored text unchanged)
+  add_document_title: true               # embed "title + chunk"; stored text unchanged
+                                         # (dev set: right page in top 3 for 12/16 vs 5/16)
 
 llm:
   base_url: "http://localhost:11434/v1"  # OpenAI-compatible server (Ollama on the laptop)

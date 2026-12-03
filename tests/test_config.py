@@ -25,8 +25,9 @@ def test_embedding_model_is_pinned(config):
     assert re.fullmatch(r"[0-9a-f]{40}", config["embeddings"]["revision"])
 
 
-def test_document_titles_are_off_by_default(config):
-    assert config["index"]["add_document_title"] is False
+def test_document_titles_are_on_by_default(config):
+    # Chosen on the dev set: right page in the top 3 for 12/16 questions vs 5/16 without.
+    assert config["index"]["add_document_title"] is True
 
 
 def test_overrides_change_nested_settings_with_yaml_types():

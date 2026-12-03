@@ -20,7 +20,7 @@ flowchart TB
 
 1. **Read:** PyMuPDF extracts the text of every page. The text is normalized, so typographic ligatures like "ﬁ" become plain "fi" and search still matches.
 2. **Chunk:** each page is split into 200-word chunks that overlap by 40 words. Every chunk keeps its document name and page number.
-3. **Embed and store:** BGE-M3 turns each chunk into a vector of 1,024 numbers that captures its meaning. The vectors are saved in a Chroma index on disk, with a manifest recording the exact model version and chunk settings used.
+3. **Embed and store:** BGE-M3 turns each chunk, with its document's title in front, into a vector of 1,024 numbers that captures its meaning. The stored text stays the plain chunk. The vectors are saved in a Chroma index on disk, with a manifest recording the exact model version and chunk settings used.
 4. **Retrieve:** the question is embedded the same way, and the chunks closest in meaning (cosine similarity) are returned.
 5. **Answer:** the LLM is instructed to answer only from those chunks and to cite them as `[document, p. N]`. If they don't contain the answer, it should reply "I couldn't find this in the documents."
 
@@ -81,6 +81,17 @@ Demos:
 `data/eval/dev.jsonl` holds 15 development questions (factual, multi-hop, table, unanswerable and paraphrased), each with its reference answer and the exact evidence text, document and page it comes from. A test checks that every evidence quote appears on its stated page. The dev set is for testing and tuning; the separate test set is kept for scored runs only.
 
 `python -m scripts.check_retrieval` shows, for each dev question, at what rank retrieval returns the source page (search only, no LLM).
+
+## Development findings
+
+Measured on the 15-question development set, not the final test set:
+
+| Chunk embedding | Right page in the top 3 | Right page in the top 10 |
+|---|---|---|
+| Chunk text only | 5 / 16 | 10 / 16 |
+| Document title + chunk text | **12 / 16** | **15 / 16** |
+
+Chunk text rarely names its institution, so a question like "At UET Lahore, ..." could not match on the name; adding the document title to each chunk's embedding fixes that. Questions that need two documents, and recognising questions the documents cannot answer, remain hard for retrieval alone: that is what the agentic steps are for. The results are identical on a Kaggle GPU and a laptop CPU.
 
 ## Tests
 
