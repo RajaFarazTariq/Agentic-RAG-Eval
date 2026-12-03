@@ -135,6 +135,8 @@ def verdict(row: dict[str, Any]) -> str:
         return f"ERROR: {row['error']}"
     if row["type"] == "unanswerable":
         return "refused (right)" if row["refused"] else "ANSWERED (should refuse)"
+    if row["refused"] and row["citations"]:
+        return "ANSWERED, THEN REFUSED (contradicts itself)"
     if row["refused"]:
         return "REFUSED (should answer)"
     if row["cited_every_source"]:

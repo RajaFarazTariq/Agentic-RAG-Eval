@@ -148,6 +148,8 @@ def row(kind="factual", error="", refused=False, citations=(), cited_source=Fals
     (row(kind="unanswerable", refused=True), "refused (right)"),
     (row(kind="unanswerable"), "ANSWERED (should refuse)"),
     (row(refused=True), "REFUSED (should answer)"),
+    (row(refused=True, citations=[["b", 2]], cited_source=True),
+     "ANSWERED, THEN REFUSED (contradicts itself)"),
     (row(citations=[["b", 2]], cited_source=True, cited_every_source=True),
      "cited the right page"),
     (row(citations=[["b", 2]], cited_source=True, sources=[["b", 2], ["c", 3]]),

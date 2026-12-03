@@ -20,8 +20,10 @@ def test_llm_settings_build_a_client(config):
     assert client.temperature == 0.0
 
 
-def test_no_extra_request_fields_by_default(config):
-    assert LLMClient.from_config(config["llm"]).extra_body == {}
+def test_thinking_is_switched_off_by_default(config):
+    # Ollama's switch. With thinking on, Qwen3-4B wrote 375 tokens (95 s) for a one-number
+    # answer; with it off, 3 tokens (4 s).
+    assert LLMClient.from_config(config["llm"]).extra_body == {"reasoning_effort": "none"}
 
 
 def test_extra_body_can_be_set_from_the_command_line():

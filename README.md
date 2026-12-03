@@ -22,7 +22,7 @@ flowchart TB
 2. **Chunk:** each page is split into 200-word chunks that overlap by 40 words. Every chunk keeps its document name and page number.
 3. **Embed and store:** BGE-M3 turns each chunk, with its document's title in front, into a vector of 1,024 numbers that captures its meaning. The stored text stays the plain chunk. The vectors are saved in a Chroma index on disk, with a manifest recording the exact model version and chunk settings used.
 4. **Retrieve:** the question is embedded the same way, and the chunks closest in meaning (cosine similarity) are returned.
-5. **Answer:** the LLM is instructed to answer only from those chunks and to cite them as `[document, p. N]`. If they don't contain the answer, it should reply "I couldn't find this in the documents."
+5. **Answer:** the LLM (Qwen3, 4B or 8B) is instructed to answer only from those chunks and to cite them as `[document, p. N]`. If they don't contain the answer, it should reply "I couldn't find this in the documents."
 
 **Planned additions:** a reranker, document grading with query rewriting, a hallucination check, and an evaluation comparing five systems at two model sizes.
 
@@ -57,12 +57,14 @@ Needs [Ollama](https://ollama.com) installed and running.
 py -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-ollama pull qwen2.5:3b
+ollama pull qwen3:4b-q4_K_M        # the original Qwen3-4B, about 2.6 GB
 
 python -m scripts.download_data   # download the 42 source PDFs
 python -m scripts.build_index     # build the search index (minutes on a GPU, hours on an older CPU)
 python -m scripts.ask "What is the minimum CGPA for an Associate Degree?"
 ```
+
+Ollama's plain `qwen3:4b` tag is a later version that always thinks before answering (Qwen3-4B-Thinking-2507); `qwen3:4b-q4_K_M` is the original Qwen3-4B, whose thinking the config switches off (`llm.extra_body`).
 
 `python -m scripts.ask "..." --retrieve-only` shows the closest chunks without calling the LLM. `python -m scripts.build_index --limit 2` indexes only the first two documents, for a quick check.
 
@@ -99,6 +101,16 @@ Measured on the 15-question development set, not the final test set:
 | Document title + chunk text | **12 / 16** | **15 / 16** |
 
 Chunk text rarely names its institution, so a question like "At UET Lahore, ..." could not match on the name; adding the document title to each chunk's embedding fixes that. Questions that need two documents, and recognising questions the documents cannot answer, remain hard for retrieval alone: that is what the agentic steps are for. The results are identical on a Kaggle GPU and a laptop CPU.
+
+**Choosing the LLM.** Each candidate answered the dev questions from fixed passages (its evidence plus distractors, no search) on Kaggle's 2 x T4 GPUs, served by vLLM 0.34.0 in float16 with thinking switched off:
+
+| Model | Starts on a T4 | Speed | Right page cited | Unanswerable refused | Correct (checked by hand) |
+|---|---|---|---|---|---|
+| Qwen3-4B | yes | 19.4 tokens/s | 13 / 13 | 2 / 2 | 15 / 15 |
+| Qwen3-8B (split over 2 GPUs) | yes | 19.8 tokens/s | 13 / 13 | 2 / 2 | 14 / 15 |
+| Qwen3.5-4B and 9B | no | | | | |
+
+Qwen3 4B and 8B are the project's two model sizes. Qwen3.5 did not start: vLLM compiles one of its kernels for the T4 while loading, and linking it failed on Kaggle's image (`cannot find -lcuda`). Citing the right page is not the same as answering correctly: Qwen3-8B cited the right page for a refund question but answered 60% instead of 50%, so the final evaluation also judges correctness.
 
 ## Tests
 
