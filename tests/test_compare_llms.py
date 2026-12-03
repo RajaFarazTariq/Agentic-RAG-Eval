@@ -24,7 +24,7 @@ from src.config import PROJECT_ROOT, load_config
 
 # Answers every question by citing the first passage shown, like a (lazy) model would.
 FAKE_SERVER = r'''
-import json, re, sys
+import json, sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 PORT, MODEL = int(sys.argv[1]), sys.argv[2]
@@ -44,8 +44,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         assert request["chat_template_kwargs"] == {"enable_thinking": False}
-        first = re.search(r"\[[^\]]+, p\. \d+\]", request["messages"][1]["content"]).group(0)
-        self.send({"choices": [{"message": {"content": "Answer " + first},
+        assert "[1] Source: " in request["messages"][1]["content"]
+        self.send({"choices": [{"message": {"content": "Answer [1]."},
                                 "finish_reason": "stop"}],
                    "usage": {"prompt_tokens": 900, "completion_tokens": 5}})
 

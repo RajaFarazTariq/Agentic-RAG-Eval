@@ -22,7 +22,7 @@ flowchart TB
 2. **Chunk:** each page is split into 200-word chunks that overlap by 40 words. Every chunk keeps its document name and page number.
 3. **Embed and store:** BGE-M3 turns each chunk, with its document's title in front, into a vector of 1,024 numbers that captures its meaning. The stored text stays the plain chunk. The vectors are saved in a Chroma index on disk, with a manifest recording the exact model version and chunk settings used.
 4. **Retrieve:** the question is embedded the same way, and the chunks closest in meaning (cosine similarity) are returned.
-5. **Answer:** the LLM (Qwen3, 4B or 8B) is instructed to answer only from those chunks and to cite them as `[document, p. N]`. If they don't contain the answer, it should reply "I couldn't find this in the documents."
+5. **Answer:** the LLM (Qwen3, 4B or 8B) is instructed to answer only from those chunks and to cite each one by its number, like `[2]`. The code then turns each number into its source, `[document, p. N]`: a short number is easier for a small model to copy correctly than a long document name. If the chunks don't contain the answer, it should reply "I couldn't find this in the documents."
 
 **Planned additions:** a reranker, document grading with query rewriting, a hallucination check, and an evaluation comparing five systems at two model sizes.
 
@@ -44,6 +44,7 @@ flowchart TB
 | `src/search_result.py` | The search-hit type, usable without loading the search libraries |
 | `src/llm.py` | Talk to the LLM through the OpenAI-compatible API |
 | `src/prompts.py` | All prompts in one place |
+| `src/citations.py` | Turn cited passage numbers into `[document, p. N]` and find citations in answers |
 | `src/baselines.py` | Baseline systems: LLM only and vanilla RAG |
 | `src/questions.py` | Load and validate question sets |
 | `src/evaluate.py` | Scoring helpers: source-page rank, refusal detection |

@@ -1,6 +1,6 @@
 """Tests for src/baselines.py, using fake model and store objects (fast, no models)."""
 
-from src.baselines import extract_citations, llm_only, vanilla_rag
+from src.baselines import llm_only, vanilla_rag
 from src.llm import LLMResponse
 from src.search_result import SearchResult
 
@@ -37,27 +37,31 @@ RESULTS = [
 ]
 
 
-def test_extract_citations_finds_pages_in_order_without_duplicates():
-    text = "It is 120-144 [policy, p. 10]. Also [policy, p.13] and again [policy, p. 10]."
-    assert extract_citations(text) == [("policy", 10), ("policy", 13)]
-
-
-def test_extract_citations_ignores_other_brackets():
-    assert extract_citations("See [1] or [note] - no page here.") == []
-
-
 def test_vanilla_rag_searches_once_and_answers_from_the_passages():
     store = FakeStore(RESULTS)
-    llm = FakeLLM("It needs 120-144 credit hours [policy, p. 10].")
+    llm = FakeLLM("It needs 120-144 credit hours [1].")
 
     answer = vanilla_rag("How many credit hours?", store, llm, top_k=2)
 
     assert store.searches == [("How many credit hours?", 2)]
     assert "Range is 120-144 credit hours." in llm.messages[1]["content"]
     assert answer.sources == RESULTS
+    assert answer.text == "It needs 120-144 credit hours [policy, p. 10]."
     assert answer.citations == [("policy", 10)]
+    assert answer.llm.text == "It needs 120-144 credit hours [1]."  # the raw reply is kept
     assert answer.llm.completion_tokens == 10
     assert answer.retrieval_seconds >= 0
+
+
+def test_vanilla_rag_keeps_a_citation_to_a_missing_passage_visible():
+    answer = vanilla_rag("q?", FakeStore(RESULTS), FakeLLM("It is 60-72 [2]. Also [5]."), top_k=2)
+    assert answer.text == "It is 60-72 [policy, p. 13]. Also [5]."
+    assert answer.citations == [("policy", 13)]
+
+
+def test_vanilla_rag_still_reads_citations_written_as_pages():
+    answer = vanilla_rag("q?", FakeStore(RESULTS), FakeLLM("It is 60-72 [policy, p. 13]."), top_k=2)
+    assert answer.citations == [("policy", 13)]
 
 
 def test_llm_only_sends_no_passages():
