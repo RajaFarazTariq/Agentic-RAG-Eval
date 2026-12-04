@@ -78,6 +78,18 @@ Demos:
 
 `data/eval/dev.jsonl` holds 15 development questions (factual, multi-hop, table, unanswerable and paraphrased), each with its reference answer and the exact evidence text, document and page it comes from. A test checks that every evidence quote appears on its stated page. The dev set is for testing and tuning; the separate test set is kept for scored runs only.
 
+`data/eval/questions.jsonl` is the 100-question test set, in the same format:
+
+| Type | Questions | What it tests |
+|---|---|---|
+| Factual | 40 | One fact from one page |
+| Multi-hop | 20 | Two facts from two pages or two documents, combined or compared |
+| Table | 15 | A row of a table: the link between its columns |
+| Unanswerable | 15 | Not in any document: the right answer is to refuse |
+| Paraphrase | 10 | Worded differently from the document, sometimes with a small calculation |
+
+Every one of the 42 documents is used, at most 6 times as a main source. Each question names its institution or document, so it has one right answer: several universities, chapters and programmes have different rules for the same topic. Tests check the type mix, that every evidence quote is on its stated page, that every document is covered, and that no question repeats the dev set. Every question was then checked against its source pages a second, independent time (table questions against the printed table), and all 42 documents were searched to confirm that no document answers the unanswerable ones; this led to 8 corrections, mostly narrowing a question's scope. The test set is frozen: it is used only for scored runs and is never tuned on.
+
 `python -m scripts.check_retrieval` shows, for each dev question, at what rank retrieval returns the source page (search only, no LLM).
 
 `python -m scripts.check_answers` tests the LLM as a reader, without search: each dev question comes with the chunks holding its evidence plus distractor chunks from other documents (unanswerable questions get distractors only). It reports whether each answer cites the right page, refuses when it should, and how fast the model writes. Add `--json answers.json` to save every answer.

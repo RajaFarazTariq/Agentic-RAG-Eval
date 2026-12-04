@@ -1,4 +1,4 @@
-"""Tests for src/questions.py and for the dev set itself (data/eval/dev.jsonl)."""
+"""Tests for src/questions.py and for the question sets themselves (dev set and test set)."""
 
 import json
 from collections import Counter
@@ -13,7 +13,9 @@ from src.questions import Question, Source, load_questions, validate_questions
 
 CONFIG = load_config()
 DEV_SET = PROJECT_ROOT / CONFIG["data"]["dev_set"]
+TEST_SET = PROJECT_ROOT / CONFIG["data"]["test_set"]
 RAW_DIR = PROJECT_ROOT / CONFIG["data"]["raw_dir"]
+QUESTION_SETS = pytest.mark.parametrize("path", [DEV_SET, TEST_SET], ids=["dev", "test"])
 
 
 def write_jsonl(path, rows):
@@ -63,21 +65,38 @@ def test_validate_reports_duplicate_ids():
     assert any("duplicate" in message for message in validate_questions([question, question]))
 
 
-# --- the dev set ----------------------------------------------------------------------
+# --- the dev set and the test set -----------------------------------------------------
 
-def test_dev_set_is_well_formed():
-    assert validate_questions(load_questions(DEV_SET)) == []
-
-
-def test_dev_set_has_the_planned_mix_of_question_types():
-    counts = Counter(q.type for q in load_questions(DEV_SET))
-    assert counts == {"factual": 6, "multi_hop": 3, "table": 2, "unanswerable": 2, "paraphrase": 2}
+@QUESTION_SETS
+def test_question_set_is_well_formed(path):
+    assert validate_questions(load_questions(path)) == []
 
 
-def test_dev_set_cites_only_listed_documents():
+@pytest.mark.parametrize("path, mix", [
+    (DEV_SET, {"factual": 6, "multi_hop": 3, "table": 2, "unanswerable": 2, "paraphrase": 2}),
+    (TEST_SET, {"factual": 40, "multi_hop": 20, "table": 15, "unanswerable": 15, "paraphrase": 10}),
+], ids=["dev", "test"])
+def test_question_set_has_the_planned_mix_of_question_types(path, mix):
+    assert Counter(q.type for q in load_questions(path)) == mix
+
+
+@QUESTION_SETS
+def test_question_set_cites_only_listed_documents(path):
     listed = {source["file"].removesuffix(".pdf") for source in read_sources()}
-    cited = {s.doc for q in load_questions(DEV_SET) for s in q.sources}
+    cited = {s.doc for q in load_questions(path) for s in q.sources}
     assert cited <= listed, f"not in data/sources.csv: {sorted(cited - listed)}"
+
+
+def test_every_document_has_at_least_one_test_question():
+    listed = {source["file"].removesuffix(".pdf") for source in read_sources()}
+    cited = {s.doc for q in load_questions(TEST_SET) for s in q.sources}
+    assert listed <= cited, f"no test question uses: {sorted(listed - cited)}"
+
+
+def test_dev_and_test_sets_share_no_ids_or_questions():
+    dev, test = load_questions(DEV_SET), load_questions(TEST_SET)
+    assert not {q.id for q in dev} & {q.id for q in test}
+    assert not {q.question.casefold() for q in dev} & {q.question.casefold() for q in test}
 
 
 @cache
@@ -85,12 +104,13 @@ def page_texts(doc: str) -> dict[int, str]:
     return {page.page: page.text for page in load_pdf(RAW_DIR / f"{doc}.pdf")}
 
 
-def test_every_evidence_quote_is_on_its_stated_page():
+@QUESTION_SETS
+def test_every_evidence_quote_is_on_its_stated_page(path):
     if not any(RAW_DIR.glob("*.pdf")):
         pytest.skip("PDFs not downloaded (python -m scripts.download_data)")
     missing = [
         f"{q.id}: {s.doc} p. {s.page}"
-        for q in load_questions(DEV_SET)
+        for q in load_questions(path)
         for s in q.sources
         if clean_text(s.evidence) not in page_texts(s.doc).get(s.page, "")
     ]
