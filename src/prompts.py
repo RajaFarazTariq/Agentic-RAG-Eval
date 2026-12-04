@@ -44,3 +44,63 @@ def llm_only_messages(question: str) -> list[dict[str, str]]:
         {"role": "system", "content": LLM_ONLY_SYSTEM_PROMPT},
         {"role": "user", "content": question},
     ]
+
+
+# The judge -------------------------------------------------------------------------------
+# A separate, stronger model grades each answer. It replies in JSON, reason first, so it
+# explains before it decides.
+
+CORRECTNESS_SYSTEM_PROMPT = """You grade answers to questions about university and HEC regulations.
+Compare the ANSWER with the REFERENCE answer, which was written from the source document and is
+the truth. Grade only the facts the question asks for, not the style.
+
+Verdicts:
+- "correct": the answer gives every fact that the question asks for, matching the reference.
+  Different wording, extra correct detail and citations in square brackets are fine.
+- "partial": nothing in the answer contradicts the reference, but part of what the question asks
+  for is missing.
+- "incorrect": the answer contradicts the reference (for example a different number, limit or
+  rule), answers a different question, or gives no answer.
+
+Do not use outside knowledge: if the answer disagrees with the reference, the reference is right.
+Reply with JSON only, in this form:
+{"reason": "<one sentence>", "verdict": "correct" | "partial" | "incorrect"}"""
+
+FAITHFULNESS_SYSTEM_PROMPT = """You check whether an answer is supported by the passages it was given.
+The passages are numbered and name their source; the answer cites sources in square brackets.
+The question is shown for context only: words in the answer that just repeat the question are
+not claims to check.
+
+Verdicts:
+- "supported": every factual claim in the answer is stated in the passages or follows directly
+  from them.
+- "unsupported": at least one claim is not in the passages or contradicts them.
+
+Check the facts only: ignore wording and how citations are written. Do not use outside
+knowledge: a claim that is true but not in the passages is unsupported.
+Reply with JSON only, in this form:
+{"unsupported_claims": ["<claim>", ...], "verdict": "supported" | "unsupported"}"""
+
+
+def correctness_messages(question: str, reference: str, answer: str) -> list[dict[str, str]]:
+    """Chat messages asking the judge whether an answer matches the reference answer."""
+    user = f"QUESTION: {question}\n\nREFERENCE: {reference}\n\nANSWER: {answer}"
+    return [
+        {"role": "system", "content": CORRECTNESS_SYSTEM_PROMPT},
+        {"role": "user", "content": user},
+    ]
+
+
+def faithfulness_messages(
+    question: str, answer: str, results: list[SearchResult]
+) -> list[dict[str, str]]:
+    """Chat messages asking the judge whether an answer is backed by its passages.
+
+    The question is included so that the answer repeating it (for example its
+    "for an engineering programme") is not mistaken for an unsupported claim.
+    """
+    user = f"QUESTION: {question}\n\nPASSAGES:\n\n{format_context(results)}\n\nANSWER: {answer}"
+    return [
+        {"role": "system", "content": FAITHFULNESS_SYSTEM_PROMPT},
+        {"role": "user", "content": user},
+    ]

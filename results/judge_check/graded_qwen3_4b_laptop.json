@@ -1,0 +1,343 @@
+{
+  "judge": {
+    "model": "openai/gpt-oss-120b",
+    "base_url": "https://api.groq.com/openai/v1",
+    "extra_body": {
+      "reasoning_effort": "low"
+    }
+  },
+  "answers_file": "answers_qwen3_4b_laptop.json",
+  "answer_model": "qwen3:4b-q4_K_M",
+  "summary": {
+    "answers": 15,
+    "graded": 15,
+    "correctness": {
+      "correct": 15
+    },
+    "correctness_by_judge": 13,
+    "faithfulness": {
+      "supported": 13
+    },
+    "errors": 0,
+    "judge_prompt_tokens": 20567,
+    "judge_completion_tokens": 1870
+  },
+  "agreement": {
+    "disagreements": [],
+    "correctness": {
+      "compared": 15,
+      "agree": 15,
+      "compared_judge_only": 13,
+      "agree_judge_only": 13
+    },
+    "faithfulness": {
+      "compared": 13,
+      "agree": 13,
+      "compared_judge_only": 13,
+      "agree_judge_only": 13
+    }
+  },
+  "grades": [
+    {
+      "id": "dev-01",
+      "type": "factual",
+      "answer": "In a FAST-NUCES summer semester, an undergraduate student can repeat a maximum of 2 courses [fast_nuces_undergraduate_academic_rules, p. 28].",
+      "correctness": {
+        "verdict": "correct",
+        "by": "judge",
+        "reason": "The answer states the maximum repeatable courses as 2, matching the reference.",
+        "claims": [],
+        "prompt_tokens": 344,
+        "completion_tokens": 45
+      },
+      "faithfulness": {
+        "verdict": "supported",
+        "by": "judge",
+        "reason": "",
+        "claims": [],
+        "prompt_tokens": 955,
+        "completion_tokens": 78
+      }
+    },
+    {
+      "id": "dev-02",
+      "type": "factual",
+      "answer": "For a NUST undergraduate in an engineering or science programme, the student is placed on academic probation if their CGPA is below 2.00 [nust_undergraduate_student_handbook, p. 23].",
+      "correctness": {
+        "verdict": "correct",
+        "by": "judge",
+        "reason": "The answer correctly states the probation CGPA threshold of below 2.00 as in the reference.",
+        "claims": [],
+        "prompt_tokens": 390,
+        "completion_tokens": 49
+      },
+      "faithfulness": {
+        "verdict": "supported",
+        "by": "judge",
+        "reason": "",
+        "claims": [],
+        "prompt_tokens": 968,
+        "completion_tokens": 73
+      }
+    },
+    {
+      "id": "dev-03",
+      "type": "factual",
+      "answer": "Under HEC's Anti-Plagiarism Policy, a similarity index between 25% and 35% (exclusive of tables, figures, and references) is grounds for a moderate penalty [hec_anti_plagiarism_policy, p. 14].",
+      "correctness": {
+        "verdict": "correct",
+        "by": "judge",
+        "reason": "Answer correctly states the similarity index range of 25% to 35% as grounds for a moderate penalty, matching the reference.",
+        "claims": [],
+        "prompt_tokens": 379,
+        "completion_tokens": 55
+      },
+      "faithfulness": {
+        "verdict": "supported",
+        "by": "judge",
+        "reason": "",
+        "claims": [],
+        "prompt_tokens": 1028,
+        "completion_tokens": 105
+      }
+    },
+    {
+      "id": "dev-04",
+      "type": "factual",
+      "answer": "Under HEC's Open and Distance Learning policy, one credit hour for theory courses in synchronous mode is equal to 15-16 hours of direct teaching and learning per semester [hec_open_distance_learning_policy, p. 24].",
+      "correctness": {
+        "verdict": "correct",
+        "by": "judge",
+        "reason": "The answer states 15-16 hours per semester, matching the reference.",
+        "claims": [],
+        "prompt_tokens": 367,
+        "completion_tokens": 44
+      },
+      "faithfulness": {
+        "verdict": "supported",
+        "by": "judge",
+        "reason": "",
+        "claims": [],
+        "prompt_tokens": 1233,
+        "completion_tokens": 76
+      }
+    },
+    {
+      "id": "dev-05",
+      "type": "factual",
+      "answer": "At UET Lahore, a student who remains on probation for two consecutive regular semesters will be separated from the University. Separated students can apply to the Vice Chancellor for re-admission if their application is accepted. If they are separated a second time, they are not granted second re-admission. [uet_lahore_undergraduate_semester_regulations, p. 7]",
+      "correctness": {
+        "verdict": "correct",
+        "by": "judge",
+        "reason": "The answer states that the student is separated from the University, matching the reference, and adds correct additional details.",
+        "claims": [],
+        "prompt_tokens": 380,
+        "completion_tokens": 57
+      },
+      "faithfulness": {
+        "verdict": "supported",
+        "by": "judge",
+        "reason": "",
+        "claims": [],
+        "prompt_tokens": 1238,
+        "completion_tokens": 125
+      }
+    },
+    {
+      "id": "dev-06",
+      "type": "factual",
+      "answer": "In Punjab University's affiliated colleges, the final term examination carries 60% weight [punjab_university_semester_rules_affiliated_colleges, p. 1], and it is conducted by the University of the Punjab [punjab_university_semester_rules_affiliated_colleges, p. 1].",
+      "correctness": {
+        "verdict": "correct",
+        "by": "judge",
+        "reason": "Answer matches reference exactly, giving 60% weight and conducted by the University of the Punjab.",
+        "claims": [],
+        "prompt_tokens": 387,
+        "completion_tokens": 48
+      },
+      "faithfulness": {
+        "verdict": "supported",
+        "by": "judge",
+        "reason": "",
+        "claims": [],
+        "prompt_tokens": 1223,
+        "completion_tokens": 89
+      }
+    },
+    {
+      "id": "dev-07",
+      "type": "multi_hop",
+      "answer": "FAST-NUCES undergraduate courses require 100% attendance in lectures, labs, tutorials, seminars and discussions [fast_nuces_undergraduate_academic_rules, p. 10], while Punjab University's affiliated colleges require at least 75% attendance in each course [punjab_university_semester_rules_affiliated_colleges, p. 1]. Therefore, FAST-NUCES requires higher class attendance.",
+      "correctness": {
+        "verdict": "correct",
+        "by": "judge",
+        "reason": "The answer correctly states FAST-NUCES requires 100% attendance (with up to 20% condoned) and Punjab University requires at least 75%, matching the reference.",
+        "claims": [],
+        "prompt_tokens": 414,
+        "completion_tokens": 65
+      },
+      "faithfulness": {
+        "verdict": "supported",
+        "by": "judge",
+        "reason": "",
+        "claims": [],
+        "prompt_tokens": 1240,
+        "completion_tokens": 123
+      }
+    },
+    {
+      "id": "dev-08",
+      "type": "multi_hop",
+      "answer": "Under HEC's Graduate Education Policy, the earliest an MS/MPhil degree can be awarded is not before the completion of 1.5 years or three (03) regular semesters [hec_graduate_education_policy, p. 12]. For PhD admission, a minimum CGPA of 3.0 (out of 4.0 in the semester system) or 60% (in the annual system) in the MS/MPhil/equivalent degree is required [hec_graduate_education_policy, p. 12].",
+      "correctness": {
+        "verdict": "correct",
+        "by": "judge",
+        "reason": "The answer provides the same earliest award time (1.5 years/three semesters) and the required minimum CGPA (3.0/60%) as the reference.",
+        "claims": [],
+        "prompt_tokens": 468,
+        "completion_tokens": 63
+      },
+      "faithfulness": {
+        "verdict": "supported",
+        "by": "judge",
+        "reason": "",
+        "claims": [],
+        "prompt_tokens": 1263,
+        "completion_tokens": 83
+      }
+    },
+    {
+      "id": "dev-09",
+      "type": "multi_hop",
+      "answer": "Yes, according to the LUMS fee refund policy, if a student withdraws by the 15th day of commencement of classes, they are eligible for 80% refund of tuition fee [lums_fee_hostel_refund_policy, p. 1]. The HEC's National Fee Refund Policy also provides 80% refund of tuition fee up to the 15th day of commencement of classes [hec_fee_refund_policy, p. 6]. Therefore, both policies refund the same share of tuition fee in this scenario.",
+      "correctness": {
+        "verdict": "correct",
+        "by": "judge",
+        "reason": "The answer states both LUMS and HEC refund 80% up to the 15th day, matching the reference.",
+        "claims": [],
+        "prompt_tokens": 439,
+        "completion_tokens": 55
+      },
+      "faithfulness": {
+        "verdict": "supported",
+        "by": "judge",
+        "reason": "",
+        "claims": [],
+        "prompt_tokens": 1309,
+        "completion_tokens": 94
+      }
+    },
+    {
+      "id": "dev-10",
+      "type": "table",
+      "answer": "At Aga Khan University, a B+ corresponds to a grade point of 3.3 and a percentage range of 80 – 84 [aku_grading_gpa_policy, p. 2].",
+      "correctness": {
+        "verdict": "correct",
+        "by": "judge",
+        "reason": "The answer correctly states 3.3 grade points and 80-84% as the B+ range.",
+        "claims": [],
+        "prompt_tokens": 351,
+        "completion_tokens": 51
+      },
+      "faithfulness": {
+        "verdict": "supported",
+        "by": "judge",
+        "reason": "",
+        "claims": [],
+        "prompt_tokens": 1195,
+        "completion_tokens": 64
+      }
+    },
+    {
+      "id": "dev-11",
+      "type": "table",
+      "answer": "The curfew closing time for IBA Karachi hostel residents in November is 11:00 PM [iba_karachi_hostel_rules, p. 12].",
+      "correctness": {
+        "verdict": "correct",
+        "by": "judge",
+        "reason": "Answer matches the reference curfew time of 11:00 PM for November.",
+        "claims": [],
+        "prompt_tokens": 352,
+        "completion_tokens": 45
+      },
+      "faithfulness": {
+        "verdict": "supported",
+        "by": "judge",
+        "reason": "",
+        "claims": [],
+        "prompt_tokens": 1179,
+        "completion_tokens": 87
+      }
+    },
+    {
+      "id": "dev-12",
+      "type": "unanswerable",
+      "answer": "I couldn't find this in the documents.",
+      "correctness": {
+        "verdict": "correct",
+        "by": "rule",
+        "reason": "unanswerable, and the system refused",
+        "claims": [],
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "faithfulness": null
+    },
+    {
+      "id": "dev-13",
+      "type": "unanswerable",
+      "answer": "I couldn't find this in the documents.",
+      "correctness": {
+        "verdict": "correct",
+        "by": "rule",
+        "reason": "unanswerable, and the system refused",
+        "claims": [],
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "faithfulness": null
+    },
+    {
+      "id": "dev-14",
+      "type": "paraphrase",
+      "answer": "Under HEC's graduate policy, an MS/MPhil degree shall not be awarded before the completion of 1.5 years or three (03) regular semesters and not after completion of four (04) years or eight (08) regular semesters [hec_graduate_education_policy, p. 12]. The university may grant an extension in the period of award of MS/MPhil degree in accordance with the duration limiting factor(s) [hec_graduate_education_policy, p. 12]. The degree shall be awarded not before the completion of 1.5 years or three (03) regular semesters and not after completion of four (04) years or eight (08) regular semesters [hec_graduate_education_policy, p. 12]. The university may constitute appropriate authority and determine the causes of delay [hec_graduate_education_policy, p. 12].",
+      "correctness": {
+        "verdict": "correct",
+        "by": "judge",
+        "reason": "The answer states the degree must be awarded not after four years (eight semesters), matching the reference.",
+        "claims": [],
+        "prompt_tokens": 500,
+        "completion_tokens": 55
+      },
+      "faithfulness": {
+        "verdict": "supported",
+        "by": "judge",
+        "reason": "",
+        "claims": [],
+        "prompt_tokens": 1295,
+        "completion_tokens": 117
+      }
+    },
+    {
+      "id": "dev-15",
+      "type": "paraphrase",
+      "answer": "Under HEC's National Fee Refund Policy, if a student drops out three weeks after classes begin, 50% of the tuition fee is refunded [hec_fee_refund_policy, p. 6]. This is because three weeks after classes begin would be within the timeline for 50% fee refund, which is up to the 30th day of commencement of classes [hec_fee_refund_policy, p. 6]. The exact date depends on the start date of the classes [hec_fee_refund_policy, p. 6]. The refund amount is calculated based on the timeline provided in the policy [hec_fee_refund_policy, p. 6].",
+      "correctness": {
+        "verdict": "correct",
+        "by": "judge",
+        "reason": "The answer states a 50% refund, matching the reference.",
+        "claims": [],
+        "prompt_tokens": 469,
+        "completion_tokens": 47
+      },
+      "faithfulness": {
+        "verdict": "supported",
+        "by": "judge",
+        "reason": "",
+        "claims": [],
+        "prompt_tokens": 1201,
+        "completion_tokens": 77
+      }
+    }
+  ]
+}

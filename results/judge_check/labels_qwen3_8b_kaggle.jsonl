@@ -1,0 +1,15 @@
+{"id": "dev-01", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-02", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-03", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-04", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-05", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-06", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-07", "correctness": "correct", "faithfulness": "supported", "note": "100% vs 75% answers the question without saying 'FAST' a second time"}
+{"id": "dev-08", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-09", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-10", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-11", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-12", "correctness": "correct", "note": "refused, as it should"}
+{"id": "dev-13", "correctness": "correct", "note": "refused, as it should"}
+{"id": "dev-14", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-15", "correctness": "incorrect", "faithfulness": "unsupported", "note": "says 60%; the 30-day band is 50%"}

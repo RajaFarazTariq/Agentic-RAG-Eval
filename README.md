@@ -24,6 +24,7 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It grades its
 | `src/` | The project code, one file per job |
 | `scripts/` | Things you run: data download, index build, questions and demos |
 | `tests/` | Automatic checks (pytest) |
+| `results/` | Saved runs and their grades |
 | `assets/` | Images used in this README |
 
 | Module | Job |
@@ -38,6 +39,7 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It grades its
 | `src/baselines.py` | Baseline systems: LLM only and vanilla RAG |
 | `src/questions.py` | Load and validate question sets |
 | `src/evaluate.py` | Scoring helpers: source-page rank, refusal detection |
+| `src/judge.py` | Grade answers with a judge model: correct, and backed by their passages? |
 | `src/config.py` | Load the settings file |
 
 ## Quick start (Windows, Python 3.14)
@@ -82,6 +84,14 @@ Demos:
 
 **Comparing models on a free GPU:** `notebooks/kaggle_compare_llms.ipynb` serves Qwen3.5 4B and 9B and Qwen3 4B and 8B one after another with [vLLM](https://docs.vllm.ai) on Kaggle's 2 x T4 GPUs and runs the same answer check on each (`scripts/compare_llms.py`), with thinking switched off through `llm.extra_body`.
 
+**Grading with a judge:** `src/judge.py` asks a second, stronger model two questions about each answer: does it match the reference answer (correct, partial or incorrect), and is every claim in it backed by the passages it was given (supported or unsupported)? Clear-cut cases need no judge: refusing an unanswerable question is correct, and refusing an answerable one is incorrect. The judge is `openai/gpt-oss-120b` on [Groq](https://groq.com). Its weights are public, so the same judge can be rerun later, and it is not a Qwen model, since models tend to favour answers that sound like their own. It needs a Groq API key in the `GROQ_API_KEY` environment variable; this PowerShell line stores one for your Windows user without showing it:
+
+```powershell
+$k = Read-Host "Paste the Groq key" -AsSecureString; [Environment]::SetEnvironmentVariable("GROQ_API_KEY", [System.Net.NetworkCredential]::new("", $k).Password, "User")
+```
+
+`python -m scripts.judge_answers answers.json --labels labels.jsonl` grades a saved answer check and reports how often the judge agrees with hand labels.
+
 ## Development findings
 
 Measured on the 15-question development set, not the final test set:
@@ -104,6 +114,17 @@ Chunk text rarely names its institution, so a question like "At UET Lahore, ..."
 Qwen3 4B and 8B are the project's two model sizes. Qwen3.5 did not start: vLLM compiles one of its kernels for the T4 while loading, and linking it failed on Kaggle's image (`cannot find -lcuda`). Citing the right page is not the same as answering correctly: Qwen3-8B cited the right page for a refund question but answered 60% instead of 50%, so the final evaluation also judges correctness.
 
 **Tables.** About a quarter of the pages hold tables: PyMuPDF's table finder detects 606 tables on 492 of the 1,796 pages, in 32 of the 42 documents. The plain page text already reads most of them row by row: of 5,278 table rows that link two or more cells, 4,413 (84%) appear side by side and in order, like "B+ 80 – 84 3.3" in a grading table. Checked by hand, the lowest-scoring tables are mostly tables of contents, checklists and lists read down their columns, and in a few the check is too strict (wrapped cells that the text reads correctly). A Markdown table reader (pymupdf4llm) drew neater tables, but it turned the merged cell "Tuition Fee" in a refund table into "Tii F" and "uton ee", joined some words, and took up to 2.6 s per page, so the index keeps the plain text. `python -m scripts.check_tables` reproduces these numbers (11 minutes with 3 processes on a laptop CPU).
+
+**Checking the judge.** Before it grades anything official, the judge graded 60 answers whose expected grades were fixed in advance (`results/judge_check/`): 45 real dev-set answers from Qwen3 4B and 8B, and 15 copies with planted mistakes (wrong numbers, missing parts, a wrong conclusion, an invented detail, an answer to an unanswerable question). Real answers are almost all correct, so the planted ones show whether the judge catches errors rather than just agreeing.
+
+| | Agreed with the expected grade |
+|---|---|
+| Correct? 45 real answers | 44 / 45 |
+| Correct? 15 planted mistakes | **15 / 15** |
+| Backed by the passages? 39 real answers | 39 / 39 |
+| Backed by the passages? 14 planted mistakes | 13 / 14 |
+
+Showing the question to the support check stopped it from flagging answers that only repeat the question's words (50 → 52 of 53). Its remaining misses: once it called a correct comparison incorrect, and a wrong conclusion drawn from true facts passed the support check (the correctness check caught that one). A second run gave the same correctness verdict for 51 of 52 answers, so a temperature-0 judge is not perfectly repeatable either. Grading takes about 1,500 judge tokens per answer.
 
 ## Tests
 
