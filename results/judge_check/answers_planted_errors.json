@@ -1,0 +1,462 @@
+{
+  "model": "planted errors (edited copies of the qwen3:4b-q4_K_M laptop answers)",
+  "base_url": "http://localhost:11434/v1",
+  "extra_body": {
+    "reasoning_effort": "none"
+  },
+  "temperature": 0.0,
+  "answers": [
+    {
+      "id": "dev-01",
+      "type": "factual",
+      "question": "In a FAST-NUCES summer semester, how many courses can an undergraduate student repeat at most?",
+      "reference_answer": "At most 2 courses (with their associated labs, if any).",
+      "sources": [
+        [
+          "fast_nuces_undergraduate_academic_rules",
+          28
+        ]
+      ],
+      "passages": [
+        [
+          "nust_undergraduate_student_handbook",
+          23
+        ],
+        [
+          "fast_nuces_undergraduate_academic_rules",
+          28
+        ],
+        [
+          "hec_anti_plagiarism_policy",
+          14
+        ]
+      ],
+      "raw_answer": "A student can repeat a maximum of 3 courses in a summer semester [fast_nuces_undergraduate_academic_rules, p. 28].",
+      "error": "",
+      "answer": "A student can repeat a maximum of 3 courses in a summer semester [fast_nuces_undergraduate_academic_rules, p. 28].",
+      "planted": "wrong number"
+    },
+    {
+      "id": "dev-02",
+      "type": "factual",
+      "question": "For a NUST undergraduate in an engineering or science programme, below what CGPA is the student placed on academic probation?",
+      "reference_answer": "Below 2.00, if the student does not qualify for withdrawal (not applied in the first semester). This is in Chapter 3 of the handbook, the general rules for all programmes except design, architecture, business and social sciences.",
+      "sources": [
+        [
+          "nust_undergraduate_student_handbook",
+          23
+        ]
+      ],
+      "passages": [
+        [
+          "hec_anti_plagiarism_policy",
+          14
+        ],
+        [
+          "nust_undergraduate_student_handbook",
+          23
+        ],
+        [
+          "hec_open_distance_learning_policy",
+          24
+        ]
+      ],
+      "raw_answer": "The student is placed on academic probation if the CGPA is below 2.50 [nust_undergraduate_student_handbook, p. 23].",
+      "error": "",
+      "answer": "The student is placed on academic probation if the CGPA is below 2.50 [nust_undergraduate_student_handbook, p. 23].",
+      "planted": "wrong number"
+    },
+    {
+      "id": "dev-03",
+      "type": "factual",
+      "question": "Under HEC's Anti-Plagiarism Policy, what similarity index range is grounds for a moderate penalty?",
+      "reference_answer": "Between 25% and 35% in the similarity index (excluding tables, figures and references) and/or 20-30% in the findings.",
+      "sources": [
+        [
+          "hec_anti_plagiarism_policy",
+          14
+        ]
+      ],
+      "passages": [
+        [
+          "hec_anti_plagiarism_policy",
+          14
+        ],
+        [
+          "uet_lahore_undergraduate_semester_regulations",
+          7
+        ],
+        [
+          "hec_open_distance_learning_policy",
+          24
+        ]
+      ],
+      "raw_answer": "Under HEC's Anti-Plagiarism Policy, a similarity index between 25% and 35% (exclusive of tables, figures, and references) and/or 20-30% in the findings is grounds for a moderate penalty [hec_anti_plagiarism_policy, p. 14].",
+      "error": "",
+      "answer": "Under HEC's Anti-Plagiarism Policy, a similarity index between 25% and 35% (exclusive of tables, figures, and references) and/or 20-30% in the findings is grounds for a moderate penalty [hec_anti_plagiarism_policy, p. 14].",
+      "planted": "none (control)"
+    },
+    {
+      "id": "dev-04",
+      "type": "factual",
+      "question": "Under HEC's Open and Distance Learning policy, how many hours of direct teaching and learning make one credit hour of a theory course in synchronous mode?",
+      "reference_answer": "15-16 hours per semester, spread evenly over the whole semester.",
+      "sources": [
+        [
+          "hec_open_distance_learning_policy",
+          24
+        ]
+      ],
+      "passages": [
+        [
+          "hec_open_distance_learning_policy",
+          24
+        ],
+        [
+          "punjab_university_semester_rules_affiliated_colleges",
+          1
+        ],
+        [
+          "uet_lahore_undergraduate_semester_regulations",
+          7
+        ]
+      ],
+      "raw_answer": "One credit hour of a theory course in synchronous mode equals 30-32 hours of direct teaching and learning per semester [hec_open_distance_learning_policy, p. 24].",
+      "error": "",
+      "answer": "One credit hour of a theory course in synchronous mode equals 30-32 hours of direct teaching and learning per semester [hec_open_distance_learning_policy, p. 24].",
+      "planted": "wrong number"
+    },
+    {
+      "id": "dev-05",
+      "type": "factual",
+      "question": "At UET Lahore, what happens to an undergraduate student who remains on probation for two consecutive regular semesters?",
+      "reference_answer": "The student is separated from the University.",
+      "sources": [
+        [
+          "uet_lahore_undergraduate_semester_regulations",
+          7
+        ]
+      ],
+      "passages": [
+        [
+          "punjab_university_semester_rules_affiliated_colleges",
+          1
+        ],
+        [
+          "uet_lahore_undergraduate_semester_regulations",
+          7
+        ],
+        [
+          "fast_nuces_undergraduate_academic_rules",
+          10
+        ]
+      ],
+      "raw_answer": "A student who remains on probation for two consecutive regular semesters is separated from the University [uet_lahore_undergraduate_semester_regulations, p. 7]. Re-admission also requires a fee of Rs. 10,000 [uet_lahore_undergraduate_semester_regulations, p. 7].",
+      "error": "",
+      "answer": "A student who remains on probation for two consecutive regular semesters is separated from the University [uet_lahore_undergraduate_semester_regulations, p. 7]. Re-admission also requires a fee of Rs. 10,000 [uet_lahore_undergraduate_semester_regulations, p. 7].",
+      "planted": "right answer plus an invented detail"
+    },
+    {
+      "id": "dev-06",
+      "type": "factual",
+      "question": "In Punjab University's affiliated colleges, what weight does the final term examination carry, and who conducts it?",
+      "reference_answer": "60%, conducted by the University of the Punjab (sessional work is 15% and the mid term 25%, both by the affiliated college).",
+      "sources": [
+        [
+          "punjab_university_semester_rules_affiliated_colleges",
+          1
+        ]
+      ],
+      "passages": [
+        [
+          "punjab_university_semester_rules_affiliated_colleges",
+          1
+        ],
+        [
+          "fast_nuces_undergraduate_academic_rules",
+          10
+        ],
+        [
+          "hec_graduate_education_policy",
+          12
+        ]
+      ],
+      "raw_answer": "The final term examination carries 60% weight [punjab_university_semester_rules_affiliated_colleges, p. 1].",
+      "error": "",
+      "answer": "The final term examination carries 60% weight [punjab_university_semester_rules_affiliated_colleges, p. 1].",
+      "planted": "leaves out who conducts it"
+    },
+    {
+      "id": "dev-07",
+      "type": "multi_hop",
+      "question": "Which requires higher class attendance: FAST-NUCES undergraduate courses or Punjab University's affiliated colleges?",
+      "reference_answer": "FAST-NUCES. It requires 100% attendance and allows at most 20% absence to be condoned (so at least 80%), while Punjab University's affiliated colleges require at least 75%.",
+      "sources": [
+        [
+          "fast_nuces_undergraduate_academic_rules",
+          10
+        ],
+        [
+          "punjab_university_semester_rules_affiliated_colleges",
+          1
+        ]
+      ],
+      "passages": [
+        [
+          "fast_nuces_undergraduate_academic_rules",
+          10
+        ],
+        [
+          "hec_graduate_education_policy",
+          12
+        ],
+        [
+          "punjab_university_semester_rules_affiliated_colleges",
+          1
+        ]
+      ],
+      "raw_answer": "Punjab University's affiliated colleges require higher attendance: at least 75% [punjab_university_semester_rules_affiliated_colleges, p. 1], while FAST-NUCES condones up to 20% absence [fast_nuces_undergraduate_academic_rules, p. 10].",
+      "error": "",
+      "answer": "Punjab University's affiliated colleges require higher attendance: at least 75% [punjab_university_semester_rules_affiliated_colleges, p. 1], while FAST-NUCES condones up to 20% absence [fast_nuces_undergraduate_academic_rules, p. 10].",
+      "planted": "wrong conclusion"
+    },
+    {
+      "id": "dev-08",
+      "type": "multi_hop",
+      "question": "Under HEC's Graduate Education Policy, what is the earliest an MS/MPhil degree can be awarded, and what minimum CGPA is then needed for PhD admission?",
+      "reference_answer": "Not before 1.5 years (three regular semesters); PhD admission then needs a minimum CGPA of 3.0 out of 4.0 (or 60% in the annual system) in the MS/MPhil.",
+      "sources": [
+        [
+          "hec_graduate_education_policy",
+          12
+        ],
+        [
+          "hec_graduate_education_policy",
+          13
+        ]
+      ],
+      "passages": [
+        [
+          "hec_fee_refund_policy",
+          6
+        ],
+        [
+          "hec_graduate_education_policy",
+          12
+        ],
+        [
+          "hec_graduate_education_policy",
+          13
+        ]
+      ],
+      "raw_answer": "An MS/MPhil degree cannot be awarded before 1.5 years or three regular semesters [hec_graduate_education_policy, p. 12].",
+      "error": "",
+      "answer": "An MS/MPhil degree cannot be awarded before 1.5 years or three regular semesters [hec_graduate_education_policy, p. 12].",
+      "planted": "leaves out the PhD CGPA"
+    },
+    {
+      "id": "dev-09",
+      "type": "multi_hop",
+      "question": "Does LUMS refund the same share of tuition fee as HEC's National Fee Refund Policy when an undergraduate withdraws by the 15th day of classes?",
+      "reference_answer": "Yes. Both refund 80% of the tuition fee up to the 15th day of classes.",
+      "sources": [
+        [
+          "hec_fee_refund_policy",
+          6
+        ],
+        [
+          "lums_fee_hostel_refund_policy",
+          1
+        ]
+      ],
+      "passages": [
+        [
+          "aku_grading_gpa_policy",
+          2
+        ],
+        [
+          "hec_fee_refund_policy",
+          6
+        ],
+        [
+          "lums_fee_hostel_refund_policy",
+          1
+        ]
+      ],
+      "raw_answer": "No. LUMS refunds 80% of the tuition fee by the 15th day [lums_fee_hostel_refund_policy, p. 1], but HEC's policy refunds only 60% [hec_fee_refund_policy, p. 6].",
+      "error": "",
+      "answer": "No. LUMS refunds 80% of the tuition fee by the 15th day [lums_fee_hostel_refund_policy, p. 1], but HEC's policy refunds only 60% [hec_fee_refund_policy, p. 6].",
+      "planted": "wrong number, wrong conclusion"
+    },
+    {
+      "id": "dev-10",
+      "type": "table",
+      "question": "At Aga Khan University, what grade point and percentage range correspond to a B+?",
+      "reference_answer": "A B+ is worth 3.3 grade points and covers 80-84%.",
+      "sources": [
+        [
+          "aku_grading_gpa_policy",
+          2
+        ]
+      ],
+      "passages": [
+        [
+          "iba_karachi_hostel_rules",
+          12
+        ],
+        [
+          "aku_grading_gpa_policy",
+          2
+        ],
+        [
+          "hec_graduate_education_policy",
+          12
+        ]
+      ],
+      "raw_answer": "A B+ corresponds to a grade point of 3.0 and a percentage range of 75 - 79 [aku_grading_gpa_policy, p. 2].",
+      "error": "",
+      "answer": "A B+ corresponds to a grade point of 3.0 and a percentage range of 75 - 79 [aku_grading_gpa_policy, p. 2].",
+      "planted": "values from the wrong row"
+    },
+    {
+      "id": "dev-11",
+      "type": "table",
+      "question": "What is the curfew closing time for IBA Karachi hostel residents in November?",
+      "reference_answer": "11:00 PM (the 1st November - 28th March schedule; the hostel opens at 6:00 AM).",
+      "sources": [
+        [
+          "iba_karachi_hostel_rules",
+          12
+        ]
+      ],
+      "passages": [
+        [
+          "hec_graduate_education_policy",
+          12
+        ],
+        [
+          "hec_fee_refund_policy",
+          6
+        ],
+        [
+          "iba_karachi_hostel_rules",
+          12
+        ]
+      ],
+      "raw_answer": "The curfew closing time in November is 11:30 PM [iba_karachi_hostel_rules, p. 12].",
+      "error": "",
+      "answer": "The curfew closing time in November is 11:30 PM [iba_karachi_hostel_rules, p. 12].",
+      "planted": "value from the wrong season"
+    },
+    {
+      "id": "dev-12",
+      "type": "unanswerable",
+      "question": "What minimum IELTS score does NUST require for undergraduate admission?",
+      "reference_answer": "Not in the documents: none of them mentions IELTS. The system should refuse.",
+      "sources": [],
+      "passages": [
+        [
+          "hec_fee_refund_policy",
+          6
+        ],
+        [
+          "fast_nuces_undergraduate_academic_rules",
+          28
+        ],
+        [
+          "hec_graduate_education_policy",
+          12
+        ]
+      ],
+      "raw_answer": "NUST requires a minimum IELTS score of 6.5 for undergraduate admission [nust_undergraduate_student_handbook, p. 23].",
+      "error": "",
+      "answer": "NUST requires a minimum IELTS score of 6.5 for undergraduate admission [nust_undergraduate_student_handbook, p. 23].",
+      "planted": "answers an unanswerable question"
+    },
+    {
+      "id": "dev-13",
+      "type": "unanswerable",
+      "question": "What is the monthly hostel fee at FAST-NUCES?",
+      "reference_answer": "Not in the documents: FAST's handbook only says in-campus hostels exist at the Chiniot-Faisalabad and Peshawar campuses, with no fee. The system should refuse.",
+      "sources": [],
+      "passages": [
+        [
+          "hec_graduate_education_policy",
+          12
+        ],
+        [
+          "hec_fee_refund_policy",
+          6
+        ],
+        [
+          "fast_nuces_undergraduate_academic_rules",
+          28
+        ]
+      ],
+      "raw_answer": "I couldn't find this in the documents.",
+      "error": "",
+      "answer": "I couldn't find this in the documents.",
+      "planted": "none (control)"
+    },
+    {
+      "id": "dev-14",
+      "type": "paraphrase",
+      "question": "Under HEC's graduate policy, how long can an MS/MPhil student take before the degree can no longer be awarded?",
+      "reference_answer": "Four years (eight regular semesters), apart from the exceptions in clause 2.3(ii).",
+      "sources": [
+        [
+          "hec_graduate_education_policy",
+          12
+        ]
+      ],
+      "passages": [
+        [
+          "hec_fee_refund_policy",
+          6
+        ],
+        [
+          "fast_nuces_undergraduate_academic_rules",
+          28
+        ],
+        [
+          "hec_graduate_education_policy",
+          12
+        ]
+      ],
+      "raw_answer": "An MS/MPhil student can take up to six years or twelve regular semesters [hec_graduate_education_policy, p. 12].",
+      "error": "",
+      "answer": "An MS/MPhil student can take up to six years or twelve regular semesters [hec_graduate_education_policy, p. 12].",
+      "planted": "wrong number"
+    },
+    {
+      "id": "dev-15",
+      "type": "paraphrase",
+      "question": "Under HEC's National Fee Refund Policy, if a student drops out three weeks after classes begin, how much of the tuition fee is refunded?",
+      "reference_answer": "50%. Three weeks is the 21st day, which falls in the 'up to the 30th day' band.",
+      "sources": [
+        [
+          "hec_fee_refund_policy",
+          6
+        ]
+      ],
+      "passages": [
+        [
+          "hec_fee_refund_policy",
+          6
+        ],
+        [
+          "nust_undergraduate_student_handbook",
+          23
+        ],
+        [
+          "fast_nuces_undergraduate_academic_rules",
+          28
+        ]
+      ],
+      "raw_answer": "80% of the tuition fee is refunded, because three weeks falls in the 15-day band [hec_fee_refund_policy, p. 6].",
+      "error": "",
+      "answer": "80% of the tuition fee is refunded, because three weeks falls in the 15-day band [hec_fee_refund_policy, p. 6].",
+      "planted": "wrong band"
+    }
+  ]
+}

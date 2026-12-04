@@ -9,7 +9,7 @@ from collections.abc import Iterator
 import pytest
 import requests
 
-from src.llm import LLMClient, LLMError
+from src.llm import MAX_WAIT_SECONDS, LLMClient, LLMError, retry_wait
 
 MESSAGES = [{"role": "user", "content": "Reply with the single word: hello"}]
 REPLY = {
@@ -19,11 +19,15 @@ REPLY = {
 
 
 class FakeResponse:
-    def __init__(self, data: dict) -> None:
+    def __init__(self, data: dict, status_code: int = 200, headers: dict | None = None) -> None:
         self.data = data
+        self.status_code = status_code
+        self.headers = headers or {}
+        self.text = str(data)
 
     def raise_for_status(self) -> None:
-        pass
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"{self.status_code}", response=self)
 
     def json(self) -> dict:
         return self.data
@@ -31,14 +35,22 @@ class FakeResponse:
 
 @pytest.fixture
 def fake_server(monkeypatch) -> dict:
-    """Replace the HTTP call: record each request and answer with `fake_server["reply"]`."""
-    server: dict = {"reply": REPLY, "requests": []}
+    """Replace the HTTP call: record each request and answer with `fake_server["reply"]`.
 
-    def fake_post(url, json, timeout):
-        server["requests"].append({"url": url, "body": json, "timeout": timeout})
+    Put FakeResponse objects in `fake_server["queue"]` to send those first, in order.
+    Waits between retries are recorded in `fake_server["sleeps"]` instead of slept.
+    """
+    server: dict = {"reply": REPLY, "requests": [], "queue": [], "sleeps": []}
+
+    def fake_post(url, json, headers, timeout):
+        server["requests"].append({"url": url, "body": json, "headers": headers,
+                                   "timeout": timeout})
+        if server["queue"]:
+            return server["queue"].pop(0)
         return FakeResponse(server["reply"])
 
     monkeypatch.setattr(requests, "post", fake_post)
+    monkeypatch.setattr("src.llm.time.sleep", server["sleeps"].append)
     return server
 
 
@@ -80,6 +92,60 @@ def test_missing_text_usage_and_finish_reason_have_safe_defaults(fake_server):
     reply = LLMClient(base_url="http://server/v1", model="m").chat(MESSAGES)
     assert (reply.text, reply.prompt_tokens, reply.completion_tokens) == ("", 0, 0)
     assert reply.finish_reason == ""
+
+
+# API keys and retries ---------------------------------------------------------------
+
+def test_api_key_is_read_from_the_environment_and_sent(fake_server, monkeypatch):
+    monkeypatch.setenv("TEST_LLM_KEY", "  abc123  ")
+    LLMClient(base_url="http://server/v1", model="m", api_key_env="TEST_LLM_KEY").chat(MESSAGES)
+    assert fake_server["requests"][0]["headers"] == {"Authorization": "Bearer abc123"}
+
+
+def test_local_servers_get_no_key_header(fake_server):
+    LLMClient(base_url="http://server/v1", model="m").chat(MESSAGES)
+    assert fake_server["requests"][0]["headers"] == {}
+
+
+def test_a_missing_api_key_is_reported_by_name(monkeypatch):
+    monkeypatch.delenv("TEST_LLM_KEY", raising=False)
+    with pytest.raises(LLMError, match="TEST_LLM_KEY"):
+        LLMClient(base_url="http://server/v1", model="m", api_key_env="TEST_LLM_KEY")
+
+
+def test_a_busy_server_is_asked_again_after_the_wait_it_names(fake_server):
+    fake_server["queue"] = [FakeResponse({}, 429, {"retry-after": "3"})]
+    reply = LLMClient(base_url="http://server/v1", model="m", max_retries=2).chat(MESSAGES)
+    assert reply.text == "hello"
+    assert fake_server["sleeps"] == [3.5]
+    assert len(fake_server["requests"]) == 2
+
+
+def test_retries_stop_after_max_retries(fake_server):
+    fake_server["queue"] = [FakeResponse({}, 503), FakeResponse({}, 503), FakeResponse({}, 429)]
+    client = LLMClient(base_url="http://server/v1", model="m", max_retries=2)
+    with pytest.raises(LLMError, match="429"):
+        client.chat(MESSAGES)
+    assert fake_server["sleeps"] == [2.0, 4.0]  # no retry-after header: 2 s, then 4 s
+
+
+def test_other_errors_are_not_retried(fake_server):
+    fake_server["queue"] = [FakeResponse({"error": "bad request"}, 400)]
+    with pytest.raises(LLMError, match="400"):
+        LLMClient(base_url="http://server/v1", model="m", max_retries=5).chat(MESSAGES)
+    assert fake_server["sleeps"] == []
+
+
+def test_waits_are_capped():
+    huge = FakeResponse({}, 429, {"retry-after": "99999"})
+    assert retry_wait(huge, attempt=0) == MAX_WAIT_SECONDS
+    assert retry_wait(FakeResponse({}, 429), attempt=10) == MAX_WAIT_SECONDS
+    assert retry_wait(FakeResponse({}, 429, {"retry-after": "soon"}), attempt=1) == 4.0
+
+
+def test_negative_max_retries_is_rejected():
+    with pytest.raises(ValueError):
+        LLMClient(base_url="http://server/v1", model="m", max_retries=-1)
 
 
 def _server_is_running(base_url: str) -> bool:

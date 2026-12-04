@@ -1,6 +1,13 @@
 """Tests for src/prompts.py."""
 
-from src.prompts import REFUSAL, format_context, llm_only_messages, rag_messages
+from src.prompts import (
+    REFUSAL,
+    correctness_messages,
+    faithfulness_messages,
+    format_context,
+    llm_only_messages,
+    rag_messages,
+)
 from src.search_result import SearchResult
 
 RESULTS = [
@@ -31,3 +38,16 @@ def test_llm_only_messages_have_no_passages():
     assert system["role"] == "system"
     assert user == {"role": "user", "content": "How many credit hours?"}
     assert "Passage" not in system["content"]
+
+
+def test_correctness_messages_hold_question_reference_and_answer():
+    system, user = correctness_messages("How many?", "120-144.", "120 [policy, p. 10].")
+    assert '"correct" | "partial" | "incorrect"' in system["content"]
+    assert user["content"] == "QUESTION: How many?\n\nREFERENCE: 120-144.\n\nANSWER: 120 [policy, p. 10]."
+
+
+def test_faithfulness_messages_show_the_question_and_the_passages_as_the_system_saw_them():
+    system, user = faithfulness_messages("How many?", "120-144 [policy, p. 10].", RESULTS)
+    assert '"supported" | "unsupported"' in system["content"]
+    assert user["content"] == (f"QUESTION: How many?\n\nPASSAGES:\n\n{format_context(RESULTS)}"
+                               "\n\nANSWER: 120-144 [policy, p. 10].")

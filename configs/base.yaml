@@ -26,6 +26,17 @@ llm:
     reasoning_effort: "none"             # Ollama's switch; vLLM uses
                                          # {"chat_template_kwargs": {"enable_thinking": false}}
 
+judge:                                   # grades answers; stronger than, and not a Qwen like,
+                                         # the answering model
+  base_url: "https://api.groq.com/openai/v1"
+  model: "openai/gpt-oss-120b"           # open weights, so the same judge can be rerun later
+  api_key_env: "GROQ_API_KEY"            # the key is read from this environment variable only
+  temperature: 0.0
+  timeout_seconds: 120
+  max_retries: 8                         # wait and try again when the rate limit is reached
+  extra_body:
+    reasoning_effort: "low"              # gpt-oss thinks before answering; "low" keeps it short
+
 embeddings:
   model_name: "BAAI/bge-m3"
   revision: "5617a9f61b028005a4858fdac845db406aefb181"  # exact model version, for reproducibility

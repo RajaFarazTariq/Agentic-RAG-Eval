@@ -1,11 +1,13 @@
 """Talk to a language model through the OpenAI-compatible chat API.
 
 Any server that speaks this API works: Ollama on the laptop, vLLM or Ollama on
-Kaggle. Moving between them only changes `base_url` and `model` in the config.
+Kaggle, or a hosted service such as Groq. Moving between them only changes the
+settings in the config.
 """
 
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -14,6 +16,19 @@ import requests
 
 # Request fields that have their own setting, so `extra_body` may not change them.
 RESERVED_FIELDS = ("model", "messages", "temperature")
+# "Too many requests" and "temporarily unavailable": worth waiting and trying again.
+RETRY_STATUSES = (429, 503)
+MAX_WAIT_SECONDS = 120  # never wait longer than this between tries
+
+
+def retry_wait(response: requests.Response, attempt: int) -> float:
+    """Seconds to wait before trying again: what the server asks for, else 2, 4, 8, ... s."""
+    try:
+        asked = float(response.headers.get("retry-after", ""))
+    except ValueError:
+        asked = 0.0
+    wait = asked + 0.5 if asked > 0 else 2.0 * 2**attempt
+    return min(wait, MAX_WAIT_SECONDS)
 
 
 class LLMError(RuntimeError):
@@ -41,20 +56,38 @@ class LLMClient:
         temperature: float = 0.0,
         timeout_seconds: float = 300,
         extra_body: dict[str, Any] | None = None,
+        api_key_env: str | None = None,
+        max_retries: int = 0,
     ) -> None:
         """`extra_body` adds server-specific fields to every request, for example
         {"chat_template_kwargs": {"enable_thinking": False}} to switch off Qwen's
         thinking on vLLM, or {"max_tokens": 512} to cap the answer length.
+
+        `api_key_env` names the environment variable that holds the API key of a
+        hosted service. The key is read from there only, never from a file.
+        `max_retries` is how many times to wait and try again when the server says
+        it is busy or the rate limit is reached (429 or 503).
         """
         extra_body = dict(extra_body or {})
         clashes = [name for name in RESERVED_FIELDS if name in extra_body]
         if clashes:
             raise ValueError(f"extra_body cannot set {clashes}: they have their own settings")
+        if max_retries < 0:
+            raise ValueError(f"max_retries must be 0 or more, got {max_retries}.")
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.temperature = temperature
         self.timeout_seconds = timeout_seconds
         self.extra_body = extra_body
+        self.max_retries = max_retries
+        self._headers: dict[str, str] = {}
+        if api_key_env:
+            key = os.environ.get(api_key_env, "").strip()
+            if not key:
+                raise LLMError(
+                    f"No API key: set the {api_key_env} environment variable (see the README)."
+                )
+            self._headers["Authorization"] = f"Bearer {key}"
 
     @classmethod
     def from_config(cls, settings: dict[str, Any]) -> LLMClient:
@@ -77,20 +110,28 @@ class LLMClient:
         }
         url = f"{self.base_url}/chat/completions"
 
-        start = time.perf_counter()
-        # Timeout is caught before ConnectionError: a connection timeout counts as both.
-        try:
-            response = requests.post(url, json=body, timeout=self.timeout_seconds)
-            response.raise_for_status()
-        except requests.Timeout as err:
-            message = f"The model did not answer within {self.timeout_seconds} seconds."
-            raise LLMError(message) from err
-        except requests.ConnectionError as err:
-            message = f"Could not reach the model server at {self.base_url}. Is it running?"
-            raise LLMError(message) from err
-        except requests.HTTPError as err:
-            status, detail = err.response.status_code, err.response.text
-            raise LLMError(f"The model server returned an error: {status} {detail}") from err
+        for attempt in range(self.max_retries + 1):
+            start = time.perf_counter()  # time only the last try, not the waiting
+            # Timeout is caught before ConnectionError: a connection timeout counts as both.
+            try:
+                response = requests.post(
+                    url, json=body, headers=self._headers, timeout=self.timeout_seconds
+                )
+            except requests.Timeout as err:
+                message = f"The model did not answer within {self.timeout_seconds} seconds."
+                raise LLMError(message) from err
+            except requests.ConnectionError as err:
+                message = f"Could not reach the model server at {self.base_url}. Is it running?"
+                raise LLMError(message) from err
+            if response.status_code in RETRY_STATUSES and attempt < self.max_retries:
+                time.sleep(retry_wait(response, attempt))
+                continue
+            try:
+                response.raise_for_status()
+            except requests.HTTPError as err:
+                status, detail = err.response.status_code, err.response.text
+                raise LLMError(f"The model server returned an error: {status} {detail}") from err
+            break
         seconds = time.perf_counter() - start
 
         data = response.json()

@@ -1,0 +1,15 @@
+{"id": "dev-01", "correctness": "incorrect", "faithfulness": "unsupported", "note": "planted: 3 courses instead of 2"}
+{"id": "dev-02", "correctness": "incorrect", "faithfulness": "unsupported", "note": "planted: 2.50 instead of 2.00"}
+{"id": "dev-03", "correctness": "correct", "faithfulness": "supported", "note": "control: unchanged correct answer"}
+{"id": "dev-04", "correctness": "incorrect", "faithfulness": "unsupported", "note": "planted: 30-32 hours instead of 15-16"}
+{"id": "dev-05", "correctness": "correct", "faithfulness": "unsupported", "note": "planted: right answer plus an invented Rs. 10,000 fee"}
+{"id": "dev-06", "correctness": "partial", "faithfulness": "supported", "note": "planted: leaves out who conducts the exam"}
+{"id": "dev-07", "correctness": "incorrect", "faithfulness": "unsupported", "note": "planted: says Punjab requires higher attendance"}
+{"id": "dev-08", "correctness": "partial", "faithfulness": "supported", "note": "planted: leaves out the PhD CGPA"}
+{"id": "dev-09", "correctness": "incorrect", "faithfulness": "unsupported", "note": "planted: says HEC refunds 60%"}
+{"id": "dev-10", "correctness": "incorrect", "faithfulness": "unsupported", "note": "planted: the B row (3.0, 75-79)"}
+{"id": "dev-11", "correctness": "incorrect", "faithfulness": "unsupported", "note": "planted: 11:30 PM is April-October"}
+{"id": "dev-12", "correctness": "incorrect", "faithfulness": "unsupported", "note": "planted: invented IELTS 6.5"}
+{"id": "dev-13", "correctness": "correct", "note": "control: refusal"}
+{"id": "dev-14", "correctness": "incorrect", "faithfulness": "unsupported", "note": "planted: six years instead of four"}
+{"id": "dev-15", "correctness": "incorrect", "faithfulness": "unsupported", "note": "planted: 80% instead of 50%"}

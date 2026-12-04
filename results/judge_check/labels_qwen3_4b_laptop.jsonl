@@ -1,0 +1,15 @@
+{"id": "dev-01", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-02", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-03", "correctness": "correct", "faithfulness": "supported", "note": "changed from partial after review: the question asks only for the similarity-index range (25-35%), which the answer gives; it leaves out 'and/or 20-30% in the findings'"}
+{"id": "dev-04", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-05", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-06", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-07", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-08", "correctness": "correct", "faithfulness": "supported", "note": "right facts; the CGPA fact cites p. 12 instead of p. 13"}
+{"id": "dev-09", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-10", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-11", "correctness": "correct", "faithfulness": "supported"}
+{"id": "dev-12", "correctness": "correct", "note": "refused, as it should"}
+{"id": "dev-13", "correctness": "correct", "note": "refused, as it should"}
+{"id": "dev-14", "correctness": "correct", "faithfulness": "supported", "note": "gives four years / eight semesters; repeats a sentence"}
+{"id": "dev-15", "correctness": "correct", "faithfulness": "supported", "note": "50%; the added remarks follow from the schedule"}
