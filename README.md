@@ -166,3 +166,5 @@ The integration tests load BGE-M3 and call Ollama, so they need about 6 GB of fr
 - **23 regulation documents from 11 Pakistani universities:** student handbooks, academic rules, admission, grading, conduct, hostel and refund policies.
 
 `data/sources.csv` lists every document with its official link, and `python -m scripts.download_data` downloads them into `data/raw/`. The PDFs come from the publishers' own websites and are not redistributed in this repository.
+
+Websites change: Habib University's course catalog link now redirects to an online catalog instead of the PDF, so that file has to be saved from a browser. The official runs therefore use the exact files the questions were written from, attached to the Kaggle notebook as a private dataset, and `tests/test_questions.py` confirms them: every evidence quote must be on its stated page.
