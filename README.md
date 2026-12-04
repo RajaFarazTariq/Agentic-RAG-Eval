@@ -104,6 +104,15 @@ $k = Read-Host "Paste the Groq key" -AsSecureString; [Environment]::SetEnvironme
 
 `python -m scripts.judge_answers answers.json --labels labels.jsonl` grades a saved answer check and reports how often the judge agrees with hand labels.
 
+**Running an evaluation** takes two steps, so answering can run on a GPU and grading anywhere:
+
+```powershell
+python -m scripts.run_system --system vanilla_rag --questions test --out results/test/vanilla_rag.json
+python -m scripts.grade_run results/test/vanilla_rag.json
+```
+
+The first saves every answer with the passages the model was shown, its time, and its model calls and tokens; the file is rewritten after each question, and `--resume` continues a run that was cut off. The second grades every answer and prints the summary, overall and per question type: accuracy (refusing an unanswerable question counts as correct), refusals of unanswerable questions, wrong refusals of answerable ones, faithfulness, context recall (were the source pages retrieved?), citation accuracy, and time and model calls per question. Systems so far: `llm_only` and `vanilla_rag`. Without `--questions test` the dev set is used, for trying things out.
+
 ## Development findings
 
 Measured on the 15-question development set, not the final test set:

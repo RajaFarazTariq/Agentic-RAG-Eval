@@ -9,7 +9,7 @@ from collections.abc import Iterator
 import pytest
 import requests
 
-from src.llm import MAX_WAIT_SECONDS, LLMClient, LLMError, retry_wait
+from src.llm import MAX_WAIT_SECONDS, CallCounter, LLMClient, LLMError, retry_wait
 
 MESSAGES = [{"role": "user", "content": "Reply with the single word: hello"}]
 REPLY = {
@@ -141,6 +141,17 @@ def test_waits_are_capped():
     assert retry_wait(huge, attempt=0) == MAX_WAIT_SECONDS
     assert retry_wait(FakeResponse({}, 429), attempt=10) == MAX_WAIT_SECONDS
     assert retry_wait(FakeResponse({}, 429, {"retry-after": "soon"}), attempt=1) == 4.0
+
+
+def test_call_counter_adds_up_calls_tokens_and_seconds(fake_server):
+    counter = CallCounter(LLMClient(base_url="http://server/v1", model="m"))
+    counter.chat(MESSAGES)
+    reply = counter.chat(MESSAGES)
+    assert reply.text == "hello"
+    assert (counter.calls, counter.prompt_tokens, counter.completion_tokens) == (2, 24, 2)
+    assert counter.seconds >= 0
+    counter.reset()
+    assert (counter.calls, counter.prompt_tokens, counter.completion_tokens) == (0, 0, 0)
 
 
 def test_negative_max_retries_is_rejected():
