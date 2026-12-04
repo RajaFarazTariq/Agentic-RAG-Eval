@@ -113,6 +113,8 @@ python -m scripts.grade_run results/test/vanilla_rag.json
 
 The first saves every answer with the passages the model was shown, its time, and its model calls and tokens; the file is rewritten after each question, and `--resume` continues a run that was cut off. The second grades every answer and prints the summary, overall and per question type: accuracy (refusing an unanswerable question counts as correct), refusals of unanswerable questions, wrong refusals of answerable ones, faithfulness, context recall (were the source pages retrieved?), citation accuracy, and time and model calls per question. Systems so far: `llm_only` and `vanilla_rag`. Without `--questions test` the dev set is used, for trying things out.
 
+**Official runs on a free GPU:** `notebooks/kaggle_official_runs.ipynb` builds the index on Kaggle's GPU, then serves Qwen3-4B (one T4) and Qwen3-8B (split over two) with vLLM and answers the test set with every system (`scripts/official_runs.py`: thinking off, answers capped at 512 tokens, temperature 0). The downloaded answer files are then graded with `scripts.grade_run`, so the judge's key never goes to Kaggle.
+
 ## Development findings
 
 Measured on the 15-question development set, not the final test set:

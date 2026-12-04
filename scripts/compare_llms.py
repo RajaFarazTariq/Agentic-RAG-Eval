@@ -185,8 +185,13 @@ def run_candidate(
     keep_weights: bool = False,
     command_for: Callable[..., list[str]] = serve_command,
     poll_seconds: float = POLL_SECONDS,
+    work: Callable[[str, str], list[str]] | None = None,
 ) -> dict[str, Any]:
-    """Serve one model (retrying once in safe mode), check its answers, clean up."""
+    """Serve one model (retrying once in safe mode), run the work against it, clean up.
+
+    `work(model, base_url)` runs once the server is ready and returns any problems; by
+    default it is the dev-set answer check (scripts/official_runs.py passes its own).
+    """
     name = candidate.model.replace("/", "--")
     base_url = f"http://127.0.0.1:{port}/v1"
     result: dict[str, Any] = {"model": candidate.model, "gpus": candidate.gpus, "mode": None,
@@ -208,6 +213,9 @@ def run_candidate(
                     result["startup_seconds"] = round(time.monotonic() - start)
                     print(f"Ready after {result['startup_seconds']} s "
                           "(download + load + warm-up).", flush=True)
+                    if work is not None:
+                        result["problems"] += work(candidate.model, base_url)
+                        return result
                     code = run_check(candidate.model, base_url, out_dir / f"{name}.json")
                     if code != 0:
                         result["problems"].append(f"answer check exit code {code}")
