@@ -46,6 +46,32 @@ class LLMResponse:
     finish_reason: str = ""  # "stop" = finished by itself, "length" = cut off by max_tokens
 
 
+class CallCounter:
+    """Wraps a client and adds up what its replies cost: calls, tokens and seconds.
+
+    Systems call `chat` exactly as on an LLMClient. Reset it before each question to
+    measure that question alone (the agentic system makes several calls per question).
+    """
+
+    def __init__(self, client: LLMClient) -> None:
+        self.client = client
+        self.reset()
+
+    def reset(self) -> None:
+        self.calls = 0
+        self.prompt_tokens = 0
+        self.completion_tokens = 0
+        self.seconds = 0.0
+
+    def chat(self, messages: list[dict[str, str]]) -> LLMResponse:
+        reply = self.client.chat(messages)  # a failed call raises LLMError and is not counted
+        self.calls += 1
+        self.prompt_tokens += reply.prompt_tokens
+        self.completion_tokens += reply.completion_tokens
+        self.seconds += reply.seconds
+        return reply
+
+
 class LLMClient:
     """Sends chat requests to one model on one server."""
 
