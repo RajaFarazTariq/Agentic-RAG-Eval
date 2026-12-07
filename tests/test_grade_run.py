@@ -69,7 +69,8 @@ def test_earlier_grades_are_reused_only_for_the_same_answer_without_judge_errors
     assert not reusable(None, rec)
 
 
-def test_grading_a_run_file_writes_grades_and_summary(tmp_path, monkeypatch):
+def write_run(tmp_path, records):
+    """A question file with both questions, and a run file with the given answers."""
     questions_file = tmp_path / "questions.jsonl"
     questions_file.write_text("\n".join(json.dumps({
         "id": q.id, "question": q.question, "type": q.type, "reference_answer": q.reference_answer,
@@ -77,16 +78,39 @@ def test_grading_a_run_file_writes_grades_and_summary(tmp_path, monkeypatch):
     run_file = tmp_path / "vanilla.json"
     run_file.write_text(json.dumps({
         "run": {"system": "vanilla_rag", "questions_file": str(questions_file), "llm": {"model": "m"}},
-        "records": [record(FACTUAL, "Below 2.00 [nust, p. 23]."), record(UNANSWERABLE, REFUSAL)],
-    }), encoding="utf-8")
-    client = FakeClient(CORRECT, SUPPORTED)
+        "records": records}), encoding="utf-8")
+    return run_file
+
+
+def grade(run_file, client, monkeypatch, *options):
+    """Run grade_run.py on the run file, with the fake client as the judge."""
     client.model, client.base_url, client.extra_body = "judge-model", "http://judge/v1", {}
     monkeypatch.setattr(Judge, "from_config", classmethod(lambda cls, settings: cls(client)))
-    monkeypatch.setattr(sys, "argv", ["grade_run", str(run_file)])
-
+    monkeypatch.setattr(sys, "argv", ["grade_run", str(run_file), *options])
     grade_run.main()
+
+
+def test_grading_a_run_file_writes_grades_and_summary(tmp_path, monkeypatch):
+    run_file = write_run(tmp_path, [record(FACTUAL, "Below 2.00 [nust, p. 23]."),
+                                    record(UNANSWERABLE, REFUSAL)])
+    grade(run_file, FakeClient(CORRECT, SUPPORTED), monkeypatch)
 
     report = json.loads(graded_path(run_file).read_text(encoding="utf-8"))
     assert report["summary"]["accuracy"] == 1.0 and report["summary"]["refusal_accuracy"] == 1.0
     assert [r["correctness"] for r in report["rows"]] == ["correct", "correct"]
     assert graded_path(run_file).name == "vanilla.graded.json"
+
+
+def test_a_stopped_grading_keeps_the_answers_graded_so_far(tmp_path, monkeypatch):
+    run_file = write_run(tmp_path, [record(FACTUAL, "Below 2.00 [nust, p. 23]."),
+                                    record(UNANSWERABLE, "Band 6.5 [nust, p. 23].")])
+    with pytest.raises(IndexError):  # the fake judge has no reply left for the second answer
+        grade(run_file, FakeClient(CORRECT, SUPPORTED), monkeypatch)
+    saved = json.loads(graded_path(run_file).read_text(encoding="utf-8"))
+    assert [r["id"] for r in saved["rows"]] == ["q1"]
+
+    client = FakeClient(SUPPORTED)  # --resume judges only the second answer
+    grade(run_file, client, monkeypatch, "--resume")
+    report = json.loads(graded_path(run_file).read_text(encoding="utf-8"))
+    assert [(r["id"], r["correctness"]) for r in report["rows"]] == [("q1", "correct"), ("q2", "incorrect")]
+    assert len(client.calls) == 1 and report["summary"]["questions"] == 2
