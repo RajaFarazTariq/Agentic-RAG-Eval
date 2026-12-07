@@ -26,6 +26,11 @@ def read_sources(path: Path = SOURCES_CSV) -> list[dict[str, str]]:
         return list(csv.DictReader(file))
 
 
+def document_titles(path: Path = SOURCES_CSV) -> dict[str, str]:
+    """Each document's title, by doc name (the file name without ".pdf")."""
+    return {Path(source["file"]).stem: source["title"] for source in read_sources(path)}
+
+
 def download_pdf(url: str, destination: Path) -> int:
     """Download one PDF to `destination` and return its size in bytes.
 

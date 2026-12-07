@@ -43,5 +43,14 @@ embeddings:
   device: null                           # null = GPU if available, otherwise CPU
   batch_size: 16
 
+reranker:                                # system 3 (rerank_rag): re-orders the search's candidates
+  model_name: "BAAI/bge-reranker-v2-m3"  # a cross-encoder: reads the question and a chunk together
+  revision: "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"  # exact model version, for reproducibility
+  device: null                           # null = GPU if available, otherwise CPU
+  batch_size: 8
+  max_length: 512                        # tokens per (question, title + chunk) pair
+  fp16_on_gpu: true                      # half precision on a GPU: half the memory
+
 retrieval:
-  top_k: 3                               # how many results a search returns
+  top_k: 3                               # how many results a search returns (what the LLM sees)
+  rerank_candidates: 20                  # rerank_rag: search this many, keep the top_k best

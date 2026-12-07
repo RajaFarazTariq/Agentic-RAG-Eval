@@ -44,6 +44,18 @@ def test_a_record_holds_the_answer_passages_and_costs():
     assert record["retrieval_seconds"] == 0.25 and record["error"] == ""
 
 
+def test_a_reranked_passage_also_records_its_rank_in_the_first_search():
+    reranked = SearchResult(HIT.id, HIT.text, 0.98, {**HIT.metadata, "search_rank": 7})
+    llm = CallCounter(FakeClient())
+
+    def system(question):
+        return Answer(question=question, text="A.", citations=[], sources=[reranked],
+                      llm=llm.chat([]))
+
+    record = answer_record(QUESTIONS[0], system, llm)
+    assert record["retrieved"][0]["search_rank"] == 7 and record["retrieved"][0]["score"] == 0.98
+
+
 def test_a_model_error_is_recorded_and_the_counter_starts_fresh_each_question():
     llm = CallCounter(FakeClient())
     answer_record(QUESTIONS[0], fake_rag(llm), llm)

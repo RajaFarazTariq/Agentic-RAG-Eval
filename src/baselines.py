@@ -2,6 +2,8 @@
 
 1. LLM only: the model answers from memory, with no documents.
 2. Vanilla RAG: retrieve the top-k chunks once, then answer from them.
+3. Vanilla RAG + reranker: retrieve more candidates, keep the top-k a reranker scores best,
+   then answer from them.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from src.prompts import llm_only_messages, rag_messages
 from src.search_result import SearchResult
 
 if TYPE_CHECKING:  # only for type hints: keeps the search libraries out of this import
+    from src.reranker import Reranker
     from src.vector_store import VectorStore
 
 
@@ -39,12 +42,9 @@ def llm_only(question: str, llm: LLMClient) -> Answer:
     )
 
 
-def vanilla_rag(question: str, store: VectorStore, llm: LLMClient, top_k: int) -> Answer:
-    """Retrieve the `top_k` closest chunks once, then answer only from them."""
-    start = time.perf_counter()
-    sources = store.search(question, top_k)
-    retrieval_seconds = time.perf_counter() - start
-
+def answer_from(question: str, sources: list[SearchResult], llm: LLMClient,
+                retrieval_seconds: float = 0.0) -> Answer:
+    """Answer only from the given passages; cited numbers become [doc_name, p. N]."""
     reply = llm.chat(rag_messages(question, sources))
     text, _ = resolve_citations(reply.text, sources)  # unknown numbers stay visible as [n]
     return Answer(
@@ -55,3 +55,19 @@ def vanilla_rag(question: str, store: VectorStore, llm: LLMClient, top_k: int) -
         llm=reply,
         retrieval_seconds=retrieval_seconds,
     )
+
+
+def vanilla_rag(question: str, store: VectorStore, llm: LLMClient, top_k: int) -> Answer:
+    """Retrieve the `top_k` closest chunks once, then answer only from them."""
+    start = time.perf_counter()
+    sources = store.search(question, top_k)
+    return answer_from(question, sources, llm, time.perf_counter() - start)
+
+
+def rerank_rag(question: str, store: VectorStore, reranker: Reranker, llm: LLMClient,
+               candidates: int, top_k: int) -> Answer:
+    """Retrieve `candidates` chunks, keep the `top_k` the reranker scores best, then answer
+    only from them. The retrieval time includes the reranking."""
+    start = time.perf_counter()
+    sources = reranker.rerank(question, store.search(question, candidates), top_k)
+    return answer_from(question, sources, llm, time.perf_counter() - start)

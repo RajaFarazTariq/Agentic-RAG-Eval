@@ -36,7 +36,8 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It grades its
 | `src/llm.py` | Talk to the LLM through the OpenAI-compatible API |
 | `src/prompts.py` | All prompts in one place |
 | `src/citations.py` | Turn cited passage numbers into `[document, p. N]` and find citations in answers |
-| `src/baselines.py` | Baseline systems: LLM only and vanilla RAG |
+| `src/baselines.py` | Baseline systems: LLM only, vanilla RAG, and vanilla RAG + reranker |
+| `src/reranker.py` | Re-order search results with a cross-encoder (BGE-reranker-v2-m3) |
 | `src/questions.py` | Load and validate question sets |
 | `src/evaluate.py` | Scoring helpers: source-page rank, refusal detection |
 | `src/judge.py` | Grade answers with a judge model: correct, and backed by their passages? |
@@ -90,7 +91,7 @@ Demos:
 
 Every one of the 42 documents is used, at most 6 times as a main source. Each question names its institution or document, so it has one right answer: several universities, chapters and programmes have different rules for the same topic. Tests check the type mix, that every evidence quote is on its stated page, that every document is covered, and that no question repeats the dev set. Every question was then checked against its source pages a second, independent time (table questions against the printed table), and all 42 documents were searched to confirm that no document answers the unanswerable ones; this led to 8 corrections, mostly narrowing a question's scope. The test set is frozen: it is used only for scored runs and is never tuned on.
 
-`python -m scripts.check_retrieval` shows, for each dev question, at what rank retrieval returns the source page (search only, no LLM).
+`python -m scripts.check_retrieval` shows, for each dev question, at what rank retrieval returns the source page (search only, no LLM). With `--rerank` it also re-orders the top 20 results with the reranker and shows each source page's rank before and after (the first run downloads the reranker, about 2.3 GB).
 
 `python -m scripts.check_answers` tests the LLM as a reader, without search: each dev question comes with the chunks holding its evidence plus distractor chunks from other documents (unanswerable questions get distractors only). It reports whether each answer cites the right page, refuses when it should, and how fast the model writes. Add `--json answers.json` to save every answer.
 
@@ -111,9 +112,9 @@ python -m scripts.run_system --system vanilla_rag --questions test --out results
 python -m scripts.grade_run results/test/vanilla_rag.json
 ```
 
-The first saves every answer with the passages the model was shown, its time, and its model calls and tokens. The second grades every answer and prints the summary, overall and per question type: accuracy (refusing an unanswerable question counts as correct), refusals of unanswerable questions, wrong refusals of answerable ones, faithfulness, context recall (were the source pages retrieved?), citation accuracy, and time and model calls per question. Both save after every question, and `--resume` continues one that was cut off (by a rate limit, for example). `python -m scripts.results_table` then prints the tables below from every graded run, marking any run whose grading is unfinished. Systems so far: `llm_only` and `vanilla_rag`. Without `--questions test` the dev set is used, for trying things out.
+The first saves every answer with the passages the model was shown, its time, and its model calls and tokens. The second grades every answer and prints the summary, overall and per question type: accuracy (refusing an unanswerable question counts as correct), refusals of unanswerable questions, wrong refusals of answerable ones, faithfulness, context recall (were the source pages retrieved?), citation accuracy, and time and model calls per question. Both save after every question, and `--resume` continues one that was cut off (by a rate limit, for example). `python -m scripts.results_table` then prints the tables below from every graded run, marking any run whose grading is unfinished. Systems so far: `llm_only`, `vanilla_rag` and `rerank_rag`. Without `--questions test` the dev set is used, for trying things out.
 
-**Official runs on a free GPU:** `notebooks/kaggle_official_runs.ipynb` builds the index on Kaggle's GPU, then serves Qwen3-4B (one T4) and Qwen3-8B (split over two) with vLLM and answers the test set with every system (`scripts/official_runs.py`: thinking off, answers capped at 512 tokens, temperature 0). The downloaded answer files are then graded with `scripts.grade_run`, so the judge's key never goes to Kaggle.
+**Official runs on a free GPU:** `notebooks/kaggle_official_runs.ipynb` builds the index on Kaggle's GPU, then serves Qwen3-4B (one T4) and Qwen3-8B (split over two) with vLLM and answers the test set with the chosen systems (`scripts/official_runs.py`: thinking off, answers capped at 512 tokens, temperature 0). The reranker runs on the second GPU while vLLM serves: Qwen3-4B leaves it free, and Qwen3-8B, spread over both, takes 85% of each GPU's memory instead of 90% to make room (with one question at a time this only changes vLLM's cache size). The downloaded answer files are then graded with `scripts.grade_run`, so the judge's key never goes to Kaggle.
 
 ## Results
 

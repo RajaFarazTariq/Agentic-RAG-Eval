@@ -28,11 +28,16 @@ from typing import Any
 
 from scripts.common import use_utf8_output
 from scripts.compare_llms import EXTRA_BODY, Candidate, gpu_names, package_version, run_candidate
-from scripts.run_system import SYSTEMS
+from scripts.run_system import RETRIEVAL_SYSTEMS, SYSTEMS
 from src.config import PROJECT_ROOT, load_config
 from src.questions import load_questions
 
-MODELS = (Candidate("Qwen/Qwen3-4B", gpus=1), Candidate("Qwen/Qwen3-8B", gpus=2))
+# The reranker runs on the second GPU while vLLM serves: Qwen3-4B leaves it free, and
+# Qwen3-8B, spread over both, leaves about 2 GB on each at 0.85 (the default 0.90 leaves
+# too little). With one question at a time, this only changes vLLM's cache size.
+MODELS = (Candidate("Qwen/Qwen3-4B", gpus=1),
+          Candidate("Qwen/Qwen3-8B", gpus=2, gpu_memory_utilization=0.85))
+RERANKER_DEVICE = "cuda:1"
 
 
 def slug(model: str) -> str:
@@ -49,6 +54,7 @@ def run_command(system: str, model: str, base_url: str, out_path: Path, question
         "llm.extra_body": json.dumps(EXTRA_BODY),
         "llm.timeout_seconds": "600",
         "embeddings.device": "cpu",  # vLLM holds the GPUs
+        "reranker.device": RERANKER_DEVICE,  # far too slow on the CPU (see MODELS)
     }
     command = [sys.executable, "-m", "scripts.run_system", "--system", system,
                "--questions", questions, "--out", str(out_path), "--resume"]
@@ -85,7 +91,7 @@ def inputs_problem(config: dict[str, Any], systems: tuple[str, ...], questions: 
     except (OSError, ValueError) as err:
         return str(err)
     index_manifest = PROJECT_ROOT / config["index"]["path"] / "manifest.json"
-    if "vanilla_rag" in systems and not index_manifest.exists():
+    if set(systems) & RETRIEVAL_SYSTEMS and not index_manifest.exists():
         return f"{index_manifest} is missing: build the index first (python -m scripts.build_index)"
     return None
 
@@ -133,6 +139,7 @@ def main() -> None:
                        limit=args.limit)
         result = run_candidate(candidate, args.port, args.out, args.ready_timeout,
                                args.keep_weights, work=work)
+        result["gpu_memory_utilization"] = candidate.gpu_memory_utilization
         result["files"] = {s: file_counts(args.out / slug(candidate.model) / f"{s}.json")
                            for s in systems}
         results.append(result)
