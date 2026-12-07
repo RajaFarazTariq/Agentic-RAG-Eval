@@ -1,7 +1,7 @@
 # Agentic-RAG-Eval
 An agentic RAG assistant built with LangGraph and small open LLMs. It grades its own retrieval, rewrites queries, checks its answers for hallucinations and refuses when the documents don't contain the answer. It is evaluated against baselines on a hand-built 100-question test set.
 
-**Status:** work in progress. The vanilla RAG baseline works; the agentic checks and the evaluation are being built.
+**Status:** work in progress. The two baselines, LLM only and vanilla RAG, are evaluated on the test set (see [Results](#results)); the reranker and the agentic checks are being built.
 
 ## How it works
 
@@ -111,9 +111,37 @@ python -m scripts.run_system --system vanilla_rag --questions test --out results
 python -m scripts.grade_run results/test/vanilla_rag.json
 ```
 
-The first saves every answer with the passages the model was shown, its time, and its model calls and tokens; the file is rewritten after each question, and `--resume` continues a run that was cut off. The second grades every answer and prints the summary, overall and per question type: accuracy (refusing an unanswerable question counts as correct), refusals of unanswerable questions, wrong refusals of answerable ones, faithfulness, context recall (were the source pages retrieved?), citation accuracy, and time and model calls per question. Systems so far: `llm_only` and `vanilla_rag`. Without `--questions test` the dev set is used, for trying things out.
+The first saves every answer with the passages the model was shown, its time, and its model calls and tokens. The second grades every answer and prints the summary, overall and per question type: accuracy (refusing an unanswerable question counts as correct), refusals of unanswerable questions, wrong refusals of answerable ones, faithfulness, context recall (were the source pages retrieved?), citation accuracy, and time and model calls per question. Both save after every question, and `--resume` continues one that was cut off (by a rate limit, for example). `python -m scripts.results_table` then prints the tables below from every graded run, marking any run whose grading is unfinished. Systems so far: `llm_only` and `vanilla_rag`. Without `--questions test` the dev set is used, for trying things out.
 
 **Official runs on a free GPU:** `notebooks/kaggle_official_runs.ipynb` builds the index on Kaggle's GPU, then serves Qwen3-4B (one T4) and Qwen3-8B (split over two) with vLLM and answers the test set with every system (`scripts/official_runs.py`: thinking off, answers capped at 512 tokens, temperature 0). The downloaded answer files are then graded with `scripts.grade_run`, so the judge's key never goes to Kaggle.
+
+## Results
+
+The 100-question test set, answered on Kaggle's 2 x T4 GPUs (vLLM 0.34.0, float16, thinking off, temperature 0) and graded by `openai/gpt-oss-120b`. Every answer, the passages it was given and its grades are in `results/test/`; `python -m scripts.results_table` rebuilds these tables from them.
+
+| System | Model | Accuracy | Answerable: correct | Unanswerable: refused | Answerable: wrongly refused | Faithfulness | Context recall | Cites a source page | Time per answer |
+|---|---|---|---|---|---|---|---|---|---|
+| LLM only | Qwen3-4B | **5%** | 6% | 0% | 0% | - | - | - | 4.7 s |
+| LLM only | Qwen3-8B | **9%** | 11% | 0% | 0% | - | - | - | 6.7 s |
+| Vanilla RAG | Qwen3-4B | **75%** | 72% | 93% | 9% | 82% | 87% | 95% | 3.4 s |
+| Vanilla RAG | Qwen3-8B | **77%** | 76% | 80% | 6% | 89% | 87% | 91% | 3.1 s |
+
+Correct answers by question type:
+
+| System | Model | Factual (40) | Paraphrase (10) | Table (15) | Multi-hop (20) | Unanswerable (15) |
+|---|---|---|---|---|---|---|
+| LLM only | Qwen3-4B | 1 (+3 partial) | 3 (+2 partial) | 1 | 0 | 0 |
+| LLM only | Qwen3-8B | 5 | 1 (+2 partial) | 2 (+1 partial) | 1 | 0 |
+| Vanilla RAG | Qwen3-4B | 38 (+1 partial) | 7 | 10 (+1 partial) | 6 | 14 |
+| Vanilla RAG | Qwen3-8B | 38 (+1 partial) | 7 | 13 | 7 (+3 partial) | 12 |
+
+- **Without documents, the models invent answers.** Both answered all 15 unanswerable questions with confident figures, and different ones: asked how many days a university has to pay out a refund under HEC's policy (the policy sets no such deadline), Qwen3-4B said 60 and Qwen3-8B 15. (The LLM-only prompt has no refusal instruction, since there is nothing to check against, so this is how a plain chatbot behaves.)
+- **Retrieval matters far more than model size:** it lifts accuracy from 5% to 75% (4B) and from 9% to 77% (8B), and factual questions from 1 and 5 to 38 of 40.
+- **What the bigger model adds:** both sizes see exactly the same passages, so the difference is reading. Qwen3-8B answered 4 more questions correctly than Qwen3-4B (3 of them table questions) and none fewer, and fewer of its answers made unsupported claims (89% vs 82% faithful). It also refused fewer unanswerable questions (12 vs 14 of 15).
+- **Multi-hop questions are the weak spot** (6 and 7 of 20). Their facts sit on two pages, often in two documents, and the top 3 passages often miss one: context recall is 65% for multi-hop questions against 100% for factual ones. Of the 17 answerable questions whose passages missed a source page, 16 were answered wrongly by both models. Those are the target for the reranker and for query rewriting.
+- **Unsupported answers are mostly real errors,** such as a FAST-NUCES rule attributed to a page of NUST's handbook. That is the target for the hallucination check.
+
+The grades are the judge's own, not edited by hand. A hand check of a sample of them is planned, and its agreement rate will be reported.
 
 ## Development findings
 

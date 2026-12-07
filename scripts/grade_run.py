@@ -6,7 +6,8 @@ Run from the repo root, with GROQ_API_KEY set:
 
 Rules and the judge (src/judge.py) decide correctness and faithfulness; plain code measures
 refusals, retrieval and citations (src/evaluate.py). Writes <run>.graded.json next to the
-run file, with every grade and the summary.
+run file, with every grade and the summary, after each answer: a stopped grading (a rate
+limit, a closed laptop) continues with --resume.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from scripts.common import use_utf8_output
+from scripts.common import use_utf8_output, write_json
 from scripts.run_system import git_commit
 from src.config import PROJECT_ROOT, load_config
 from src.evaluate import code_scores, summarize_run
@@ -125,6 +126,8 @@ def main() -> None:
         earlier = {row["id"]: row for row in json.loads(out.read_text(encoding="utf-8"))["rows"]}
     print(f"Grading {len(saved['records'])} answers of {saved['run']['system']} "
           f"({saved['run']['llm']['model']}) with {judge.client.model}\n")
+    judge_info = {"model": judge.client.model, "base_url": judge.client.base_url,
+                  "extra_body": judge.client.extra_body, "code_version": git_commit()}
     rows = []
     for record in saved["records"]:
         old = earlier.get(record["id"])
@@ -132,14 +135,11 @@ def main() -> None:
         rows.append(row)
         print(f"{row['id']:9} {row['type']:13} {str(row['correctness']):10} "
               f"{str(row['faithfulness']):12} {row['correctness_reason'][:70]}", flush=True)
+        # Saved after every answer, so a stopped grading loses nothing: --resume continues it.
+        write_json(out, {"run": saved["run"], "judge": judge_info,
+                         "summary": summarize_run(rows), "rows": rows})
 
-    summary = summarize_run(rows)
-    print_summary(summary)
-    report = {"run": saved["run"],
-              "judge": {"model": judge.client.model, "base_url": judge.client.base_url,
-                        "extra_body": judge.client.extra_body, "code_version": git_commit()},
-              "summary": summary, "rows": rows}
-    out.write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+    print_summary(summarize_run(rows))
     print(f"\nSaved: {out}")
 
 

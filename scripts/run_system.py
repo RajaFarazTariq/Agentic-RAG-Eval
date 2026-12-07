@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from scripts.common import quiet_model_loading, use_utf8_output
+from scripts.common import quiet_model_loading, use_utf8_output, write_json
 from src.baselines import Answer, llm_only, vanilla_rag
 from src.config import PROJECT_ROOT, load_config
 from src.llm import CallCounter, LLMClient, LLMError
@@ -104,11 +104,8 @@ def answer_record(q: Question, answer_fn: Callable[[str], Answer], llm: CallCoun
 
 
 def save(path: Path, run: dict[str, Any], records: list[dict[str, Any]]) -> None:
-    """Write the run file in one go (to a temporary name first), so it is never half-written."""
-    temp = path.with_suffix(path.suffix + ".tmp")
-    temp.write_text(json.dumps({"run": run, "records": records}, indent=1, ensure_ascii=False),
-                    encoding="utf-8")
-    temp.replace(path)
+    """Write the run file in one go, so it is never half-written."""
+    write_json(path, {"run": run, "records": records})
 
 
 def run_questions(questions: list[Question], answer_fn: Callable[[str], Answer], llm: CallCounter,
