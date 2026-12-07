@@ -77,7 +77,10 @@ def test_serve_command_uses_float16_and_the_gpu_count():
     assert flags["--dtype"] == "half"
     assert flags["--tensor-parallel-size"] == "2"
     assert flags["--port"] == "8123"
+    assert flags["--gpu-memory-utilization"] == "0.90"
     assert "--x" in command and "--enforce-eager" not in command
+    smaller = serve_command(Candidate("org/m", gpus=2, gpu_memory_utilization=0.85), port=8123)
+    assert dict(zip(smaller[3::2], smaller[4::2]))["--gpu-memory-utilization"] == "0.85"
 
 
 def test_safe_mode_adds_eager_and_can_drop_extra_flags():

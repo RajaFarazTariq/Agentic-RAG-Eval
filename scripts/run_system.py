@@ -24,12 +24,13 @@ from pathlib import Path
 from typing import Any
 
 from scripts.common import quiet_model_loading, use_utf8_output, write_json
-from src.baselines import Answer, llm_only, vanilla_rag
+from src.baselines import Answer, llm_only, rerank_rag, vanilla_rag
 from src.config import PROJECT_ROOT, load_config
 from src.llm import CallCounter, LLMClient, LLMError
 from src.questions import Question, load_questions
 
-SYSTEMS = ("llm_only", "vanilla_rag")
+SYSTEMS = ("llm_only", "vanilla_rag", "rerank_rag")
+RETRIEVAL_SYSTEMS = frozenset({"vanilla_rag", "rerank_rag"})  # the systems that search the index
 WARM_UP = [{"role": "user", "content": "Reply with the single word: ready"}]
 
 
@@ -57,7 +58,7 @@ def build_system(name: str, config: dict[str, Any], llm: CallCounter
     """
     if name == "llm_only":
         return (lambda question: llm_only(question, llm)), {"retrieval": False}
-    if name == "vanilla_rag":
+    if name in RETRIEVAL_SYSTEMS:
         from src.embeddings import Embedder  # heavy libraries: only when needed
         from src.vector_store import VectorStore
 
@@ -67,8 +68,18 @@ def build_system(name: str, config: dict[str, Any], llm: CallCounter
         store = VectorStore(Embedder.from_config(config["embeddings"]),
                             collection_name=config["index"]["collection"], path=str(index_dir))
         top_k = config["retrieval"]["top_k"]
-        return (lambda question: vanilla_rag(question, store, llm, top_k)), {
-            "retrieval": True, "top_k": top_k, "index": index_info(index_dir)}
+        settings = {"retrieval": True, "top_k": top_k, "index": index_info(index_dir)}
+        if name == "vanilla_rag":
+            return (lambda question: vanilla_rag(question, store, llm, top_k)), settings
+
+        from scripts.download_data import document_titles
+        from src.reranker import Reranker
+
+        titles = document_titles() if config["index"]["add_document_title"] else None
+        reranker = Reranker.from_config(config["reranker"], titles=titles)
+        candidates = config["retrieval"]["rerank_candidates"]
+        return (lambda question: rerank_rag(question, store, reranker, llm, candidates, top_k)), {
+            **settings, "rerank_candidates": candidates, "reranker": dict(config["reranker"])}
     raise ValueError(f"Unknown system {name!r}; choose from {SYSTEMS}")
 
 
@@ -93,7 +104,9 @@ def answer_record(q: Question, answer_fn: Callable[[str], Answer], llm: CallCoun
             citations=[[doc, page] for doc, page in answer.citations],
             retrieved=[
                 {"id": hit.id, "doc": hit.metadata["doc_name"], "page": hit.metadata["page"],
-                 "score": round(hit.score, 4), "text": hit.text} for hit in answer.sources
+                 "score": round(hit.score, 4),
+                 **({"search_rank": hit.metadata["search_rank"]} if "search_rank" in hit.metadata else {}),
+                 "text": hit.text} for hit in answer.sources
             ] if retrieval else None,
             retrieval_seconds=round(answer.retrieval_seconds, 3),
             finish_reason=answer.llm.finish_reason if answer.llm else "",

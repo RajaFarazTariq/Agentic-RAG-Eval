@@ -48,6 +48,8 @@ def fake_vllm(candidate, port, safe=False, extras=True):
 
 def test_models_are_the_two_qwen3_sizes_on_one_and_two_gpus():
     assert [(m.model, m.gpus) for m in MODELS] == [("Qwen/Qwen3-4B", 1), ("Qwen/Qwen3-8B", 2)]
+    # Qwen3-8B shares the second GPU with the reranker, so it takes less memory
+    assert [m.gpu_memory_utilization for m in MODELS] == [0.90, 0.85]
     assert slug("Qwen/Qwen3-8B") == "qwen3-8b"
 
 
@@ -59,12 +61,14 @@ def test_run_command_points_the_system_at_the_server_and_can_resume(tmp_path):
     settings = [command[i + 1] for i, part in enumerate(command) if part == "--set"]
     assert "llm.model=Qwen/Qwen3-4B" in settings
     assert "embeddings.device=cpu" in settings  # vLLM holds the GPUs
+    assert "reranker.device=cuda:1" in settings
     assert f"llm.extra_body={json.dumps(EXTRA_BODY)}" in settings
 
 
 def test_a_missing_index_is_found_before_any_model_loads(tmp_path):
     config = load_config(overrides=[f"index.path={tmp_path.as_posix()}"])
     assert "build the index" in inputs_problem(config, ("vanilla_rag",), "test")
+    assert "build the index" in inputs_problem(config, ("rerank_rag",), "test")
     assert inputs_problem(config, ("llm_only",), "test") is None
 
 

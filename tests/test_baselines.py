@@ -1,6 +1,6 @@
 """Tests for src/baselines.py, using fake model and store objects (fast, no models)."""
 
-from src.baselines import llm_only, vanilla_rag
+from src.baselines import llm_only, rerank_rag, vanilla_rag
 from src.llm import LLMResponse
 from src.search_result import SearchResult
 
@@ -57,6 +57,31 @@ def test_vanilla_rag_keeps_a_citation_to_a_missing_passage_visible():
     answer = vanilla_rag("q?", FakeStore(RESULTS), FakeLLM("It is 60-72 [2]. Also [5]."), top_k=2)
     assert answer.text == "It is 60-72 [policy, p. 13]. Also [5]."
     assert answer.citations == [("policy", 13)]
+
+
+class FakeReranker:
+    """Reverses the candidates (as if the last one were the best) and keeps the first top_n."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, int, int]] = []
+
+    def rerank(self, query, results, top_n):
+        self.calls.append((query, len(results), top_n))
+        return list(reversed(results))[:top_n]
+
+
+def test_rerank_rag_searches_more_candidates_and_answers_from_the_reranked_best():
+    store, reranker = FakeStore(RESULTS), FakeReranker()
+    llm = FakeLLM("It is 60-72 [1].")
+
+    answer = rerank_rag("Associate Degree?", store, reranker, llm, candidates=2, top_k=1)
+
+    assert store.searches == [("Associate Degree?", 2)]
+    assert reranker.calls == [("Associate Degree?", 2, 1)]
+    assert answer.sources == [RESULTS[1]]  # only the reranked best reaches the model
+    assert "Range is 120-144" not in llm.messages[1]["content"]
+    assert answer.text == "It is 60-72 [policy, p. 13]."
+    assert answer.retrieval_seconds >= 0
 
 
 def test_vanilla_rag_still_reads_citations_written_as_pages():

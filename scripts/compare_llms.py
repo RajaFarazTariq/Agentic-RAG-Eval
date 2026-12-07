@@ -46,6 +46,7 @@ class Candidate:
     model: str  # Hugging Face id
     gpus: int  # split the model across this many GPUs (tensor parallelism)
     extra_args: tuple[str, ...] = ()  # extra vLLM flags (left out if vLLM doesn't know them)
+    gpu_memory_utilization: float = 0.90  # share of each GPU's memory vLLM may take
 
 
 CANDIDATES = (
@@ -66,7 +67,7 @@ def serve_command(
         "--dtype", "half",                   # T4 GPUs cannot compute in bfloat16
         "--max-model-len", "4096",           # prompts are ~1,200 tokens; shorter = less memory
         "--max-num-seqs", "8",               # one question at a time, so a small batch is enough
-        "--gpu-memory-utilization", "0.90",
+        "--gpu-memory-utilization", f"{candidate.gpu_memory_utilization:.2f}",
         "--tensor-parallel-size", str(candidate.gpus),
         "--port", str(port),
     ]
