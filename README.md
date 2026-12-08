@@ -176,6 +176,8 @@ Chunk text rarely names its institution, so a question like "At UET Lahore, ..."
 
 One multi-hop question's two pages moved from ranks 7 and 12 to 1 and 2. Keeping 5 passages instead of 3 added nothing, so the reranker system keeps 3, like vanilla RAG. The results are identical on a Kaggle GPU (half precision) and a laptop CPU.
 
+**Grading and rewriting (system 4), first try.** On Kaggle (the official setup, except that vLLM was 0.35.0), Qwen3-4B answered 12 of the 15 dev questions correctly and Qwen3-8B 14, with 2.8 and 2.5 model calls and about 10 s per question. In 3 of the 4 runs where the first search had missed a page of a multi-hop question, the grader said what was missing and the second search found it. It also searched again when nothing was missing: when the two facts of a comparison sat in two passages but no passage stated the comparison itself, and when two passages disagreed. So the grading prompt now counts both cases as complete, and the rewriting prompt asks for the missing fact only (Qwen3-4B's second search for a LUMS-versus-HEC question named both and found LUMS again). Both prompts now show a short worked example about made-up universities, after a first rewording made the small model invent a university name in its search. The first try's answers and grades are in `results/dev/first_prompts/`.
+
 **Choosing the LLM.** Each candidate answered the dev questions from fixed passages (its evidence plus distractors, no search) on Kaggle's 2 x T4 GPUs, served by vLLM 0.34.0 in float16 with thinking switched off:
 
 | Model | Starts on a T4 | Speed | Right page cited | Unanswerable refused | Correct (checked by hand) |
