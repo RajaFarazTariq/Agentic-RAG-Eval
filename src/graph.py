@@ -1,11 +1,12 @@
-"""System 4: agentic RAG as a LangGraph graph (document grading and query rewriting).
+"""Systems 4 and 5: agentic RAG as a LangGraph graph.
 
-    START -> retrieve -> rerank -> grade_documents --(enough)--------------> generate -> END
-                ^                        |  (not enough, searches left)          ^
-                |                        v                                       |
-                +-------------- rewrite_query        (no searches left: answer from what
-                                         |            was found, or refuse if nothing was)
-                                         +-------------------------------------> refuse -> END
+    START -> retrieve -> rerank -> grade_documents --(enough)--> generate -> check_hallucination -> END
+               ^                        |                           ^                |
+               |          (not enough, searches left)               +----------------+
+               |                        v                    (a claim not backed, tries left)
+               +------------------ rewrite_query
+
+    No searches left: generate from what was found, or refuse (-> END) if nothing was.
 
 - retrieve: search the index (`rerank_candidates` passages with the reranker, else `top_k`).
   A second search skips the passages already kept.
@@ -14,11 +15,17 @@
   and says whether they answer the whole question and, if not, what is missing.
 - rewrite_query: one model call writes a search query for the missing part.
 - generate: the baselines' answer prompt, from the kept passages (src/baselines.answer_from).
+  After a failed check, the same conversation continues with the claims to fix.
+- check_hallucination (system 5 only): one model call lists the answer's claims that its
+  passages do not back. If there are any, generate writes the answer again (at most
+  `max_generations` answers). The last answer is kept even if it still fails the check: the
+  checker is the same model and can be wrong. A refusal is not checked.
 - refuse: the refusal sentence, without a model call.
 
 When the passages are still not enough after the last search but some are relevant, the graph
 answers from them: the answer prompt itself tells the model to refuse if they don't contain the
 answer. Each step can be switched off in the `agentic` section of the config (for the ablation).
+System 4 (graded_rag) is this graph without check_hallucination; system 5 (agentic_rag) has it.
 """
 
 from __future__ import annotations
@@ -33,8 +40,10 @@ from langgraph.graph import END, START, StateGraph
 
 from src.baselines import Answer, answer_from
 from src.citations import extract_citations
+from src.evaluate import is_refusal
 from src.llm import CallCounter, LLMResponse, json_object, json_schema_format
-from src.prompts import GRADE_SCHEMA, REFUSAL, grade_messages, rewrite_messages
+from src.prompts import (CHECK_SCHEMA, GRADE_SCHEMA, REFUSAL, check_messages, grade_messages,
+                         regenerate_messages, rewrite_messages)
 from src.search_result import SearchResult
 
 if TYPE_CHECKING:  # only for type hints: keeps the search libraries out of this import
@@ -43,6 +52,7 @@ if TYPE_CHECKING:  # only for type hints: keeps the search libraries out of this
 
 NOTHING_RELEVANT = "everything: none of the passages found so far is relevant"
 MAX_QUERY_WORDS = 40  # a longer "query" is the model talking, not a search
+NO_CLAIM_NAMED = "a claim that the passages do not state"  # when the check names none
 
 
 @dataclass(frozen=True)
@@ -54,21 +64,25 @@ class GraphSettings:
     grade_documents: bool = True
     rewrite_query: bool = True
     max_retrievals: int = 2  # searches per question, the first one included
-    json_schema: bool = True  # ask the server to enforce the form of the grading reply
-    grade_attempts: int = 2  # how often to ask when the grading reply is unusable
+    check_hallucination: bool = False  # system 5: check the answer against its passages
+    max_generations: int = 2  # answers per question, the first one included
+    json_schema: bool = True  # ask the server to enforce the form of the grading and check replies
+    json_attempts: int = 2  # how often to ask when a grading or check reply is unusable
 
     def __post_init__(self) -> None:
         if self.rewrite_query and not self.grade_documents:
             raise ValueError("rewrite_query needs grade_documents: the grader decides when to search again.")
-        if self.max_retrievals < 1 or self.grade_attempts < 1 or self.top_k < 1:
-            raise ValueError("max_retrievals, grade_attempts and top_k must be at least 1.")
+        if min(self.max_retrievals, self.max_generations, self.json_attempts, self.top_k) < 1:
+            raise ValueError("max_retrievals, max_generations, json_attempts and top_k must be at least 1.")
 
     @classmethod
     def from_config(cls, config: dict[str, Any]) -> GraphSettings:
         agentic, retrieval = config["agentic"], config["retrieval"]
         return cls(top_k=retrieval["top_k"], rerank_candidates=retrieval["rerank_candidates"],
                    grade_documents=agentic["grade_documents"], rewrite_query=agentic["rewrite_query"],
-                   max_retrievals=agentic["max_retrievals"], json_schema=agentic["json_schema"])
+                   max_retrievals=agentic["max_retrievals"],
+                   check_hallucination=agentic["check_hallucination"],
+                   max_generations=agentic["max_generations"], json_schema=agentic["json_schema"])
 
 
 @dataclass(frozen=True)
@@ -79,6 +93,24 @@ class Grading:
     complete: bool  # do the relevant passages answer the whole question?
     missing: str  # what is still missing, if not complete
     reason: str
+
+
+@dataclass(frozen=True)
+class Check:
+    """The answer check's decision."""
+
+    supported: bool  # is every claim of the answer backed by its passages?
+    unsupported: list[str]  # the claims that are not
+    reason: str
+
+
+def as_bool(value: Any, name: str) -> bool:
+    """A JSON true/false, also when written as the string "true" or "false"."""
+    if isinstance(value, str) and value.strip().lower() in ("true", "false"):
+        return value.strip().lower() == "true"
+    if not isinstance(value, bool):
+        raise ValueError(f"'{name}' is not true or false: {value!r}")
+    return value
 
 
 def parse_grading(text: str, passages: int) -> Grading:
@@ -97,13 +129,24 @@ def parse_grading(text: str, passages: int) -> Grading:
         number = int(str(item).strip())
         if 1 <= number <= passages and number not in numbers:
             numbers.append(number)
-    complete = data.get("complete")
-    if isinstance(complete, str) and complete.strip().lower() in ("true", "false"):
-        complete = complete.strip().lower() == "true"
-    if not isinstance(complete, bool):
-        raise ValueError(f"'complete' is not true or false: {complete!r}")
+    complete = as_bool(data.get("complete"), "complete")
     return Grading(relevant=sorted(numbers), complete=complete and bool(numbers),
                    missing=str(data.get("missing") or "").strip(), reason=str(data.get("reason") or ""))
+
+
+def parse_check(text: str) -> Check:
+    """Read and check the answer check's JSON reply. Raises ValueError if it is unusable.
+
+    A claim listed as unsupported outweighs "supported": true.
+    """
+    data = json_object(text)
+    claims = data.get("unsupported_claims")
+    if not isinstance(claims, list) or not all(isinstance(claim, str) for claim in claims):
+        raise ValueError(f"'unsupported_claims' is not a list of claims: {claims!r}")
+    claims = [claim.strip() for claim in claims if claim.strip()]
+    supported = as_bool(data.get("supported"), "supported")
+    return Check(supported=supported and not claims, unsupported=claims,
+                 reason=str(data.get("reason") or ""))
 
 
 def clean_query(text: str) -> str:
@@ -133,6 +176,9 @@ class RAGState(TypedDict):
     retrieval_seconds: float
     answer: str
     reply: LLMResponse | None  # the answer's model reply (None when refused)
+    generation_attempts: int
+    supported: bool  # the check: is every claim of the answer backed by its passages?
+    unsupported: list[str]  # the check: the claims to fix in the next answer
     trace: Annotated[list[dict[str, Any]], operator.add]  # steps append instead of replacing
 
 
@@ -153,7 +199,13 @@ class AgenticRAG:
         graph.add_node("retrieve", self.retrieve)
         graph.add_node("generate", self.generate)
         graph.add_edge(START, "retrieve")
-        graph.add_edge("generate", END)
+        if self.settings.check_hallucination:
+            graph.add_node("check_hallucination", self.check_hallucination)
+            graph.add_conditional_edges("generate", self.after_generating, ["check_hallucination", END])
+            # The loop back, capped by max_generations.
+            graph.add_conditional_edges("check_hallucination", self.after_checking, ["generate", END])
+        else:
+            graph.add_edge("generate", END)
         last = "retrieve"
         if self.reranker is not None:
             graph.add_node("rerank", self.rerank)
@@ -179,12 +231,16 @@ class AgenticRAG:
         """Run one question through the graph."""
         start: RAGState = {"question": question, "query": question, "candidates": [],
                            "documents": [], "complete": False, "missing": "", "retrieval_attempts": 0,
-                           "retrieval_seconds": 0.0, "answer": "", "reply": None, "trace": []}
+                           "retrieval_seconds": 0.0, "answer": "", "reply": None,
+                           "generation_attempts": 0, "supported": True, "unsupported": [], "trace": []}
         state = self.graph.invoke(start)
-        shown = state["documents"] if self.settings.grade_documents else state["candidates"]
         return Answer(question=question, text=state["answer"], citations=extract_citations(state["answer"]),
-                      sources=shown if state["reply"] else [], llm=state["reply"],
+                      sources=self.shown(state) if state["reply"] else [], llm=state["reply"],
                       retrieval_seconds=state["retrieval_seconds"], trace=state["trace"])
+
+    def shown(self, state: RAGState) -> list[SearchResult]:
+        """The passages the answer is written from: the kept ones, or the search's without grading."""
+        return state["documents"] if self.settings.grade_documents else state["candidates"]
 
     # The steps ------------------------------------------------------------------------------
 
@@ -233,7 +289,7 @@ class AgenticRAG:
             return Grading([], False, NOTHING_RELEVANT, "no passages found"), ""
         form = json_schema_format("grading", GRADE_SCHEMA) if self.settings.json_schema else None
         problem = ""
-        for _ in range(self.settings.grade_attempts):
+        for _ in range(self.settings.json_attempts):
             reply = self.llm.chat(grade_messages(question, passages), response_format=form)
             try:
                 return parse_grading(reply.text, len(passages)), ""
@@ -262,11 +318,54 @@ class AgenticRAG:
         return {"query": query, "trace": [step]}
 
     def generate(self, state: RAGState) -> dict[str, Any]:
-        """Answer from the kept passages, with the baselines' prompt."""
-        passages = state["documents"] if self.settings.grade_documents else state["candidates"]
-        answer = answer_from(state["question"], passages, self.llm)
-        return {"answer": answer.text, "reply": answer.llm,
-                "trace": [{"step": "generate", "passages": len(passages)}]}
+        """Answer from the kept passages with the baselines' prompt; after a failed check,
+        continue that conversation with the claims to fix."""
+        passages = self.shown(state)
+        attempt = state["generation_attempts"] + 1
+        messages = None
+        if attempt > 1:
+            messages = regenerate_messages(state["question"], passages, state["reply"].text,
+                                           state["unsupported"])
+        answer = answer_from(state["question"], passages, self.llm, messages=messages)
+        return {"answer": answer.text, "reply": answer.llm, "generation_attempts": attempt,
+                "trace": [{"step": "generate", "passages": len(passages), "attempt": attempt}]}
+
+    def after_generating(self, state: RAGState) -> str:
+        """The conditional edge after an answer: check it, unless it is a refusal."""
+        return END if is_refusal(state["answer"]) else "check_hallucination"
+
+    def check_hallucination(self, state: RAGState) -> dict[str, Any]:
+        """List the answer's claims that its passages do not back."""
+        check, problem = self.check(state["question"], self.shown(state), state["reply"].text)
+        step = {"step": "check_hallucination", "supported": check.supported,
+                "unsupported": check.unsupported, "reason": check.reason}
+        if problem:
+            step["fallback"] = problem
+        claims = check.unsupported or [check.reason or NO_CLAIM_NAMED]
+        return {"supported": check.supported, "unsupported": [] if check.supported else claims,
+                "trace": [step]}
+
+    def check(self, question: str, passages: list[SearchResult], answer: str) -> tuple[Check, str]:
+        """Ask the model to check the answer (again if its reply is unusable).
+
+        If it never gives a usable reply, the answer is kept as it is, as by the system
+        without the check. The second value says why.
+        """
+        form = json_schema_format("answer_check", CHECK_SCHEMA) if self.settings.json_schema else None
+        problem = ""
+        for _ in range(self.settings.json_attempts):
+            reply = self.llm.chat(check_messages(question, passages, answer), response_format=form)
+            try:
+                return parse_check(reply.text), ""
+            except ValueError as err:
+                problem = f"unusable check reply ({err}): {reply.text[:200]}"
+        return Check(True, [], ""), problem
+
+    def after_checking(self, state: RAGState) -> str:
+        """The conditional edge after the check: done, or write the answer again."""
+        if not state["supported"] and state["generation_attempts"] < self.settings.max_generations:
+            return "generate"
+        return END
 
     def refuse(self, state: RAGState) -> dict[str, Any]:
         """Nothing relevant was found: refuse without asking the model."""

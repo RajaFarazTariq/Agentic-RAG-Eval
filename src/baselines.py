@@ -44,9 +44,12 @@ def llm_only(question: str, llm: LLMClient) -> Answer:
 
 
 def answer_from(question: str, sources: list[SearchResult], llm: LLMClient,
-                retrieval_seconds: float = 0.0) -> Answer:
-    """Answer only from the given passages; cited numbers become [doc_name, p. N]."""
-    reply = llm.chat(rag_messages(question, sources))
+                retrieval_seconds: float = 0.0, messages: list[dict[str, str]] | None = None) -> Answer:
+    """Answer only from the given passages; cited numbers become [doc_name, p. N].
+
+    `messages` replaces the answer prompt, for a second try that continues the conversation.
+    """
+    reply = llm.chat(messages or rag_messages(question, sources))
     text, _ = resolve_citations(reply.text, sources)  # unknown numbers stay visible as [n]
     return Answer(
         question=question,

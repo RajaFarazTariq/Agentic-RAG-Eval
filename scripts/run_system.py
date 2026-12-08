@@ -19,9 +19,10 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from scripts.common import quiet_model_loading, use_utf8_output, write_json
 from src.baselines import Answer, llm_only, rerank_rag, vanilla_rag
@@ -29,8 +30,11 @@ from src.config import PROJECT_ROOT, load_config
 from src.llm import CallCounter, LLMClient, LLMError
 from src.questions import Question, load_questions
 
-SYSTEMS = ("llm_only", "vanilla_rag", "rerank_rag", "graded_rag")
-RETRIEVAL_SYSTEMS = frozenset({"vanilla_rag", "rerank_rag", "graded_rag"})  # systems that search
+if TYPE_CHECKING:  # the graph loads LangGraph: only imported when a graph system runs
+    from src.graph import GraphSettings
+
+SYSTEMS = ("llm_only", "vanilla_rag", "rerank_rag", "graded_rag", "agentic_rag")
+RETRIEVAL_SYSTEMS = frozenset(SYSTEMS) - {"llm_only"}  # systems that search
 WARM_UP = [{"role": "user", "content": "Reply with the single word: ready"}]
 
 
@@ -85,11 +89,20 @@ def build_system(name: str, config: dict[str, Any], llm: CallCounter
             candidates = config["retrieval"]["rerank_candidates"]
             return (lambda question: rerank_rag(question, store, reranker, llm, candidates, top_k)), settings
 
-        from src.graph import AgenticRAG, GraphSettings
+        from src.graph import AgenticRAG
 
-        return AgenticRAG(store, llm, reranker, GraphSettings.from_config(config)), {
-            **settings, "agentic": dict(config["agentic"])}
+        graph = graph_settings(name, config)
+        agentic = {**config["agentic"], "check_hallucination": graph.check_hallucination}
+        return AgenticRAG(store, llm, reranker, graph), {**settings, "agentic": agentic}
     raise ValueError(f"Unknown system {name!r}; choose from {SYSTEMS}")
+
+
+def graph_settings(name: str, config: dict[str, Any]) -> GraphSettings:
+    """The graph's steps for system 4 (graded_rag: no answer check) or 5 (agentic_rag)."""
+    from src.graph import GraphSettings
+
+    settings = GraphSettings.from_config(config)
+    return replace(settings, check_hallucination=False) if name == "graded_rag" else settings
 
 
 def answer_record(q: Question, answer_fn: Callable[[str], Answer], llm: CallCounter,

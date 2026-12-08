@@ -4,9 +4,9 @@ import json
 import subprocess
 import sys
 
-from scripts.run_system import answer_record, run_questions
+from scripts.run_system import answer_record, graph_settings, run_questions
 from src.baselines import Answer
-from src.config import PROJECT_ROOT
+from src.config import PROJECT_ROOT, load_config
 from src.llm import CallCounter, LLMError, LLMResponse
 from src.questions import Question, Source
 from src.search_result import SearchResult
@@ -67,6 +67,14 @@ def test_the_graphs_steps_are_saved_with_its_answer():
     record = answer_record(QUESTIONS[0], system, llm)
     assert record["trace"] == trace and record["retrieved"] == [] and record["raw_answer"] == record["answer"]
     assert "trace" not in answer_record(QUESTIONS[0], fake_rag(llm), llm)  # the baselines have none
+
+
+def test_system_4_has_no_answer_check_and_system_5_has_one():
+    config = load_config()
+    assert graph_settings("graded_rag", config).check_hallucination is False
+    system_5 = graph_settings("agentic_rag", config)
+    assert system_5.check_hallucination is True and system_5.max_generations == 2
+    assert system_5.rewrite_query is True  # everything else is as in system 4
 
 
 def test_a_model_error_is_recorded_and_the_counter_starts_fresh_each_question():

@@ -1,12 +1,14 @@
 """Tests for src/graph.py, with fake search, reranker and model (fast, no models)."""
 
 import json
+import re
 
 import pytest
 
-from src.graph import AgenticRAG, GraphSettings, clean_query, parse_grading
+from src.graph import AgenticRAG, GraphSettings, clean_query, parse_check, parse_grading
 from src.llm import CallCounter, LLMError, LLMResponse
-from src.prompts import GRADE_SYSTEM_PROMPT, RAG_SYSTEM_PROMPT, REFUSAL, REWRITE_SYSTEM_PROMPT
+from src.prompts import (CHECK_SCHEMA, CHECK_SYSTEM_PROMPT, GRADE_SCHEMA, GRADE_SYSTEM_PROMPT,
+                         RAG_SYSTEM_PROMPT, REFUSAL, REWRITE_SYSTEM_PROMPT)
 from src.search_result import SearchResult
 
 
@@ -23,6 +25,10 @@ QUESTION = "What CGPA does a FAST-NUCES MS student need to graduate, and what do
 
 def grading(relevant, complete, missing=""):
     return json.dumps({"reason": "x", "relevant": relevant, "complete": complete, "missing": missing})
+
+
+def checked(*claims, reason="x"):
+    return json.dumps({"reason": reason, "unsupported_claims": list(claims), "supported": not claims})
 
 
 class FakeStore:
@@ -48,12 +54,14 @@ class FakeReranker:
 
 
 class ScriptedModel:
-    """Replies to grading, rewriting and answering prompts from separate queues."""
+    """Replies to grading, rewriting, answering and checking prompts from separate queues."""
 
-    PROMPTS = {GRADE_SYSTEM_PROMPT: "grade", REWRITE_SYSTEM_PROMPT: "rewrite", RAG_SYSTEM_PROMPT: "answer"}
+    PROMPTS = {GRADE_SYSTEM_PROMPT: "grade", REWRITE_SYSTEM_PROMPT: "rewrite", RAG_SYSTEM_PROMPT: "answer",
+               CHECK_SYSTEM_PROMPT: "check"}
 
-    def __init__(self, grade=(), rewrite=(), answer=()):
-        self.replies = {"grade": list(grade), "rewrite": list(rewrite), "answer": list(answer)}
+    def __init__(self, grade=(), rewrite=(), answer=(), check=()):
+        self.replies = {"grade": list(grade), "rewrite": list(rewrite), "answer": list(answer),
+                        "check": list(check)}
         self.calls = []  # (kind, messages, response_format)
 
     def chat(self, messages, response_format=None):
@@ -133,6 +141,93 @@ def test_the_search_count_is_capped():
     assert steps(answer).count("retrieve") == 3 and steps(answer)[-1] == "refuse"
 
 
+# Checking the answer (system 5) -------------------------------------------------------------
+
+def test_a_backed_answer_is_checked_once_and_kept():
+    model = ScriptedModel(grade=[grading([1], True)], answer=["NUST requires 3.00 [1]."], check=[checked()])
+    answer, llm = run(model, FakeStore([NUST, LIBRARY]), FakeReranker(), check_hallucination=True)
+
+    assert steps(answer) == ["retrieve", "rerank", "grade_documents", "generate", "check_hallucination"]
+    assert answer.text == "NUST requires 3.00 [nust_pg, p. 15]." and llm.calls == 3
+    _, check_prompt, form = model.calls[2]
+    assert form["json_schema"]["name"] == "answer_check"
+    assert "[1] Source: nust_pg, page 15" in check_prompt[1]["content"]
+    assert "library" not in check_prompt[1]["content"]  # only the passage the answer was written from
+    assert check_prompt[1]["content"].endswith("ANSWER: NUST requires 3.00 [1].")  # as the model wrote it
+    assert answer.trace[-1] == {"step": "check_hallucination", "supported": True, "unsupported": [],
+                                "reason": "x"}
+
+
+def test_an_unbacked_answer_is_written_again_with_the_claims_to_fix():
+    model = ScriptedModel(grade=[grading([1], True)],
+                          answer=["NUST requires 2.50 [1].", "NUST requires 3.00 [1]."],
+                          check=[checked("NUST requires 2.50"), checked()])
+    answer, llm = run(model, FakeStore([NUST]), check_hallucination=True)
+
+    assert steps(answer)[-4:] == ["generate", "check_hallucination", "generate", "check_hallucination"]
+    assert answer.text == "NUST requires 3.00 [nust_pg, p. 15]."
+    assert answer.llm.text == "NUST requires 3.00 [1]." and answer.sources == [NUST] and llm.calls == 5
+    second_try = model.calls[3][1]  # the answer conversation, continued
+    assert [m["role"] for m in second_try] == ["system", "user", "assistant", "user"]
+    assert second_try[2]["content"] == "NUST requires 2.50 [1]."
+    assert "- NUST requires 2.50" in second_try[3]["content"] and REFUSAL in second_try[3]["content"]
+    assert answer.trace[-2]["attempt"] == 2
+
+
+def test_the_last_answer_is_kept_even_if_it_fails_the_check_again():
+    model = ScriptedModel(grade=[grading([1], True)], answer=["2.50 [1].", "2.75 [1]."],
+                          check=[checked("2.50"), checked("2.75")])
+    answer, llm = run(model, FakeStore([NUST]), check_hallucination=True)
+
+    assert steps(answer).count("generate") == 2 and steps(answer)[-1] == "check_hallucination"
+    assert answer.text == "2.75 [nust_pg, p. 15]." and answer.trace[-1]["supported"] is False
+    assert answer.sources == [NUST] and llm.calls == 5
+
+
+def test_with_one_generation_allowed_a_failed_check_is_only_recorded():
+    model = ScriptedModel(grade=[grading([1], True)], answer=["2.50 [1]."], check=[checked("2.50")])
+    answer, llm = run(model, FakeStore([NUST]), check_hallucination=True, max_generations=1)
+    assert steps(answer)[-2:] == ["generate", "check_hallucination"] and llm.calls == 3
+
+
+def test_a_refusal_is_not_checked():
+    model = ScriptedModel(grade=[grading([1], True)], answer=[REFUSAL])
+    answer, llm = run(model, FakeStore([LIBRARY]), check_hallucination=True)
+    assert steps(answer)[-1] == "generate" and answer.text == REFUSAL and llm.calls == 2
+
+
+def test_a_failed_check_that_names_no_claim_passes_on_its_reason():
+    failed = json.dumps({"reason": "The 2.50 is not in passage 1.", "unsupported_claims": [],
+                         "supported": False})
+    model = ScriptedModel(grade=[grading([1], True)], answer=["2.50 [1].", "3.00 [1]."],
+                          check=[failed, checked()])
+    answer, _ = run(model, FakeStore([NUST]), check_hallucination=True)
+    assert "- The 2.50 is not in passage 1." in model.calls[3][1][3]["content"]
+    assert answer.text == "3.00 [nust_pg, p. 15]."
+
+
+def test_an_unusable_check_reply_is_asked_again_then_the_answer_is_kept():
+    model = ScriptedModel(grade=[grading([1], True)], answer=["3.00 [1]."],
+                          check=["It looks fine.", '{"unsupported_claims": [], "supported": "maybe"}'])
+    answer, llm = run(model, FakeStore([NUST]), check_hallucination=True)
+    assert steps(answer).count("generate") == 1 and llm.calls == 4
+    assert answer.trace[-1]["supported"] is True and "unusable check reply" in answer.trace[-1]["fallback"]
+
+
+def test_the_check_also_works_without_grading():
+    model = ScriptedModel(answer=["A [1][2]."], check=[checked()])
+    answer, llm = run(model, FakeStore([NUST, LIBRARY, MERIT, FAST_MS]), FakeReranker(),
+                      grade_documents=False, rewrite_query=False, check_hallucination=True)
+    assert steps(answer) == ["retrieve", "rerank", "generate", "check_hallucination"] and llm.calls == 2
+    assert "[3] Source: fast_ug, page 14" in model.calls[1][1][1]["content"]  # the reranked three
+
+
+def test_without_the_check_the_answer_is_not_checked():
+    model = ScriptedModel(grade=[grading([1], True)], answer=["2.50 [1]."])
+    answer, llm = run(model, FakeStore([NUST]))  # the default, as in system 4
+    assert steps(answer)[-1] == "generate" and llm.calls == 2
+
+
 # When a reply is unusable -------------------------------------------------------------------
 
 def test_an_unusable_grading_reply_is_asked_again_then_every_passage_is_kept():
@@ -196,14 +291,18 @@ def test_rewriting_needs_grading_and_limits_are_checked():
         GraphSettings(grade_documents=False, rewrite_query=True)
     with pytest.raises(ValueError, match="at least 1"):
         GraphSettings(max_retrievals=0)
+    with pytest.raises(ValueError, match="at least 1"):
+        GraphSettings(max_generations=0)
 
 
 def test_settings_come_from_the_config():
     config = {"retrieval": {"top_k": 3, "rerank_candidates": 20},
               "agentic": {"rerank": True, "grade_documents": True, "rewrite_query": False,
-                          "max_retrievals": 2, "json_schema": True}}
+                          "max_retrievals": 2, "check_hallucination": True, "max_generations": 3,
+                          "json_schema": True}}
     settings = GraphSettings.from_config(config)
     assert (settings.top_k, settings.rerank_candidates, settings.rewrite_query) == (3, 20, False)
+    assert (settings.check_hallucination, settings.max_generations) == (True, 3)
 
 
 # Reading the replies -------------------------------------------------------------------------------
@@ -223,6 +322,31 @@ def test_a_grading_reply_is_read_defensively():
 def test_unusable_grading_replies_are_rejected(text):
     with pytest.raises(ValueError):
         parse_grading(text, 3)
+
+
+def test_the_worked_examples_in_the_prompts_are_valid_replies():
+    checks = re.findall(r"Reply: (\{.*\})", CHECK_SYSTEM_PROMPT)
+    assert [parse_check(reply).supported for reply in checks] == [True, False]
+    assert all(set(json.loads(reply)) == set(CHECK_SCHEMA["required"]) for reply in checks)
+    grades = re.findall(r"Reply: (\{.*\})", GRADE_SYSTEM_PROMPT)
+    assert [parse_grading(reply, 3).complete for reply in grades] == [True, False]
+    assert all(set(json.loads(reply)) == set(GRADE_SCHEMA["required"]) for reply in grades)
+
+
+def test_a_check_reply_is_read_defensively():
+    text = 'Here:\n{"reason": "r", "unsupported_claims": ["  ", "2.50"], "supported": "true"}'
+    result = parse_check(text)
+    assert (result.supported, result.unsupported) == (False, ["2.50"])  # a listed claim wins
+    assert parse_check('{"unsupported_claims": [], "supported": true}').supported is True
+
+
+@pytest.mark.parametrize("text", ["no json", '{"unsupported_claims": "none", "supported": true}',
+                                  '{"unsupported_claims": [1], "supported": false}',
+                                  '{"unsupported_claims": []}',
+                                  '{"unsupported_claims": [], "supported": "maybe"}'])
+def test_unusable_check_replies_are_rejected(text):
+    with pytest.raises(ValueError):
+        parse_check(text)
 
 
 @pytest.mark.parametrize("reply, query", [
