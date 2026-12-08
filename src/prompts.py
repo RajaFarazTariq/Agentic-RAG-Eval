@@ -47,8 +47,8 @@ def llm_only_messages(question: str) -> list[dict[str, str]]:
 
 
 # The agentic steps (src/graph.py) ---------------------------------------------------------
-# Extra calls the answering model makes about its own search results. Tuned only on the dev
-# set, never on the test set.
+# Extra calls the answering model makes about its own search results and answers. Tuned only
+# on the dev set, never on the test set.
 
 GRADE_SYSTEM_PROMPT = """You check search results before a question is answered from them.
 You get a QUESTION and numbered PASSAGES, each with its source. Decide:
@@ -98,6 +98,47 @@ Query: Lakeside College limit on missed classes
 Reply with the query only."""
 
 
+CHECK_SYSTEM_PROMPT = """You check an answer against the passages it was written from.
+You get a QUESTION, numbered PASSAGES, each with its source, and an ANSWER that cites the
+passages by number in square brackets. Find every claim in the answer that the passages do not
+support:
+- a number, limit, date, name or rule that is not in the passages or differs from them;
+- a conclusion that does not follow from the passages, for example a wrong comparison or a day
+  placed in the wrong period.
+Words that only repeat the question are not claims. A comparison or calculation that follows
+correctly from the passages is supported. An answer that only says the passages do not contain
+the answer makes no claims.
+Reply with JSON only, in this form:
+{"reason": "<one sentence>", "unsupported_claims": ["<claim>", ...], "supported": true | false}
+"supported" is true only when "unsupported_claims" is empty.
+
+Two examples, about a made-up university:
+QUESTION: How many classes may a Riverside University student miss, and is any fee refunded on day 10?
+PASSAGES: [1] Riverside University: a student may miss up to 10% of classes. The fee is refunded
+in full up to the 7th day of classes, and half of it up to the 14th day.
+ANSWER: A student may miss up to 10% of classes [1], and half the fee is refunded on day 10 [1].
+Reply: {"reason": "Both facts are in passage 1, and day 10 falls in the half-refund period.", "unsupported_claims": [], "supported": true}
+ANSWER: A student may miss up to 15% of classes [1], and no fee is refunded on day 10 [1].
+Reply: {"reason": "Passage 1 says 10%, and day 10 is within the 14 days of the half refund.", "unsupported_claims": ["a student may miss up to 15% of classes", "no fee is refunded on day 10"], "supported": false}"""
+
+# The form of the check reply, enforced by the server when it supports structured outputs.
+CHECK_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "reason": {"type": "string"},
+        "unsupported_claims": {"type": "array", "items": {"type": "string"}},
+        "supported": {"type": "boolean"},
+    },
+    "required": ["reason", "unsupported_claims", "supported"],
+    "additionalProperties": False,
+}
+
+REGENERATE_PROMPT = """A check of your answer found claims that the passages do not support:
+{claims}
+Answer the question again. Use only facts stated in the passages and cite each one. If the
+passages do not contain the answer, reply with exactly: {refusal}"""
+
+
 def grade_messages(question: str, results: list[SearchResult]) -> list[dict[str, str]]:
     """Chat messages asking which passages are relevant and whether they are enough."""
     user = f"QUESTION: {question}\n\nPASSAGES:\n\n{format_context(results)}"
@@ -112,6 +153,28 @@ def rewrite_messages(question: str, missing: str) -> list[dict[str, str]]:
     return [
         {"role": "system", "content": REWRITE_SYSTEM_PROMPT},
         {"role": "user", "content": f"QUESTION: {question}\n\nMISSING: {missing}"},
+    ]
+
+
+def check_messages(question: str, results: list[SearchResult], answer: str) -> list[dict[str, str]]:
+    """Chat messages asking whether every claim in an answer is backed by its passages.
+
+    `answer` is the model's reply as written, citing the passages by number.
+    """
+    user = f"QUESTION: {question}\n\nPASSAGES:\n\n{format_context(results)}\n\nANSWER: {answer}"
+    return [
+        {"role": "system", "content": CHECK_SYSTEM_PROMPT},
+        {"role": "user", "content": user},
+    ]
+
+
+def regenerate_messages(question: str, results: list[SearchResult], previous: str,
+                        unsupported: list[str]) -> list[dict[str, str]]:
+    """The answer conversation, continued: the first answer, then the claims to fix."""
+    claims = "\n".join(f"- {claim}" for claim in unsupported)
+    return rag_messages(question, results) + [
+        {"role": "assistant", "content": previous},
+        {"role": "user", "content": REGENERATE_PROMPT.format(claims=claims, refusal=REFUSAL)},
     ]
 
 

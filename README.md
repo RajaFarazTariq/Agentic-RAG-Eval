@@ -17,7 +17,9 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It grades its
 
 **Document grading and query rewriting (in progress):** the fourth system is a LangGraph graph (`src/graph.py`). After the reranker, the LLM grades the passages: it keeps the relevant ones and says whether together they answer the whole question. If something is missing, it writes a search query for the missing part, and what that search finds is graded and added (at most 2 searches). If nothing relevant is found, it refuses. This targets questions whose facts sit on two pages, where one search often finds only one of them. Its grading reply is JSON in a fixed form, enforced by the model server where it supports structured outputs and checked by the code either way.
 
-**Planned additions:** a hallucination check, and an evaluation comparing five systems at two model sizes.
+**Answer checking (in progress):** the fifth system adds one step to the graph. After the answer is written, the LLM checks it against the passages it was written from and lists every claim they do not back: a figure that differs, or a conclusion that does not follow, such as a day placed in the wrong refund period. If it lists any, the answer is written again in the same conversation, with those claims to fix (at most 2 answers). The second answer is kept even if it still fails the check, because the checker is the same small model and can be wrong. A refusal is not checked. The check's reply is JSON in a fixed form, like the grading's.
+
+**Planned additions:** routing away questions the documents are not about, and an evaluation comparing five systems at two model sizes.
 
 ## Project structure
 
@@ -42,7 +44,7 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It grades its
 | `src/citations.py` | Turn cited passage numbers into `[document, p. N]` and find citations in answers |
 | `src/baselines.py` | Baseline systems: LLM only, vanilla RAG, and vanilla RAG + reranker |
 | `src/reranker.py` | Re-order search results with a cross-encoder (BGE-reranker-v2-m3) |
-| `src/graph.py` | The agentic system as a LangGraph graph: grade the passages, search again for what is missing |
+| `src/graph.py` | The agentic system as a LangGraph graph: grade the passages, search again for what is missing, check the answer |
 | `src/questions.py` | Load and validate question sets |
 | `src/evaluate.py` | Scoring helpers: source-page rank, refusal detection |
 | `src/judge.py` | Grade answers with a judge model: correct, and backed by their passages? |
@@ -117,7 +119,7 @@ python -m scripts.run_system --system vanilla_rag --questions test --out results
 python -m scripts.grade_run results/test/vanilla_rag.json
 ```
 
-The first saves every answer with the passages the model was shown, its time, and its model calls and tokens. The second grades every answer and prints the summary, overall and per question type: accuracy (refusing an unanswerable question counts as correct), refusals of unanswerable questions, wrong refusals of answerable ones, faithfulness, context recall (were the source pages retrieved?), citation accuracy, and time and model calls per question. Both save after every question, and `--resume` continues one that was cut off (by a rate limit, for example). `python -m scripts.results_table` then prints the tables below from every graded run, marking any run whose grading is unfinished. Systems so far: `llm_only`, `vanilla_rag`, `rerank_rag` and `graded_rag` (system 4; its run file also saves each step the graph took). Without `--questions test` the dev set is used, for trying things out.
+The first saves every answer with the passages the model was shown, its time, and its model calls and tokens. The second grades every answer and prints the summary, overall and per question type: accuracy (refusing an unanswerable question counts as correct), refusals of unanswerable questions, wrong refusals of answerable ones, faithfulness, context recall (were the source pages retrieved?), citation accuracy, and time and model calls per question. Both save after every question, and `--resume` continues one that was cut off (by a rate limit, for example). `python -m scripts.results_table` then prints the tables below from every graded run, marking any run whose grading is unfinished. Systems so far: `llm_only`, `vanilla_rag`, `rerank_rag`, `graded_rag` (system 4) and `agentic_rag` (system 5); the run file of a graph system also saves each step the graph took. Without `--questions test` the dev set is used, for trying things out.
 
 **Official runs on a free GPU:** `notebooks/kaggle_official_runs.ipynb` builds the index on Kaggle's GPU, then serves Qwen3-4B (one T4) and Qwen3-8B (split over two) with vLLM and answers the test set (or the dev set, to try a new system first) with the chosen systems (`scripts/official_runs.py`: thinking off, answers capped at 512 tokens, temperature 0). The reranker runs on the second GPU while vLLM serves: Qwen3-4B leaves it free, and Qwen3-8B, spread over both, takes 85% of each GPU's memory instead of 90% to make room (with one question at a time this only changes vLLM's cache size). The downloaded answer files are then graded with `scripts.grade_run`, so the judge's key never goes to Kaggle.
 
