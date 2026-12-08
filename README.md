@@ -178,6 +178,19 @@ One multi-hop question's two pages moved from ranks 7 and 12 to 1 and 2. Keeping
 
 **Grading and rewriting (system 4), first try.** On Kaggle (the official setup, except that vLLM was 0.35.0), Qwen3-4B answered 12 of the 15 dev questions correctly and Qwen3-8B 14, with 2.8 and 2.5 model calls and about 10 s per question. In 3 of the 4 runs where the first search had missed a page of a multi-hop question, the grader said what was missing and the second search found it. It also searched again when nothing was missing: when the two facts of a comparison sat in two passages but no passage stated the comparison itself, and when two passages disagreed. So the grading prompt now counts both cases as complete, and the rewriting prompt asks for the missing fact only (Qwen3-4B's second search for a LUMS-versus-HEC question named both and found LUMS again). Both prompts now show a short worked example about made-up universities, after a first rewording made the small model invent a university name in its search. The first try's answers and grades are in `results/dev/first_prompts/`.
 
+**Grading and rewriting (system 4), tuned prompts.** The same 15 dev questions on Kaggle, now with vLLM 0.34.0 like every official run, answered by the reranker system and by system 4 side by side (`results/dev/`):
+
+| Dev set, 15 questions | Qwen3-4B, system 3 | Qwen3-4B, system 4 | Qwen3-8B, system 3 | Qwen3-8B, system 4 |
+|---|---|---|---|---|
+| Correct | 13 | 13 | 12 | 13 |
+| Multi-hop correct (of 3) | 1 | 2 | 1 | 2 |
+| Source pages shown to the answer step | 92% | 92% | 92% | **100%** |
+| Answers supported by their passages | 91% | 85% | 92% | 92% |
+| Model calls per question | 1 | 2.6 | 1 | 2.5 |
+| Seconds per question | 3.6 | 9.2 | 3.5 | 7.4 |
+
+The tuning worked where it was aimed: the comparison question is no longer searched twice, and in all 4 runs where the first search missed a page of a multi-hop question, the second search found it (3 of 4 before). One needless second search is left, for two passages of the same handbook that give different probation limits (2.00 and 2.50). Qwen3-4B's 92% hides a found page and a lost one: its grader kept the student handbook's copy of a grading table instead of the policy page the question was written from, and still answered correctly. The remaining mistakes are in the answer step. After its second search, Qwen3-8B got four passages, misread the LUMS refund (100% instead of 80%) and said HEC's share was not given; Qwen3-4B, keeping only the HEC refund table, placed day 21 past the 30-day band. The judge found both answers unsupported by their own passages, which is the kind of mistake the hallucination check (system 5) is for. One verdict looks inconsistent: Qwen3-4B's two systems gave the same facts for the FAST-NUCES-versus-Punjab attendance question, and the judge accepted one and failed the other, so it goes into the hand check of the judge. With 15 questions, one question is 6.7 points: the dev set shows that the steps do their jobs, and the test set will show which system is better.
+
 **Choosing the LLM.** Each candidate answered the dev questions from fixed passages (its evidence plus distractors, no search) on Kaggle's 2 x T4 GPUs, served by vLLM 0.34.0 in float16 with thinking switched off:
 
 | Model | Starts on a T4 | Speed | Right page cited | Unanswerable refused | Correct (checked by hand) |

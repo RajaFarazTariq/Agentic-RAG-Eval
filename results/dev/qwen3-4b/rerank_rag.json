@@ -1,0 +1,743 @@
+{
+ "run": {
+  "system": "rerank_rag",
+  "retrieval": true,
+  "top_k": 3,
+  "index": {
+   "built_at": "2026-12-08T20:43:56+00:00",
+   "embeddings": {
+    "model_name": "BAAI/bge-m3",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "device": null,
+    "batch_size": 16
+   },
+   "chunking": {
+    "chunk_words": 200,
+    "overlap_words": 40
+   },
+   "index": {
+    "path": "data/index",
+    "collection": "documents",
+    "batch_size": 64,
+    "add_document_title": true
+   },
+   "total_chunks": 3648
+  },
+  "rerank_candidates": 20,
+  "reranker": {
+   "model_name": "BAAI/bge-reranker-v2-m3",
+   "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+   "device": "cuda:1",
+   "batch_size": 8,
+   "max_length": 512,
+   "fp16_on_gpu": true
+  },
+  "questions_file": "data/eval/dev.jsonl",
+  "questions": 15,
+  "llm": {
+   "base_url": "http://127.0.0.1:8000/v1",
+   "model": "Qwen/Qwen3-4B",
+   "temperature": 0.0,
+   "extra_body": {
+    "chat_template_kwargs": {
+     "enable_thinking": false
+    },
+    "max_tokens": 512
+   }
+  },
+  "code_version": "e9fd0de",
+  "python": "3.13.16",
+  "machine": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "started_at": "2026-12-08T20:48:27+00:00",
+  "finished_at": "2026-12-08T20:49:22+00:00"
+ },
+ "records": [
+  {
+   "id": "dev-01",
+   "type": "factual",
+   "question": "In a FAST-NUCES summer semester, how many courses can an undergraduate student repeat at most?",
+   "answer": "In a FAST-NUCES summer semester, an undergraduate student can repeat a maximum of 2 courses at most [fast_nuces_undergraduate_academic_rules, p. 28].",
+   "raw_answer": "In a FAST-NUCES summer semester, an undergraduate student can repeat a maximum of 2 courses at most [1].",
+   "citations": [
+    [
+     "fast_nuces_undergraduate_academic_rules",
+     28
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "fast_nuces_undergraduate_academic_rules:p28:c0",
+     "doc": "fast_nuces_undergraduate_academic_rules",
+     "page": 28,
+     "score": 0.9899,
+     "search_rank": 1,
+     "text": "Undergraduate Academic Rules and Regulations 2026 22 NATIONAL UNIVERSITY OF COMPUTER AND EMERGING SCIENCES 6. Rules for Summer Semester 6.1 Summer semester is an 8-week semester and is meant to facilitate students who are in one of the following four categories. A. Academic Warning I/II B. Graduating C. Eligible for registering FYP-I in Fall by earning minimum required credits in the summer D. Eligible for registering a course/lab in Fall by passing its pre-requisite in summer 6.2 Any course(s) offered can only be a repeat course. No new courses are allowed for any of the above four categories 6.3 Students can repeat only such courses, in which they has registered in a previous semester and was awarded a letter grade. 6.4 The contact hours per week during the Summer Semester will be doubled to ensure that the course is completely taught in summer (with half the duration as compared to a regular semester). 6.5 Research courses or projects will not be offered. 6.6 A student will be allowed to repeat a maximum of 2 courses (with associated labs if any). 6.7 80% attendance rule shall apply to summer courses/labs."
+    },
+    {
+     "id": "fast_nuces_undergraduate_academic_rules:p9:c0",
+     "doc": "fast_nuces_undergraduate_academic_rules",
+     "page": 9,
+     "score": 0.9557,
+     "search_rank": 5,
+     "text": "Undergraduate Academic Rules and Regulations 2026 3 NATIONAL UNIVERSITY OF COMPUTER AND EMERGING SCIENCES d) For pre-planned activities (conferences, etc.) during regular class hours, the concerned Head of Department must be informed and formal permission sought beforehand. 1.15 If the requirement of minimum lectures is not being met (due to unavoidable circumstances), and it is not possible to schedule them in free periods during the working weeks, classes may be rescheduled on weekends, local or national holidays. 1.16 A class can be scheduled for 11⁄2 hour period, that is, for duration of 80 to 90 minutes with the approval of the Head of the Department. 1.17 Normal semester course load for undergraduate students, who are not on academic warning/probation, is as per the University study plan. 1.18 The Head of Department may change the course load keeping in view the availability of courses, student’s academic performance, or academic warning status. 1.19 A student can register for a maximum of two courses in summer semester in accordance with the rules for summer semester. For more details, please see rule no 6: Rules for Summer Semester. 1.20 A student can only register for courses for which he/she has passed all the pre-requisite"
+    },
+    {
+     "id": "fast_nuces_student_handbook:p20:c0",
+     "doc": "fast_nuces_student_handbook",
+     "page": 20,
+     "score": 0.7299,
+     "search_rank": 4,
+     "text": "Student Handbook 2026 12 NATIONAL UNIVERSITY OF COMPUTER AND EMERGING SCIENCES Continuation of merit scholarship is subject to maintaining semester GPA of 3.0 or higher. Study Loan Realizing that fees may not be affordable for some of the students, FAST-NUCES arranges financial assistance in the form of interest-free study loans for bright indigent students. Rules for Internal Scholarships Internal sponsorships are available for studying in regular semesters (spring and Fall). Following is the maximum number of semesters for which it can be availed. • Bachelors 8 semesters • Masters 4 semesters • PhD 6 semesters It shall not be available for repeat or withdrawn course. This implies that it is available for studying a course only once. It is suspended if the student’s CGPA falls below the minimum specified to avoid warning and shall be restored upon getting out of warning by improvement in CGPA. It shall be limited to tuition fee only. Assistantships The University may utilize the services of its graduate students in its different activities. These students are compensated for rendering their services. Preference is normally given to indigent students. External Scholarships Sindh Government Endowment Board Scholarships This is offered on need-cum-merit to rural and urban students"
+    }
+   ],
+   "error": "",
+   "seconds": 2.968,
+   "retrieval_seconds": 1.126,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 995,
+   "completion_tokens": 26
+  },
+  {
+   "id": "dev-02",
+   "type": "factual",
+   "question": "For a NUST undergraduate in an engineering or science programme, below what CGPA is the student placed on academic probation?",
+   "answer": "The student is placed on academic probation if their CGPA is below 2.00 [nust_undergraduate_student_handbook, p. 23][nust_undergraduate_student_handbook, p. 38]. This policy applies to students in engineering or science programmes as per the NUST Undergraduate Student Handbook [nust_undergraduate_student_handbook, p. 23][nust_undergraduate_student_handbook, p. 38]. The clause is not applicable to the first semester [nust_undergraduate_student_handbook, p. 23][nust_undergraduate_student_handbook, p. 38].",
+   "raw_answer": "The student is placed on academic probation if their CGPA is below 2.00 [1][3]. This policy applies to students in engineering or science programmes as per the NUST Undergraduate Student Handbook [1][3]. The clause is not applicable to the first semester [1][3].",
+   "citations": [
+    [
+     "nust_undergraduate_student_handbook",
+     23
+    ],
+    [
+     "nust_undergraduate_student_handbook",
+     38
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "nust_undergraduate_student_handbook:p23:c1",
+     "doc": "nust_undergraduate_student_handbook",
+     "page": 23,
+     "score": 0.9927,
+     "search_rank": 1,
+     "text": "warning under the following condition as per the latest policies of the University: (1) The semester GPA of the student is less than 2.00 or s/he earns F/XF grade(s) in a course(s) but does not qualify for probation/withdrawal. c. Compulsions. While on warning, a student is to: (1) contact concerned faculty for guidance; (2) keep a complete record of the semester work comprising home assignments, laboratory reports, quizzes, mid-semester/OHTs, and the marks obtained. 5. Probation. a. Definition. A student is said to be on probation if s/he is deficient in academic/discipline standards but is allowed to continue studies. b. Policy. A student should be placed on academic probation under the following conditions: (1) His/her CGPA is less than 2.00, and s/he does not qualify for withdrawal. This clause will not be applicable to the first semester."
+    },
+    {
+     "id": "nust_undergraduate_student_handbook:p48:c0",
+     "doc": "nust_undergraduate_student_handbook",
+     "page": 48,
+     "score": 0.9904,
+     "search_rank": 2,
+     "text": "44 NUST Undergraduate Student Handbook a. Definition. A student is said to be on probation if s/he is deficient in academic/discipline standards but is allowed to continue studies. b. Policy. A student will be placed on probation under any of the following conditions and/or as per the latest policies of the University: (1) CGPA is less than 2.50, and s/he does not qualify for withdrawal. This clause shall not be applicable in the first semester. (2) On disciplinary grounds when recommended by the institution discipline committee and Discipline Committee of NUST. c. Compulsions. While on probation, a student is to: (1) contact concerned faculty for guidance; (2) keep a complete record of the semester work comprising home assignments, laboratory reports, quizzes, mid-semester/OHTs, and the marks obtained. 11. Suspension. a. Definition. “Suspension” means that a student is not allowed to continue regular academic activities for a specified time. b. Policy. A student may be recommended for suspension by the FBS for approval by Main Office, NUST, subject to any of the conditions listed below, namely: (1) On disciplinary grounds when recommended by the Discipline Committee of the respective institution and the Discipline Committee of the University. (2) If the overall attendance"
+    },
+    {
+     "id": "nust_undergraduate_student_handbook:p38:c1",
+     "doc": "nust_undergraduate_student_handbook",
+     "page": 38,
+     "score": 0.9862,
+     "search_rank": 3,
+     "text": "s/he clears all earned F/XF grades. c. Compulsions. While on warning, a student is to: (1) contact concerned faculty for guidance; (2) keep a complete record of the semester work comprising home assignments, laboratory reports, quizzes, mid-semester/one-hour tests, and the marks obtained. 26. Probation. a. Definition. A student is said to be on probation if s/he is deficient in academic/discipline standards to the extent that s/he is likely to be withdrawn and is allowed to continue studies. b. Policy. A student will be placed on academic probation under the following conditions: (1) CGPA is less than 2.00, and s/he does not qualify for withdrawal. This clause shall not be applicable in the first semester. (2) On disciplinary grounds when recommended by the discipline committee of the school, and Discipline Committee of NUST. c. Compulsions. While on Probation, a student is to: (1) contact concerned faculty for guidance; (2) keep a complete record of the semester work comprising home assignments, laboratory reports, quizzes, mid-semester/OHTs, and the marks obtained."
+    }
+   ],
+   "error": "",
+   "seconds": 4.01,
+   "retrieval_seconds": 0.581,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 920,
+   "completion_tokens": 62
+  },
+  {
+   "id": "dev-03",
+   "type": "factual",
+   "question": "Under HEC's Anti-Plagiarism Policy, what similarity index range is grounds for a moderate penalty?",
+   "answer": "Under HEC's Anti-Plagiarism Policy, a similarity index between 25% and 35% (exclusive of tables, figures, and references) is grounds for a moderate penalty [hec_anti_plagiarism_policy, p. 14]. Additionally, a similarity index of 20-30% in the findings also qualifies for a moderate penalty [hec_anti_plagiarism_policy, p. 14]. The policy also considers deliberate plagiarism and spread over a substantial part of the paper as grounds for a moderate penalty [hec_anti_plagiarism_policy, p. 14].",
+   "raw_answer": "Under HEC's Anti-Plagiarism Policy, a similarity index between 25% and 35% (exclusive of tables, figures, and references) is grounds for a moderate penalty [1]. Additionally, a similarity index of 20-30% in the findings also qualifies for a moderate penalty [1]. The policy also considers deliberate plagiarism and spread over a substantial part of the paper as grounds for a moderate penalty [1].",
+   "citations": [
+    [
+     "hec_anti_plagiarism_policy",
+     14
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_anti_plagiarism_policy:p14:c1",
+     "doc": "hec_anti_plagiarism_policy",
+     "page": 14,
+     "score": 0.9919,
+     "search_rank": 2,
+     "text": "are already in supervision will continue as supervisees of the offender(s). j. A notice may be circulated among all academic institutions and research organizations. B. Grounds for Moderate Penalty: If plagiarism is determined to be: a. Deliberate b. Spread over a substantial part of the paper. c. Is between 25% and 35% in the similarity index (exclusive of tables, figures, and references) and/or 20-30% in the findings. d. The results of collusion or falsification. e. Is a work of junk science (presenting untested and unproved theories, as scientific facts are known as junk science) Moderate Penalty: a. The offender may fail the course (in the case of the student)"
+    },
+    {
+     "id": "hec_anti_plagiarism_policy:p15:c0",
+     "doc": "hec_anti_plagiarism_policy",
+     "page": 15,
+     "score": 0.9776,
+     "search_rank": 4,
+     "text": "12 b. The offender may be stopped from increments/promotions/new appointments for two (02) years. c. The offender may be stopped for supervision of new students (both MPhil & Ph.D. students) for one (01) year. However, the students who are already in supervision will continue as supervisees of the offender. d. The offender shall not be eligible to seek and avail the funding for any national/ international projects/grants and will not be eligible to become part of any joint project for one (01) year. C. Grounds for Minor Penalty: If the plagiarism is determined to be: a. Unintentional; however, neither claimed for benefit nor mentioned in the CV. b. Concentrated on one part of the paper. c. Not more than 20 to 25% similarity index overall and/ or 10% in the findings d. Does not materially affect the results. e. Due to an error or omission or lapse of judgment. Minor Penalty: a. Proposal revision (in the case of students) b. Mandatory to pass the “Research Ethics Course” before completing the degree. c. The offender may be given a formal warning which must be placed in the dossier/ personal file. 13.2 Illustration/Examples: 1. In this scenario, a paper has over 25%"
+    },
+    {
+     "id": "hec_anti_plagiarism_policy:p15:c1",
+     "doc": "hec_anti_plagiarism_policy",
+     "page": 15,
+     "score": 0.977,
+     "search_rank": 1,
+     "text": "Mandatory to pass the “Research Ethics Course” before completing the degree. c. The offender may be given a formal warning which must be placed in the dossier/ personal file. 13.2 Illustration/Examples: 1. In this scenario, a paper has over 25% Similarity Index (SI) and 15% of that is in the findings because the author did not properly rephrase the paper and was derived from an existing theoretical model. The author accepts the error while the findings are credible. The UAPSC, in this case, may award a minor penalty. 2. In this scenario, a paper is found to have been deliberately copied in part and is clearly the result of collusion among several authors. However, the findings are not necessarily inaccurate, and the SI is around 35% overall and 15% in the findings. In this case, a moderate penalty can be imposed. 3. In this scenario, the author(s) have published modified versions of the same paper in multiple journals and claimed credit for them. There is clear evidence of collusion and intent to defraud academia. This is a case that merits a severe penalty."
+    }
+   ],
+   "error": "",
+   "seconds": 5.733,
+   "retrieval_seconds": 0.585,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 888,
+   "completion_tokens": 94
+  },
+  {
+   "id": "dev-04",
+   "type": "factual",
+   "question": "Under HEC's Open and Distance Learning policy, how many hours of direct teaching and learning make one credit hour of a theory course in synchronous mode?",
+   "answer": "Under HEC's Open and Distance Learning policy, one credit hour of a theory course in synchronous mode is equal to 15-16 hours of direct teaching and learning per semester [hec_open_distance_learning_policy, p. 24].",
+   "raw_answer": "Under HEC's Open and Distance Learning policy, one credit hour of a theory course in synchronous mode is equal to 15-16 hours of direct teaching and learning per semester [1].",
+   "citations": [
+    [
+     "hec_open_distance_learning_policy",
+     24
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_open_distance_learning_policy:p24:c0",
+     "doc": "hec_open_distance_learning_policy",
+     "page": 24,
+     "score": 0.9989,
+     "search_rank": 1,
+     "text": "14 weeks for Mid and End Semester Exam. ii. Credit Hour: a. Synchronous Mode: one credit hour for theory courses shall be equal to 15-16 hours of direct teaching and learning per semester, which shall be uniformly distributed over the whole semester. b. Asynchronous Mode: Equivalent programmed instruction materials in multiple media (Audio-visual or interactive learning materials), where one credit hour shall be equal to 15-16 hours of teaching and learning per semester with the following composition: i. Prerecorded Lectures: 425 minutes or 7 hours of prerecorded Lectures/pre- developed content that comprises 85 modules, and one module is equal to 5 minutes. ii. 5 hours of virtual contact between student and teacher through Moderate Discussion Board and recorded activities by the student on the LMS. iii. 4 hours of virtual contact between student and teacher through Graded Discussion Board and recorded activities by the student on the LMS. c. Blended Mode: one credit hour for theory courses shall be equal to 15-16 hours of teaching and learning per semester, while the composition of direct- online and offline teaching and learning shall be determined in accordance with the ratio of synchronous and asynchronous components of the mode. d. For all modes:"
+    },
+    {
+     "id": "hec_open_distance_learning_policy:p24:c1",
+     "doc": "hec_open_distance_learning_policy",
+     "page": 24,
+     "score": 0.9842,
+     "search_rank": 3,
+     "text": "to 15-16 hours of teaching and learning per semester, while the composition of direct- online and offline teaching and learning shall be determined in accordance with the ratio of synchronous and asynchronous components of the mode. d. For all modes: where lab/project/practical work is involved, for one credit, 45- 48 hours of lab work or equivalent practical work shall be required in one semester. e. For all modes: in addition to the above, the following activities shall also be required throughout a semester to complete one credit hour in both modes: i. At least one graded assignment. ii. Weekly reading materials (1-hour/week). iii. Two graded quizzes. iv. Weekly online self-assessment exercises. v. An optional tutorial(s) for students. iii. Transfer of credit hours from ODL to the traditional system in case of migration from one HEI to another in the ODL program and re-registration shall be in harmony with the institution’s directions and principles and accordance with HEC policy. 8.2. Delivery Methods i. For a successful distance learning and ODL program, technology arrangement in several provisions and methods are taken as an essential element. Therefore, during this stage, the educational programs are conceived, and various file layouts are defined for the"
+    },
+    {
+     "id": "hec_open_distance_learning_policy:p25:c1",
+     "doc": "hec_open_distance_learning_policy",
+     "page": 25,
+     "score": 0.9737,
+     "search_rank": 2,
+     "text": "hours shall be conducted via face-to- face or Synchronous mode lectures. iii. All other features of the Asynchronous model hosted on LMS shall be applicable in this mode as well. Accordingly, it may include: a. Coursework instructions in terms of face-to-face or synchronous online teacher per week up till 15-16 weeks, where: i. One credit hour means direct teaching and learning (for 50-60 minutes per week) or ii. One credit hour can also be distributed in audio-visual or interactive learning material for asynchronous courses. iii. Formative and summative evaluation as well as self-assessment exercises are not included in the time distribution of credit hours. b. A blended course (synchronous and asynchronous) shall be a combination of weekly reading materials, multiple media content and or face to face lecture."
+    }
+   ],
+   "error": "",
+   "seconds": 3.321,
+   "retrieval_seconds": 0.612,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 910,
+   "completion_tokens": 41
+  },
+  {
+   "id": "dev-05",
+   "type": "factual",
+   "question": "At UET Lahore, what happens to an undergraduate student who remains on probation for two consecutive regular semesters?",
+   "answer": "At UET Lahore, a student who remains on probation for two consecutive regular semesters will be separated from the University [uet_lahore_undergraduate_semester_regulations, p. 7]. Separated students can apply to the Vice Chancellor for re-admission [uet_lahore_undergraduate_semester_regulations, p. 7]. If their application is accepted, the concerned department will transfer subjects from the previous registration [uet_lahore_undergraduate_semester_regulations, p. 7]. They will be allotted a new entry session and new registration number [uet_lahore_undergraduate_semester_regulations, p. 7].",
+   "raw_answer": "At UET Lahore, a student who remains on probation for two consecutive regular semesters will be separated from the University [1]. Separated students can apply to the Vice Chancellor for re-admission [1]. If their application is accepted, the concerned department will transfer subjects from the previous registration [1]. They will be allotted a new entry session and new registration number [1].",
+   "citations": [
+    [
+     "uet_lahore_undergraduate_semester_regulations",
+     7
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "uet_lahore_undergraduate_semester_regulations:p7:c1",
+     "doc": "uet_lahore_undergraduate_semester_regulations",
+     "page": 7,
+     "score": 0.9984,
+     "search_rank": 1,
+     "text": "case of repetition of a subject, the new grade earned shall replace the previous grade, whether high or low. 14.0 Academic Probation and Separation a) A student will be placed on Warning if his GPA falls below 2.0 in any semester with his CGPA remaining greater than 2.0. b) A student will be placed on Probation if his CGPA falls below 2.0 after any semester. c) A student will be separated from the University if he remains on probation for two consecutive regular semesters. Advantage of repetition in Summer semester, falling in between or after the two regular semesters on probation, being give to the student. d) Separated students can apply to the Vice Chancellor for re-admission. If their application is accepted, the concerned department will transfer subjects from the previous registration in accordance with the prescribed rule and assign them to an Entry Session for the purpose of computing their maximum degree duration. They will be allotted new entry session as per the recommendation of the department and new registration number. e) A re-admitted student will not be granted second re-admission if he is separated second time from the University. 15.0 Changing Discipline after Admission a) A student, after"
+    },
+    {
+     "id": "lums_undergraduate_student_handbook:p82:c2",
+     "doc": "lums_undergraduate_student_handbook",
+     "page": 82,
+     "score": 0.9372,
+     "search_rank": 17,
+     "text": "probation in the next regular semester, i.e. Spring semester. After the Spring semester, if CGPA remains below 2.00 then the student is separated from the academic programme/LUMS with immediate effect. Please recall that first year students are not allowed to take the first semester off. If a first-year student while on probation takes the second semester off, s/he is placed on academic probation in the semester that s/he re-joins. Probation/Separation Conditions in the Subsequent Years at LUMS In the subsequent years, the probation period can be extended over a maximum of two regular semesters (Fall or Spring)."
+    },
+    {
+     "id": "uet_lahore_undergraduate_semester_regulations:p10:c1",
+     "doc": "uet_lahore_undergraduate_semester_regulations",
+     "page": 10,
+     "score": 0.7115,
+     "search_rank": 2,
+     "text": "a regular student of some other University/institution whether local or foreign, his admission in this University shall be canceled. 22.6 Students are required to know the rules and regulations mentioned in the prospectus and notified time to time. Ignorance of rules and regulations does not absolve them of their responsibilities and shall not be treated as an excuse. 22.7 The Vice Chancellor has been authorized by the Syndicate, on the recommendations of the Deans, to make amendments in these regulations and remove any difficulties faced during implementations of these regulations."
+    }
+   ],
+   "error": "",
+   "seconds": 5.183,
+   "retrieval_seconds": 0.571,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 705,
+   "completion_tokens": 77
+  },
+  {
+   "id": "dev-06",
+   "type": "factual",
+   "question": "In Punjab University's affiliated colleges, what weight does the final term examination carry, and who conducts it?",
+   "answer": "In Punjab University's affiliated colleges, the final term examination carries 60% weight [punjab_university_semester_rules_affiliated_colleges, p. 1], and it is conducted by the University of the Punjab [punjab_university_semester_rules_affiliated_colleges, p. 1].",
+   "raw_answer": "In Punjab University's affiliated colleges, the final term examination carries 60% weight [1], and it is conducted by the University of the Punjab [1].",
+   "citations": [
+    [
+     "punjab_university_semester_rules_affiliated_colleges",
+     1
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "punjab_university_semester_rules_affiliated_colleges:p1:c0",
+     "doc": "punjab_university_semester_rules_affiliated_colleges",
+     "page": 1,
+     "score": 0.9306,
+     "search_rank": 1,
+     "text": "UNIVERSITY OF THE PUNJAB SEMESTER RULES & REGULATIONS FOR UNDERGRADUATE STUDIES FOR AFFILIATED COLLEGES Each semester will be of 18 working weeks, 16 weeks for teaching, one to two weeks for examination. CLASS ATTENDANCE A student must have attended at least 75% of the classes held in each course. EVALUATION SYSTEM Sessional Activities : 15% ( By Affiliated College ) Mid Term Examination: 25% ( By Affiliated College ) Final Term Examination: 60% ( By University of the Punjab ) The Final Term Examinations shall be taken from the complete course of the subject by University of the Punjab. EXAMINATION The minimum duration of the papers will be as follows: Mid Term Examination : 1:30 hours Final Term Examination : 3 Hours Percent Marks Letter Grade Grade Point 85 & above A 4.00 80-84 A- 3.70 75-79 B+ 3.30 70-74 B 3.00 65-69 B- 2.70 61-64 2.30 58-60 C 2.00 55-57 1.70 50-54 D 1.00 Below 50 F 0.00 C+ C- GRADING SYSTEM RULES FOR PROMOTION Promotion Probation Drop 1st Semester GPA > 2.00 1.50 < GPA < 2.00 GPA < 1.50 2nd Semester (onwards) CGPA > 2.00 1.70 < CGPA < 2.00 CGPA < 1.70 GPA = Grade Point"
+    },
+    {
+     "id": "punjab_university_admission_regulations:p13:c0",
+     "doc": "punjab_university_admission_regulations",
+     "page": 13,
+     "score": 0.2983,
+     "search_rank": 11,
+     "text": "-8- maximum of previous 5 sessions/years. Such applicant needs to furnish an affidavit to the effect that he/she did not get admission in any Institution in the period intervening between the year of passing the Examination and year of application for admission. (vide notification No. S.O (C.A)1-28/2015 dated 20th July,2016). Pre-Admission Entry Test shall be mandatory for the admission against merit as well as reserved seats (For the Departments/College/Institutes conducting, its Pre-Admission Entry Test). However, foreign/Children of Overseas Pakistanis2/GB/AJK/Sindh/Balochistan/EX-FATA applicants (Reserved Seats) shall be exempted from the entry test. Further, such exemption is granted to disable persons with visual impairment (Blind)3. Weightage: Entry Test: 25% Academic Record: 75% c) Eligibility for BS 5th Semester or Equivalent: The candidates holding B.A/B.Sc./Associate degree Arts/ Commerce/ Science (14-Years of Education) or equivalent qualification and not more than 26 years of age shall be eligible for admission in BS 5th Semester or equivalent programs. Two marks shall be deducted from percent academic marks for each late session to a maximum of previous five sessions/years. Such applicant has to furnish an affidavit to the effect that he/she did not get admission in any Institution in the period intervening between the year of passing the Examination"
+    },
+    {
+     "id": "punjab_university_admission_regulations:p168:c0",
+     "doc": "punjab_university_admission_regulations",
+     "page": 168,
+     "score": 0.2157,
+     "search_rank": 7,
+     "text": "-163- 3. Must have appeared in the PU Admission Test conducted by Punjab University. 4. Must NOT be more than 24 years of age. The candidates must provide equivalence/verification of their academic documents from the Inter Board Committee of Chairmen (IBCC) at the time of admission. Admission Criteria/ Merit Formula: 75% weightage of [1/4 of marks obtained in Matric/O-Level or equivalent qualification + Total marks obtained in F.A./F.Sc./A-Level or equivalent qualification] +25% weightage of the entry test conducted by the Punjab University + additional marks* (if any). *Additional Marks: 1. 20 marks for Hafiz-e-Quran 2. 25 marks for each of the following subjects studied as elective subject(s) in FA/F.Sc./A-Level or equivalent qualification up to a maximum of two subjects from the list below: (a) Civics/Political Science (b) Philosophy(c) English Literature (d) Sociology (e) Law (f) Economics 1Reserved Seats for Kins‡ of Judges/Lawyers Son/Daughter/Nephew/Niece of serving judges of the Supreme Court of Pakistan and High Courts of Pakistan (Preferably of Lahore High Court, Lahore). Two seats (1% only) Son/Daughter/Nephew/Niece of judicial officers of Subordinate Judiciary of Punjab), first priority will be given to the kins of Two seats"
+    }
+   ],
+   "error": "",
+   "seconds": 3.4,
+   "retrieval_seconds": 0.595,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 1222,
+   "completion_tokens": 34
+  },
+  {
+   "id": "dev-07",
+   "type": "multi_hop",
+   "question": "Which requires higher class attendance: FAST-NUCES undergraduate courses or Punjab University's affiliated colleges?",
+   "answer": "FAST-NUCES undergraduate courses require 100% attendance in lectures, labs, tutorials, seminars, and discussions [fast_nuces_undergraduate_academic_rules, p. 10], while Punjab University's affiliated colleges require at least 75% attendance in each course [punjab_university_semester_rules_affiliated_colleges, p. 1]. Therefore, FAST-NUCES undergraduate courses require higher class attendance.",
+   "raw_answer": "FAST-NUCES undergraduate courses require 100% attendance in lectures, labs, tutorials, seminars, and discussions [2], while Punjab University's affiliated colleges require at least 75% attendance in each course [1]. Therefore, FAST-NUCES undergraduate courses require higher class attendance.",
+   "citations": [
+    [
+     "fast_nuces_undergraduate_academic_rules",
+     10
+    ],
+    [
+     "punjab_university_semester_rules_affiliated_colleges",
+     1
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "punjab_university_semester_rules_affiliated_colleges:p1:c0",
+     "doc": "punjab_university_semester_rules_affiliated_colleges",
+     "page": 1,
+     "score": 0.4303,
+     "search_rank": 12,
+     "text": "UNIVERSITY OF THE PUNJAB SEMESTER RULES & REGULATIONS FOR UNDERGRADUATE STUDIES FOR AFFILIATED COLLEGES Each semester will be of 18 working weeks, 16 weeks for teaching, one to two weeks for examination. CLASS ATTENDANCE A student must have attended at least 75% of the classes held in each course. EVALUATION SYSTEM Sessional Activities : 15% ( By Affiliated College ) Mid Term Examination: 25% ( By Affiliated College ) Final Term Examination: 60% ( By University of the Punjab ) The Final Term Examinations shall be taken from the complete course of the subject by University of the Punjab. EXAMINATION The minimum duration of the papers will be as follows: Mid Term Examination : 1:30 hours Final Term Examination : 3 Hours Percent Marks Letter Grade Grade Point 85 & above A 4.00 80-84 A- 3.70 75-79 B+ 3.30 70-74 B 3.00 65-69 B- 2.70 61-64 2.30 58-60 C 2.00 55-57 1.70 50-54 D 1.00 Below 50 F 0.00 C+ C- GRADING SYSTEM RULES FOR PROMOTION Promotion Probation Drop 1st Semester GPA > 2.00 1.50 < GPA < 2.00 GPA < 1.50 2nd Semester (onwards) CGPA > 2.00 1.70 < CGPA < 2.00 CGPA < 1.70 GPA = Grade Point"
+    },
+    {
+     "id": "fast_nuces_undergraduate_academic_rules:p10:c0",
+     "doc": "fast_nuces_undergraduate_academic_rules",
+     "page": 10,
+     "score": 0.3971,
+     "search_rank": 7,
+     "text": "Undergraduate Academic Rules and Regulations 2026 4 NATIONAL UNIVERSITY OF COMPUTER AND EMERGING SCIENCES Attendance Requirements 1.21 Students are required to maintain 100% attendance in lectures, labs, tutorials, seminars and discussions as prescribed by the course instructor. Absence of a maximum of 20% of the total attendance may be condoned by the HoD for genuine reasons, such as illness, etc. 1.22 Failure to meet attendance requirements in a course will render the student ineligible to appear in the final examination of the concerned course. Consequently, the student will be assigned F/A grade in the course. Bachelor’s Degree Requirements 1.23 The minimum duration of a Bachelor’s degree is four academic years (8 regular semesters) and a maximum time limit of 6 years, further extendable for one year with the approval of Statutory Bodies. 1.24 When a student is readmitted with credit exemptions from a previous admission, the maximum duration allowed to complete the degree will be counted from the date of first admission. 1.25 Minimum Cumulative Grade Point Average (CGPA) of 2.00 is required for graduation."
+    },
+    {
+     "id": "punjab_university_admission_regulations:p6:c0",
+     "doc": "punjab_university_admission_regulations",
+     "page": 6,
+     "score": 0.273,
+     "search_rank": 17,
+     "text": "-1- UNIVERSITY OF THE PUNJAB ADMISSION REGULATIONS 2026-27 University of the Punjab makes admissions to different programs duly approved by the relevant bodies by adopting a procedure prescribed in the university calendar. A new program is initiated by the head of the relevant department and is duly approved by the Dean of the Faculty, Admission Committee of the University of the Punjab, the Academic Council and Syndicate. Most of the programs of the University of the Punjab were approved by the Academic Council in its meeting held on 24th April 1983 and the Syndicate in its meeting held on 3rd September 1983. Subsequently, new programs were added by adopting the prescribed procedure. At present, University of the Punjab is offering admissions to following program in teaching Departments / Centers / Institutes / Constituent and Affiliated Colleges under the rules. BS, B.Sc. (Engg.), BBIT, Pharm-D, BS(Commerce), BBA, BFA, LLB (5-years), B.Arch., BS 5th Semester, MPA, MBA., MB ECON, MIM, MIOM, MBSM, Certificate, Diploma, Graduate Diploma, MBIT, MFA, M.Arch., M.Sc. (Engg.), M.Sc. (Hons), LLM, MS, M.Phil., MBA 11⁄2 years, M.Com, MD &Ph.D.. Notwithstanding anything contained in any of the University Regulations, admission for each academic year in the University Departments/Centers/ Institutes/Constituent/Affiliated Colleges"
+    }
+   ],
+   "error": "",
+   "seconds": 4.54,
+   "retrieval_seconds": 0.563,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 1176,
+   "completion_tokens": 61
+  },
+  {
+   "id": "dev-08",
+   "type": "multi_hop",
+   "question": "Under HEC's Graduate Education Policy, what is the earliest an MS/MPhil degree can be awarded, and what minimum CGPA is then needed for PhD admission?",
+   "answer": "I couldn't find this in the documents.",
+   "raw_answer": "I couldn't find this in the documents.",
+   "citations": [],
+   "retrieved": [
+    {
+     "id": "hec_graduate_education_policy:p13:c0",
+     "doc": "hec_graduate_education_policy",
+     "page": 13,
+     "score": 0.9881,
+     "search_rank": 3,
+     "text": "4 | P a g e 3.2 Intra-disciplinary5 Qualifications Consistent with best practices internationally (including leading global universities), intradisciplinary admissions may only be allowed, if: i. The university/HEI policy allows, and ii. The applicant has a strong interest in pursuing a PhD in a different discipline. iii. The applicant has passed GRE-Subject/Equivalent Test6 with minimum 50% marks in the discipline of admission and has taken 6-9 CH of deficiency courses of level 7. iv. The admission committee is satisfied that the applicant’s knowledge of the primary area (level 7) has sufficiently prepared him or her to undertake the course of study of the doctoral program (or, in the opinion of the admissions committee, the preparation can be deemed satisfactory by taking a few additional courses after starting the program). 3.3 CGPA a) For admission in PhD programs, a minimum CGPA of 3.0 (out of 4.0 in the semester system7) or 60% (in the annual system) in the MS/MPhil/equivalent degree being considered for admission, is required, whether such degree was obtained from Pakistani or foreign universities. b) If the CGPA/Percentage is not mentioned on the transcript, the candidate must produce equivalent weightage from the parent university. c) The students having strong"
+    },
+    {
+     "id": "hec_national_qualifications_framework:p24:c2",
+     "doc": "hec_national_qualifications_framework",
+     "page": 24,
+     "score": 0.9426,
+     "search_rank": 20,
+     "text": "demonstrate the application of knowledge and skills: • With creativity and initiative to new situations and/or for further learning • With high level personal autonomy and accountability • To plan and execute a substantial piece of research Admission to PhD PhD minimum CGPA 3.0 (on a 4.0 scale in the Semester System) or First Division (in the Annual System) in M.Phil./M.S/Equivalent degree is required"
+    },
+    {
+     "id": "hec_graduate_education_policy:p13:c1",
+     "doc": "hec_graduate_education_policy",
+     "page": 13,
+     "score": 0.927,
+     "search_rank": 11,
+     "text": "considered for admission, is required, whether such degree was obtained from Pakistani or foreign universities. b) If the CGPA/Percentage is not mentioned on the transcript, the candidate must produce equivalent weightage from the parent university. c) The students having strong demonstrated interest in obtaining PhD degree, but their CGPA is below 3.00 (out of 4.0 in the semester system) or 60% marks (in the annual system) in the most recent degree obtained, may be admitted to a PhD program after fulfilling the following requirements: i. Shall study additional courses of 9-12 CH of level 7 taking a zero semester at admission awarding university/HEI/DAI and score minimum 3.00 out of 4.00 GPA, and ii. The admission committee is satisfied that the applicant’s knowledge of primary area (level 7) has sufficiently prepared him or her to undertake the course of studies of the doctoral program. iii. These requirements shall be in addition to any other requirements set in this policy for admission to a PhD program. 3.4 Admission Test a) University is required to: i. Conduct the test equivalent to GRE/HAT General developed at the University, with the passing score of 60%. OR ii. Accept a test equivalent to GRE/HAT General, conducted"
+    }
+   ],
+   "error": "",
+   "seconds": 1.873,
+   "retrieval_seconds": 0.673,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 859,
+   "completion_tokens": 10
+  },
+  {
+   "id": "dev-09",
+   "type": "multi_hop",
+   "question": "Does LUMS refund the same share of tuition fee as HEC's National Fee Refund Policy when an undergraduate withdraws from the programme altogether by the 15th day of classes?",
+   "answer": "According to the LUMS fee refund policy, if a student withdraws before the commencement of classes, the tuition fee is fully refundable [lums_fee_hostel_refund_policy, p. 1]. However, the HEC's National Fee Refund Policy is not mentioned in the provided documents. I couldn't find this in the documents.",
+   "raw_answer": "According to the LUMS fee refund policy, if a student withdraws before the commencement of classes, the tuition fee is fully refundable [1]. However, the HEC's National Fee Refund Policy is not mentioned in the provided documents. I couldn't find this in the documents.",
+   "citations": [
+    [
+     "lums_fee_hostel_refund_policy",
+     1
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "lums_fee_hostel_refund_policy:p1:c1",
+     "doc": "lums_fee_hostel_refund_policy",
+     "page": 1,
+     "score": 0.9903,
+     "search_rank": 1,
+     "text": "student finds it necessary to withdraw from the Program before the commencement of classes, he/she must inform LUMS Office of Admissions (admissions@lums.edu.pk) in writing. • In case a student wishes to withdraw from the Program after the commencement of classes, he/she must inform Registrar’s Office (helpdeskro@lums.edu.pk) in writing. • Upon withdrawal from the program, the below-mentioned refund policy will apply: Fee Component Deadline Amount of Fee Refund Admission Fee Non-Refundable Admission Security Fully Refundable 100% Tuition Fee Before the commencement of classes 100% Upto 10th day of commencement of classes 100% Upto 15th day of commencement of classes 80% Upto 20th day of commencement of classes 60% Upto 30th day of commencement of classes 50% 31st day onwards of commencement of classes Non-Refundable Semester Registration Fee Semester Registration Fee is 100% refundable minus (-) the days a student remained part of the Undergraduate Programs Refundable for the remaining no. of days of the semester SSE Fee SSE Fee is 100% refundable minus (-) the days a student remained part of the BS-SSE program Refundable for the remaining no. of days of the semester Pakistan Bar Council’s registration fee (for BA- LLB only) Non-Refundable Hostel Fee Hostel fee is 100% refundable"
+    },
+    {
+     "id": "lums_fee_hostel_refund_policy:p1:c0",
+     "doc": "lums_fee_hostel_refund_policy",
+     "page": 1,
+     "score": 0.9457,
+     "search_rank": 2,
+     "text": "Undergraduate Fee Refund Policy FY 2025-26 Admission Cancellation: • Applicants who do not meet the condition(s) stipulated in the offer letter shall be entitled to get a full refund for tuition fee, lab charges/SSE fee, semester registration, hostel fee and admission security. • Only 50% of the admission fee is refundable to account for expenses already incurred by the University. Separation: • If a student is separated from the program by the University for academic reasons, and has deposited the dues for the next semester, all such dues deposited will be refunded. • If a student is separated from the program due to disciplinary reasons or reasons other than academic, the dues deposited by him/her for the current semester will not be refunded. However, if for some reason, the decision is delayed till the next semester and the student pays the dues for the next semester, such dues will be refunded. Withdrawal from the Program: • In case a new student finds it necessary to withdraw from the Program before the commencement of classes, he/she must inform LUMS Office of Admissions (admissions@lums.edu.pk) in writing. • In case a student wishes to withdraw from the Program after the commencement of classes,"
+    },
+    {
+     "id": "lums_undergraduate_student_handbook:p262:c1",
+     "doc": "lums_undergraduate_student_handbook",
+     "page": 262,
+     "score": 0.9016,
+     "search_rank": 4,
+     "text": "Registration Fee (Fall / Spring Semester) Before the commencement of classes 100% Up to first seven (7) days of the commencement of classes 100% From eight (8) – fifteen (15) days after the commencement of classes 50% More than fifteen (15) days after the commencement of classes Non-Refundable Summer Semester Fee Non-Refundable Pakistan Bar Council’s registration fee (for BA-LLB) Non-Refundable Hostel Fee Before first day of the commencement of classes 100% After first day of the commencement of classes Non-Refundable • The above fee refund policy shall apply in case of suspension, semester-off/withdrawal and course(s) drop/swap only. • Freshmen cannot take their First Semester off or drop/withdraw from all courses. • The University reserves the right to change its policies and fee structure at any time. • Amount will be refunded within three weeks on receipt of refund application along with all required documents. • In case of any query regarding fee, please contact at helpdeskfinance@lums.edu.pk Online Clearance Students who withdraw or separate from LUMS at any time during the year will apply for online clearance using Zambeel self-service. Upon successful online clearance from all respective departments the student is entitled to get his/her final settlement done from LUMS as"
+    }
+   ],
+   "error": "",
+   "seconds": 4.745,
+   "retrieval_seconds": 0.551,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 1077,
+   "completion_tokens": 60
+  },
+  {
+   "id": "dev-10",
+   "type": "table",
+   "question": "At Aga Khan University, what grade point and percentage range correspond to a B+?",
+   "answer": "A B+ corresponds to a grade point of 3.3 and a percentage range of 80 – 84 [aku_grading_gpa_policy, p. 2].",
+   "raw_answer": "A B+ corresponds to a grade point of 3.3 and a percentage range of 80 – 84 [2].",
+   "citations": [
+    [
+     "aku_grading_gpa_policy",
+     2
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "aku_undergraduate_handbook_pakistan:p7:c0",
+     "doc": "aku_undergraduate_handbook_pakistan",
+     "page": 7,
+     "score": 0.9651,
+     "search_rank": 1,
+     "text": "AGA KHAN UNIVERSITY Undergraduate Programme Student Handbook (Pakistan) 7 © OFFICE OF THE REGISTRAR, 2011 Updated: June 2026 III. EVALUATION OF STUDENT PERFORMANCE 1.0 GRADING Unless otherwise approved by the Academic Council, the following grading scheme and grade point scale will be applicable to undergraduate programmes1. Letter Grade Percentage Equivalent Grade Point A+ 95 – 100 4.0 A 90 – 94 4.0 A- 85 -89 3.7 B+ 80 – 84 3.3 B 75 – 79 3.0 B- 70 – 74 2.7 C+ 65 – 69 2.3 C 60 – 64 2.0 C- 55 – 59 1.7 * F < 55 0.0 P Pass ‡ I Incomplete ‡ W Withdrawn ‡ AU Audit ‡ AG Aegrotat Standing ‡ * Not a passing grade. ‡ Grade is not used in GPA calculations. 1.1 Aegrotat Standing A grade of “AG” grants credit for a course, based on the course work already completed, when no further assessment is considered feasible because of illness or other extenuating circumstances beyond the student's control. Students may only be granted an AG grade with the approval of the Dean of the academic unit offering the course. The AG grade has no effect upon a student’s CGPA and is"
+    },
+    {
+     "id": "aku_grading_gpa_policy:p2:c0",
+     "doc": "aku_grading_gpa_policy",
+     "page": 2,
+     "score": 0.912,
+     "search_rank": 4,
+     "text": "Page 2 of 6 3.3 Except where approved by Academic Council, programmes of study are assessed on a numerical scale of 0 – 100%. Where applicable, a quantitative method of assessment would be adopted for each and would be approved by an Academic Unit’s Programme Committee. 3.4 In addition to the numeric grades, a letter grade would also be awarded in accordance with the following table. The weights attached to the letter grades will be used for computing the Grade Point Average (GPA) and Cumulative Grade Point Average (CGPA). 4.0 Grading Scheme Unless otherwise approved by Academic Council, the following grading scheme and grade point scale will be applicable to all undergraduate and graduate programmes of study. LETTER GRADE PERCENTAGE EQUIVALENT GRADE POINT GRADE DESCRIPTOR A+ 95 – 100 4.0 Exceptional work significantly exceeding course expectations A 90 – 94 4.0 Outstanding work A- 85 – 89 3.7 Excellent work B+ 80 – 84 3.3 Very Good work B 75 – 79 3.0 Sound quality, good work B- 70 – 74 2.7 Satisfactory work C+ 65 – 69 2.3 Adequate for the course C 60 – 64 2.0 Marginal Pass C- 55 – 59 1.7 Marginal Fail Work below expectation"
+    },
+    {
+     "id": "aku_undergraduate_handbook_pakistan:p8:c0",
+     "doc": "aku_undergraduate_handbook_pakistan",
+     "page": 8,
+     "score": 0.6335,
+     "search_rank": 2,
+     "text": "AGA KHAN UNIVERSITY Undergraduate Programme Student Handbook (Pakistan) 8 © OFFICE OF THE REGISTRAR, 2011 Updated: June 2026 semester/programme and is used as a criterion for academic progression, graduation requirements, for awards and other academic distinctions. (Applicable for semester-based programmes only) 2.1 Cumulative Grade Point Average Semester and overall averages are based on these grade points and expressed as a Grade Point Average (GPA) and a Cumulative Grade Point Average (CGPA). Course Credits Letter Grade Grade Points Credits x Grade Point One 4.0 A- 3.7 14.8 Two 2.0 C+ 2.3 4.6 Three 3.0 B 3.0 9.0 Total credits = 9.0 Sum = 28.4 CGPA = Sum of (credits x grade points) Total number of credits attempted 28.4 9 CGPA = 3.16 3.0 MINIMUM PASSING GRADE 3.1 Unless otherwise stated, the minimum passing mark in a course is a ‘C’ (C plain). 4.0 RE-SITS 4.1 A grade of ‘C-’ (C minus) is not a passing grade. A student receiving this grade may be permitted to re-sit an examination or resubmit an assignment. A student will be allowed only one attempt to raise their grade to a passing level. Students appearing in a re-sit will be eligible for a maximum of ‘C+’"
+    }
+   ],
+   "error": "",
+   "seconds": 3.18,
+   "retrieval_seconds": 0.596,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 1177,
+   "completion_tokens": 29
+  },
+  {
+   "id": "dev-11",
+   "type": "table",
+   "question": "What is the curfew closing time for IBA Karachi hostel residents in November?",
+   "answer": "The curfew closing time for IBA Karachi hostel residents in November is 11:00 PM [iba_karachi_hostel_rules, p. 12].",
+   "raw_answer": "The curfew closing time for IBA Karachi hostel residents in November is 11:00 PM [1].",
+   "citations": [
+    [
+     "iba_karachi_hostel_rules",
+     12
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "iba_karachi_hostel_rules:p12:c0",
+     "doc": "iba_karachi_hostel_rules",
+     "page": 12,
+     "score": 0.9932,
+     "search_rank": 1,
+     "text": "12 XI. The Residents are responsible for their visitor's full compliance and observance of the provisions in the hostel rules and regulations. Any breach of the hostel rules and regulations by the visitor shall be deemed to be a breach by the Residents. 11. Visiting Hours The Guests/Visitors are only allowed to visit during the visiting hours prescribed hereunder. Monday to Friday 7:00 am till 7:00 pm Saturday, Sunday, and Public Holidays 9:00 am till 9:00 pm 12. Curfew Timings I. Residents are not allowed to stay out of the hostel during the curfew time. The following timings shall be observed as curfew: Month Opening Time Closing Time 1st April – 30th October 4:00 AM 11:30 PM 1st November – 28th March 6:00 AM 11:00 PM II. Residents wishing to stay outside the Hostel after the curfew time may write the necessary particulars in the overnight register, and such a student will require prior permission from their legal/registered guardian. III. Not adhering to the curfew timing shall be penalized as follows: a. 1st Violation: Verbal Warning b. 2nd Violation: 1st Warning Letter c. 3rd Violation: 2nd Warning Letter and a fine of rupees 500/- d. 4th Violation: Last Warning Letter"
+    },
+    {
+     "id": "iba_karachi_hostel_rules:p15:c0",
+     "doc": "iba_karachi_hostel_rules",
+     "page": 15,
+     "score": 0.8374,
+     "search_rank": 3,
+     "text": "15 X. The residents should not disturb their fellow residents by playing instruments/music at a high volume or causing discomfort. XI. Silence hours should be maintained strictly after 11:00 p.m. in the Hostel. XII. The residents are not allowed to directly give monetary tips or make any other kind of payment to the sanitary workers, bearers, or any other employees of the Hostel. If a resident wants to help an employee, they should handover the in-kind gifts/cash to the warden along with the name of the person it is intended for. XIII. Loitering inside the Karachi University premises is not allowed. Exceptions to this rule are general walking / jogging between Hostel / Campus and or buying of general grocery / food items (take away only). XIV. The IBA Management /Hostel Management reserves the right to revise the rules and regulations from time to time and will keep the resident informed of any changes in the form of notices on the hostel notice boards/ registered emails. Ignorance of rules will not be accepted as an excuse. XV. Residents must not be involved in any criminal, political, ethnic, sectarian or any other activity that is forbidden under the Law of Pakistan."
+    },
+    {
+     "id": "iba_karachi_student_handbook:p44:c0",
+     "doc": "iba_karachi_student_handbook",
+     "page": 44,
+     "score": 0.2995,
+     "search_rank": 12,
+     "text": "Campus guidelines (Do’s and don’ts) Campus timings are 0800hrs to 2200hrs from Monday to Saturday & 0800hrs to 1900hrs on Sunday. Students should always carry with them a laminated copy of their National Identity Card. Smoking and vaping are strictly prohibited on IBA and KU premises. Students will be penalized for any violation. Students are advised to display their IBA ID card and take care of their personal belongings at all times. Lost ID cards can be replaced with Rs. 1,000 at the Department Program Office situated at the Fauji Foundation Building, Main Campus, IBA, Karachi. Any student found lending their ID card to an outsider to get past security will be penalized with a fine of Rs. 5,000 and also subject to disciplinary action. Any student found tampering with, changing the photo graph on the identity card, and/or preparing a forged identity card will be penalized with a fine of Rs 5,000 and also subject to disciplinary action. This is a violation of IBA’s policy. The safety and security of personal belongings of students, including vehicles, is their own responsibility. IBA will not be responsible for any loss because of carelessness/irresponsible behaviour. All lost items are to be immediately"
+    }
+   ],
+   "error": "",
+   "seconds": 2.617,
+   "retrieval_seconds": 0.593,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 1041,
+   "completion_tokens": 25
+  },
+  {
+   "id": "dev-12",
+   "type": "unanswerable",
+   "question": "What minimum IELTS score does NUST require for undergraduate admission?",
+   "answer": "I couldn't find this in the documents.",
+   "raw_answer": "I couldn't find this in the documents.",
+   "citations": [],
+   "retrieved": [
+    {
+     "id": "nust_undergraduate_student_handbook:p33:c2",
+     "doc": "nust_undergraduate_student_handbook",
+     "page": 33,
+     "score": 0.7314,
+     "search_rank": 6,
+     "text": "is C+ (2.5 Grade Point). (3) A student who, because of illness or other acceptable reasons approved by the FBS, fails to take the final external jury shall be awarded an I grade. The student is required to take the final external jury after a minimum stipulated period of 12 weeks from the date of the original jury."
+    },
+    {
+     "id": "nust_undergraduate_student_handbook:p18:c1",
+     "doc": "nust_undergraduate_student_handbook",
+     "page": 18,
+     "score": 0.5792,
+     "search_rank": 1,
+     "text": "I Incomplete W Dropped Q Qualified T Transfer XF 0.00 (F Grade due to shortage of attendance) Note: Q Grade i.e., Qualified applies to the specified course(s) as per NUST Policy. 20. Relative Grading System. The University follows a relative grading system on a scale of 1.00 to 4.00 points. 21. To earn course credits, a student must obtain a minimum of 1.0-grade points for the undergraduate programme in each course. 22. To successfully complete the degree requirement, a student must obtain a minimum CGPA of 2.00 (2.50 for Business & Management / Social Sciences). 23. Credit and Contact Hour Correlation."
+    },
+    {
+     "id": "nust_undergraduate_student_handbook:p58:c1",
+     "doc": "nust_undergraduate_student_handbook",
+     "page": 58,
+     "score": 0.5117,
+     "search_rank": 2,
+     "text": "student should have completed at least one regular semester at NUST at the time of application and must complete two regular semesters prior to joining the host institution with a minimum CGPA of 2.5/4.00 prior to joining institution. (3) If a student has already undertaken an exchange programme once in a degree programme, priority will be given to those who have not undertaken it already in that degree programme. (4) The student must accept the terms of the exchange as agreed between NUST and the host university/institution. b. Procedure. The following procedure shall apply to students participating in outbound exchange programmes: (1) Announcement of Opportunities. NUST International Office (NIO) circulates exchange opportunities received from partner universities through official communication channels. Students should regularly check the NIO website for available opportunities, eligibility criteria, deadlines, and application requirements/process at https://nio.nust.edu.pk/mobility/exchanges/outbound/ (2) Application and Nomination. Interested students shall apply through their respective Institutional Focal Person for Internationalization (IFPI) within the announced deadline. Students shall be considered through the prescribed institutional selection process and, if selected, nominated by NUST to the host university."
+    }
+   ],
+   "error": "",
+   "seconds": 1.459,
+   "retrieval_seconds": 0.553,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 669,
+   "completion_tokens": 10
+  },
+  {
+   "id": "dev-13",
+   "type": "unanswerable",
+   "question": "What is the monthly hostel fee at FAST-NUCES?",
+   "answer": "I couldn't find this in the documents.",
+   "raw_answer": "I couldn't find this in the documents.",
+   "citations": [],
+   "retrieved": [
+    {
+     "id": "fast_nuces_student_handbook:p22:c0",
+     "doc": "fast_nuces_student_handbook",
+     "page": 22,
+     "score": 0.1823,
+     "search_rank": 3,
+     "text": "Student Handbook 2026 14 NATIONAL UNIVERSITY OF COMPUTER AND EMERGING SCIENCES degrees at this university. The scholarship covers tuition fee, monthly stipend, and book allowance. OSAF Scholarships OSAF (Old Students Association of FAST) arranges financial assistance for those students who cannot afford to pay their full fee. FANA Scholarship FAST Alumni of North America (FANA) provides funds for financial assistance for students who cannot afford to pay their full fee. Ihsan Trust Financial Assistance Ihsan Trust financial assistance for students who cannot afford to pay their full fee. General Refaqat Memorial Scholarship General Refaqat Memorial Scholarship provides financial assistance for those students who cannot afford to pay their fee. Other Scholarships In addition to the above scholarships there are various community-based scholarships offered by various committees and foundations such as, Memon Community Scholarships, Bohra Community Scholarships, Agha Khan Foundation Scholarships, etc. Repayment of Study Loan The repayment of loan starts three months after graduation or soon after getting employment, whichever is earlier. The total amount has to be repaid within a period of four years after graduation. Students are required to sign a contract allowing future employers to deduct loan repayments at source and remit it to the University."
+    },
+    {
+     "id": "fast_nuces_student_handbook:p18:c0",
+     "doc": "fast_nuces_student_handbook",
+     "page": 18,
+     "score": 0.1056,
+     "search_rank": 1,
+     "text": "Student Handbook 2026 10 NATIONAL UNIVERSITY OF COMPUTER AND EMERGING SCIENCES II - FINANCIAL RULES Fee Structure and Mode of Payment The fee is charged on Semester basis, and it becomes due two weeks earlier than the start of a semester at the time of course registration. Fees are paid in the bank through bank challan available in Accounts Office/Flex. All fees are non-Refundable All fees are non-refundable (except security deposit) and the University reserves the right to review the fee structure from time to time. Any revision of fees would be uniformly applicable to all students at the University. Financial Assistance (Loan) FAST, being a non-profit organization, charges subsidized fees from all its students. Realizing that even the subsidized fee may not be affordable for some of its students. FAST tries to arrange financial assistance in the form of loan for such indigent students. This assistance is subject to renewal every semester in the light of the student's academic performance and financial need. The financial assistance is limited to tuition fees only and is discontinued if the student's CGPA falls below 2.00 for undergraduate degree and 2.5 for graduate degree. The repayment of loan starts three months after graduation"
+    },
+    {
+     "id": "fast_nuces_student_handbook:p20:c0",
+     "doc": "fast_nuces_student_handbook",
+     "page": 20,
+     "score": 0.0927,
+     "search_rank": 2,
+     "text": "Student Handbook 2026 12 NATIONAL UNIVERSITY OF COMPUTER AND EMERGING SCIENCES Continuation of merit scholarship is subject to maintaining semester GPA of 3.0 or higher. Study Loan Realizing that fees may not be affordable for some of the students, FAST-NUCES arranges financial assistance in the form of interest-free study loans for bright indigent students. Rules for Internal Scholarships Internal sponsorships are available for studying in regular semesters (spring and Fall). Following is the maximum number of semesters for which it can be availed. • Bachelors 8 semesters • Masters 4 semesters • PhD 6 semesters It shall not be available for repeat or withdrawn course. This implies that it is available for studying a course only once. It is suspended if the student’s CGPA falls below the minimum specified to avoid warning and shall be restored upon getting out of warning by improvement in CGPA. It shall be limited to tuition fee only. Assistantships The University may utilize the services of its graduate students in its different activities. These students are compensated for rendering their services. Preference is normally given to indigent students. External Scholarships Sindh Government Endowment Board Scholarships This is offered on need-cum-merit to rural and urban students"
+    }
+   ],
+   "error": "",
+   "seconds": 1.638,
+   "retrieval_seconds": 0.466,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 962,
+   "completion_tokens": 10
+  },
+  {
+   "id": "dev-14",
+   "type": "paraphrase",
+   "question": "Under HEC's graduate policy, how long can an MS/MPhil student take before the degree can no longer be awarded?",
+   "answer": "Under HEC's graduate policy, an MS/MPhil degree can no longer be awarded after completion of four (04) years or eight (08) regular semesters [hec_graduate_education_policy, p. 12]. The degree shall be awarded not before the completion of 1.5 years or three (03) regular semesters [hec_graduate_education_policy, p. 12]. The policy allows for exceptions in case of force majeure or administrative delays [hec_graduate_education_policy, p. 12]. Students admitted prior to 2016 may have different timelines based on their original university policies [hec_graduate_education_policy_faqs, p. 3].",
+   "raw_answer": "Under HEC's graduate policy, an MS/MPhil degree can no longer be awarded after completion of four (04) years or eight (08) regular semesters [1]. The degree shall be awarded not before the completion of 1.5 years or three (03) regular semesters [1]. The policy allows for exceptions in case of force majeure or administrative delays [1]. Students admitted prior to 2016 may have different timelines based on their original university policies [2].",
+   "citations": [
+    [
+     "hec_graduate_education_policy",
+     12
+    ],
+    [
+     "hec_graduate_education_policy_faqs",
+     3
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_graduate_education_policy:p12:c0",
+     "doc": "hec_graduate_education_policy",
+     "page": 12,
+     "score": 0.9712,
+     "search_rank": 1,
+     "text": "3 | P a g e a. Either need to complete 30 credit hours of course work or b. Complete 24 credit hours of coursework along with a minimum of six (6) credit hours for research work/thesis. c. In case a degree is offered with research work, the university shall develop a policy regarding thesis defense and evaluation through its statutory bodies. 2.3 Degree Completion Timeline3 i. The MS/MPhil degree shall be awarded by the universities not before the completion of 1.5 years or three (03) regular semesters and not after completion of four (04) years or eight (08) regular semesters, save exceptions mentioned at clause 2.3(ii). ii. In case a student is unable to secure an MS/MPhil within the prescribed timeframe and claims for extension in duration, the university may constitute appropriate authority and determine the causes of delay. In the event of force majeure (i.e., delay on account of circumstance beyond the control of student), the university may grant an extension in the period of award of MS/MPhil degree in accordance with the duration limiting factor(s) and shall also take corrective measures in case the delay is caused by process or administrative reasons. 2.4 Credits Transfer, Evaluation and"
+    },
+    {
+     "id": "hec_graduate_education_policy_faqs:p3:c0",
+     "doc": "hec_graduate_education_policy_faqs",
+     "page": 3,
+     "score": 0.8929,
+     "search_rank": 5,
+     "text": "a. Yes, it also includes the supervision of MS/MPhil/Equivalent student. However, the supervisory ratio for a PhD faculty member shall be in line with the prescription of GEP 2023. 2.3(ii) Can an HEI permit a student, who was admitted to a graduate degree program prior to 2016 and later became dormant or time-barred for an extended period, to resume or continue the program? a. HEC introduced its first policy defining minimum - maximum duration to complete an MS/MPhil program on March 18, 2016. Before the promulgation of this policy, the university's own policy enacted at the time of student's admission would be applicable. However, while considering to re-continue a discontinued degree program for a student who was enrolled long ago, but became dormant after completing a few courses, the HEI may assess the Academic Requirements including curriculum changes, credit transfer: student's academic standing etc., and Institutional/Regulatory Policies like time limitations, approval of the relevant bodies, re-enrollment process etc. 2.4(ii) – The GEP-2023 allows transferring research work to host university with its consent, does it not need the consent of parent university? b. Per the provisions of this policy, the research work is the shared property of the research supervisor and"
+    },
+    {
+     "id": "hec_graduate_education_policy:p12:c2",
+     "doc": "hec_graduate_education_policy",
+     "page": 12,
+     "score": 0.8848,
+     "search_rank": 11,
+     "text": "and interested in continuing to PhD may be granted provisional admission upon satisfaction with the Admission Committee regarding Statement of Purpose and students’ commitment to the PhD program, provided that confirmation of the admission shall be subject to the fulfilment of the following conditions within a period of one year from the date of provisional admission: a. Award of MS/MPhil degree, as prescribed in this policy. b. Clearance of the admission test, as prescribed in this policy. 3 The students enrolled before the enactment of this policy shall also be dealt following the procedure outlined in this document. 4 The admitting university has the right to accept or reject a candidate based on an MS degree without research."
+    }
+   ],
+   "error": "",
+   "seconds": 6.387,
+   "retrieval_seconds": 0.521,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 882,
+   "completion_tokens": 106
+  },
+  {
+   "id": "dev-15",
+   "type": "paraphrase",
+   "question": "Under HEC's National Fee Refund Policy, if a student drops out three weeks after classes begin, how much of the tuition fee is refunded?",
+   "answer": "If a student drops out three weeks after classes begin, they would be eligible for a 50% fee refund because the timeline for refund of tuition fee is up to 30th day of commencement of classes [hec_fee_refund_policy, p. 6].",
+   "raw_answer": "If a student drops out three weeks after classes begin, they would be eligible for a 50% fee refund because the timeline for refund of tuition fee is up to 30th day of commencement of classes [1].",
+   "citations": [
+    [
+     "hec_fee_refund_policy",
+     6
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_fee_refund_policy:p6:c0",
+     "doc": "hec_fee_refund_policy",
+     "page": 6,
+     "score": 0.8872,
+     "search_rank": 1,
+     "text": "6 | P a g e 7.2. The refund amount of Tuition Fee is subject to the following schedule: Timeline Percentage of Fee Upto 10th day of commencement of classes 100% fee refund Upto 15th day of commencement of classes 80% fee refund Upto 20th day of commencement of classes 60% fee refund Upto 30th day of commencement of classes 50 % fee refund 31st day onwards of commencement of classes No Refund Note: The timelines for refund of tuition fee are inclusive of the weekends. 8. Laboratory Fee: The Laboratory fee contains the following types: a. Computer Laboratory: Compulsory for all students b. Science Laboratory: Compulsory for all students who enroll in one or more science subjects such as Biology, Chemistry, Physics etc. c. Engineering Laboratory: Compulsory for all engineering students. d. Medical Laboratory: Compulsory for Medical and Health Sciences students. e. Other Laboratory: Compulsory for students f. The laboratory fee is 100% refundable minus (-) the days a student has availed of that facility(es). 9. Library Fee: 9.1. The library/digital library fee is completely refundable. 10. Transport Fee: 10.1. The fee submitted for transportation is completely refundable. 10.2. The transport fee is 100% refundable minus (-) the days"
+    },
+    {
+     "id": "hec_fee_refund_policy:p4:c1",
+     "doc": "hec_fee_refund_policy",
+     "page": 4,
+     "score": 0.6411,
+     "search_rank": 8,
+     "text": "when a student(s) withdraws, or a program is withdrawn and how refunds will be calculated. This relates to the portion of the fee that is paid directly by the student his/her guardian or by a private sponsor and covers full undergraduate and postgraduate programs. 2.4. To ensure that HEIs contribute to the betterment of students, this policy has been made pursuant to the powers granted to the HEC under the Higher Education Commission Ordinance, 2002. The implementation of this policy is binding on all HEIs in the country, whether operating in the public or private sectors. Violation(s) or failure(s) to comply with the HEC’s policies may lead to regulatory action by HEC against that non- compliant HEI(s). 3. SCOPE 3.1. This policy applies to all categories and levels of Pakistani students enrolled in a higher education undergraduate and graduate degree program in Public and Private Sector Institutions including affiliated colleges in Pakistan."
+    },
+    {
+     "id": "hec_fee_refund_policy:p7:c0",
+     "doc": "hec_fee_refund_policy",
+     "page": 7,
+     "score": 0.5364,
+     "search_rank": 4,
+     "text": "7 | P a g e studies or has withdrawn/transferred to another university. 13. Examination Fee: 13.1. The fee submitted as an examination fee is completely refundable. 14. Fee for Curricular/Co-Curricular Activities: 14.1. The fee submitted for curricular, co-curricular, extra-curricular, sports, tours, field trips etc. activities is completely refundable. The Curricular/co-curricular, extra-curricular, fee is 100% refundable minus (-) the days a student has availed of that activity(es). 15. Fee Transfer: 15.1. A student who transfers to another program within the university will be eligible for fee transfer to the new program. If there’s difference of fee in between the two programs of that university than: a. In case the fee difference is Positive then the difference will be paid by the student. b. In case the fee difference is negative then the difference will be paid to the student. 16. NON-REFUNDABLE FEE 17. Admission Fee: 17.1. The fee paid as an admission fee is nonrefundable. 17.2. However, it may be noted that in case, a student paid admission fee in one of the constituents/affiliated colleges of the university, and he/she/transgender is also offered admission in another college in the same program, then the admission fee paid to the earlier college"
+    }
+   ],
+   "error": "",
+   "seconds": 3.481,
+   "retrieval_seconds": 0.589,
+   "finish_reason": "stop",
+   "llm_calls": 1,
+   "prompt_tokens": 1024,
+   "completion_tokens": 47
+  }
+ ]
+}
