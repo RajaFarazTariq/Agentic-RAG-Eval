@@ -2,10 +2,13 @@
 
 import json
 import sys
+from pathlib import Path
 
 import pytest
 
+import scripts.common as common
 import scripts.grade_run as grade_run
+from scripts.common import write_json
 from scripts.grade_run import grade_record, graded_path, match_questions, reusable
 from src.judge import Judge
 from src.prompts import REFUSAL
@@ -114,3 +117,43 @@ def test_a_stopped_grading_keeps_the_answers_graded_so_far(tmp_path, monkeypatch
     report = json.loads(graded_path(run_file).read_text(encoding="utf-8"))
     assert [(r["id"], r["correctness"]) for r in report["rows"]] == [("q1", "correct"), ("q2", "incorrect")]
     assert len(client.calls) == 1 and report["summary"]["questions"] == 2
+
+
+def test_a_stopped_resume_keeps_the_earlier_grades_it_had_not_reached(tmp_path, monkeypatch):
+    run_file = write_run(tmp_path, [record(FACTUAL, "Below 2.00 [nust, p. 23]."),
+                                    record(UNANSWERABLE, REFUSAL)])
+    grade(run_file, FakeClient(CORRECT, SUPPORTED), monkeypatch)
+    path = graded_path(run_file)
+    report = json.loads(path.read_text(encoding="utf-8"))
+    report["rows"][0]["faithfulness"] = "error"  # as if the judge had failed on the first answer
+    path.write_text(json.dumps(report), encoding="utf-8")
+
+    def stop_after_saving(*args, **kwargs):  # the grading stops right after its first save
+        write_json(*args, **kwargs)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(grade_run, "write_json", stop_after_saving)
+    with pytest.raises(KeyboardInterrupt):
+        grade(run_file, FakeClient(CORRECT, SUPPORTED), monkeypatch, "--resume")
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert [(r["id"], r["faithfulness"]) for r in saved["rows"]] == [("q1", "supported"), ("q2", None)]
+    assert saved["summary"]["questions"] == 2
+
+
+def test_saving_tries_again_while_another_program_holds_the_file(tmp_path, monkeypatch):
+    real_replace, attempts = Path.replace, []
+
+    def held_twice(self, target):  # like an antivirus reading the file for a moment
+        attempts.append(target)
+        if len(attempts) <= 2:
+            raise PermissionError("[WinError 5] Access is denied")
+        return real_replace(self, target)
+
+    monkeypatch.setattr(Path, "replace", held_twice)
+    monkeypatch.setattr(common.time, "sleep", lambda seconds: None)
+    write_json(tmp_path / "a.json", {"x": 1})
+    assert len(attempts) == 3 and json.loads((tmp_path / "a.json").read_text(encoding="utf-8")) == {"x": 1}
+
+    attempts.clear()
+    with pytest.raises(PermissionError):  # still held after the last try: the error is not hidden
+        write_json(tmp_path / "b.json", {"x": 2}, tries=2)
