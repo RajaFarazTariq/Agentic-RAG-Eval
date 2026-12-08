@@ -1,0 +1,478 @@
+{
+ "run": {
+  "system": "rerank_rag",
+  "retrieval": true,
+  "top_k": 3,
+  "index": {
+   "built_at": "2026-12-08T20:43:56+00:00",
+   "embeddings": {
+    "model_name": "BAAI/bge-m3",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "device": null,
+    "batch_size": 16
+   },
+   "chunking": {
+    "chunk_words": 200,
+    "overlap_words": 40
+   },
+   "index": {
+    "path": "data/index",
+    "collection": "documents",
+    "batch_size": 64,
+    "add_document_title": true
+   },
+   "total_chunks": 3648
+  },
+  "rerank_candidates": 20,
+  "reranker": {
+   "model_name": "BAAI/bge-reranker-v2-m3",
+   "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+   "device": "cuda:1",
+   "batch_size": 8,
+   "max_length": 512,
+   "fp16_on_gpu": true
+  },
+  "questions_file": "data/eval/dev.jsonl",
+  "questions": 15,
+  "llm": {
+   "base_url": "http://127.0.0.1:8000/v1",
+   "model": "Qwen/Qwen3-8B",
+   "temperature": 0.0,
+   "extra_body": {
+    "chat_template_kwargs": {
+     "enable_thinking": false
+    },
+    "max_tokens": 512
+   }
+  },
+  "code_version": "e9fd0de",
+  "python": "3.13.16",
+  "machine": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "started_at": "2026-12-08T20:56:57+00:00",
+  "finished_at": "2026-12-08T20:57:50+00:00"
+ },
+ "judge": {
+  "model": "openai/gpt-oss-120b",
+  "base_url": "https://api.groq.com/openai/v1",
+  "extra_body": {
+   "reasoning_effort": "low"
+  },
+  "code_version": "e9fd0de"
+ },
+ "summary": {
+  "questions": 15,
+  "errors": 0,
+  "correctness": {
+   "correct": 12,
+   "incorrect": 3
+  },
+  "accuracy": 0.8,
+  "answerable_accuracy": 0.7692,
+  "refusal_accuracy": 1.0,
+  "false_refusal_rate": 0.0769,
+  "faithfulness": 0.9167,
+  "context_recall": 0.9231,
+  "citation_accuracy": 1.0,
+  "invented_citations": 0,
+  "mean_seconds": 3.51,
+  "median_seconds": 3.02,
+  "mean_llm_calls": 1,
+  "mean_completion_tokens": 37.2,
+  "by_type": {
+   "factual": {
+    "questions": 6,
+    "correct": 5,
+    "partial": 0,
+    "accuracy": 0.8333
+   },
+   "multi_hop": {
+    "questions": 3,
+    "correct": 1,
+    "partial": 0,
+    "accuracy": 0.3333
+   },
+   "paraphrase": {
+    "questions": 2,
+    "correct": 2,
+    "partial": 0,
+    "accuracy": 1.0
+   },
+   "table": {
+    "questions": 2,
+    "correct": 2,
+    "partial": 0,
+    "accuracy": 1.0
+   },
+   "unanswerable": {
+    "questions": 2,
+    "correct": 2,
+    "partial": 0,
+    "accuracy": 1.0
+   }
+  }
+ },
+ "rows": [
+  {
+   "id": "dev-01",
+   "type": "factual",
+   "question": "In a FAST-NUCES summer semester, how many courses can an undergraduate student repeat at most?",
+   "answer": "An undergraduate student can repeat a maximum of 2 courses in the summer semester [fast_nuces_undergraduate_academic_rules, p. 28].",
+   "error": "",
+   "scores": {
+    "refused": false,
+    "context_recall": 1.0,
+    "cited_source": true,
+    "cited_every_source": true,
+    "invented_citations": []
+   },
+   "correctness": "correct",
+   "correctness_by": "judge",
+   "correctness_reason": "The answer states the maximum repeat limit as 2 courses, matching the reference.",
+   "faithfulness": "supported",
+   "unsupported_claims": [],
+   "judge_tokens": 1591,
+   "seconds": 8.052,
+   "llm_calls": 1,
+   "prompt_tokens": 995,
+   "completion_tokens": 19
+  },
+  {
+   "id": "dev-02",
+   "type": "factual",
+   "question": "For a NUST undergraduate in an engineering or science programme, below what CGPA is the student placed on academic probation?",
+   "answer": "The student is placed on academic probation if their CGPA is less than 2.00 [nust_undergraduate_student_handbook, p. 23], or less than 2.50 [nust_undergraduate_student_handbook, p. 48]. The exact threshold depends on the specific policy referenced in the handbook. The first semester is excluded from these conditions [nust_undergraduate_student_handbook, p. 23][nust_undergraduate_student_handbook, p. 48].",
+   "error": "",
+   "scores": {
+    "refused": false,
+    "context_recall": 1.0,
+    "cited_source": true,
+    "cited_every_source": true,
+    "invented_citations": []
+   },
+   "correctness": "incorrect",
+   "correctness_by": "judge",
+   "correctness_reason": "The answer includes an incorrect threshold of 2.50 and states uncertainty, contradicting the reference which specifies below 2.00.",
+   "faithfulness": "supported",
+   "unsupported_claims": [],
+   "judge_tokens": 1789,
+   "seconds": 4.211,
+   "llm_calls": 1,
+   "prompt_tokens": 920,
+   "completion_tokens": 60
+  },
+  {
+   "id": "dev-03",
+   "type": "factual",
+   "question": "Under HEC's Anti-Plagiarism Policy, what similarity index range is grounds for a moderate penalty?",
+   "answer": "The similarity index range for a moderate penalty is between 25% and 35% (exclusive of tables, figures, and references) and/or 20-30% in the findings [hec_anti_plagiarism_policy, p. 14].",
+   "error": "",
+   "scores": {
+    "refused": false,
+    "context_recall": 1.0,
+    "cited_source": true,
+    "cited_every_source": true,
+    "invented_citations": []
+   },
+   "correctness": "correct",
+   "correctness_by": "judge",
+   "correctness_reason": "The answer correctly states the moderate penalty range as 25%-35% similarity index (excluding tables, figures, references) and/or 20-30% in findings.",
+   "faithfulness": "supported",
+   "unsupported_claims": [],
+   "judge_tokens": 1603,
+   "seconds": 3.63,
+   "llm_calls": 1,
+   "prompt_tokens": 888,
+   "completion_tokens": 45
+  },
+  {
+   "id": "dev-04",
+   "type": "factual",
+   "question": "Under HEC's Open and Distance Learning policy, how many hours of direct teaching and learning make one credit hour of a theory course in synchronous mode?",
+   "answer": "One credit hour of a theory course in synchronous mode is equal to 15-16 hours of direct teaching and learning per semester [hec_open_distance_learning_policy, p. 24].",
+   "error": "",
+   "scores": {
+    "refused": false,
+    "context_recall": 1.0,
+    "cited_source": true,
+    "cited_every_source": true,
+    "invented_citations": []
+   },
+   "correctness": "correct",
+   "correctness_by": "judge",
+   "correctness_reason": "The answer states 15-16 hours per semester, matching the reference.",
+   "faithfulness": "supported",
+   "unsupported_claims": [],
+   "judge_tokens": 1518,
+   "seconds": 3.031,
+   "llm_calls": 1,
+   "prompt_tokens": 910,
+   "completion_tokens": 31
+  },
+  {
+   "id": "dev-05",
+   "type": "factual",
+   "question": "At UET Lahore, what happens to an undergraduate student who remains on probation for two consecutive regular semesters?",
+   "answer": "At UET Lahore, an undergraduate student who remains on probation for two consecutive regular semesters will be separated from the University [uet_lahore_undergraduate_semester_regulations, p. 7].",
+   "error": "",
+   "scores": {
+    "refused": false,
+    "context_recall": 1.0,
+    "cited_source": true,
+    "cited_every_source": true,
+    "invented_citations": []
+   },
+   "correctness": "correct",
+   "correctness_by": "judge",
+   "correctness_reason": "The answer states the student is separated from the University, matching the reference.",
+   "faithfulness": "supported",
+   "unsupported_claims": [],
+   "judge_tokens": 1303,
+   "seconds": 3.019,
+   "llm_calls": 1,
+   "prompt_tokens": 705,
+   "completion_tokens": 28
+  },
+  {
+   "id": "dev-06",
+   "type": "factual",
+   "question": "In Punjab University's affiliated colleges, what weight does the final term examination carry, and who conducts it?",
+   "answer": "The final term examination carries a weight of 60% and is conducted by the University of the Punjab [punjab_university_semester_rules_affiliated_colleges, p. 1].",
+   "error": "",
+   "scores": {
+    "refused": false,
+    "context_recall": 1.0,
+    "cited_source": true,
+    "cited_every_source": true,
+    "invented_citations": []
+   },
+   "correctness": "correct",
+   "correctness_by": "judge",
+   "correctness_reason": "Answer matches reference: 60% weight and conducted by University of the Punjab.",
+   "faithfulness": "supported",
+   "unsupported_claims": [],
+   "judge_tokens": 1807,
+   "seconds": 2.841,
+   "llm_calls": 1,
+   "prompt_tokens": 1222,
+   "completion_tokens": 25
+  },
+  {
+   "id": "dev-07",
+   "type": "multi_hop",
+   "question": "Which requires higher class attendance: FAST-NUCES undergraduate courses or Punjab University's affiliated colleges?",
+   "answer": "FAST-NUCES undergraduate courses require 100% attendance in lectures, labs, tutorials, seminars, and discussions, while Punjab University's affiliated colleges require a minimum of 75% attendance in each course [fast_nuces_undergraduate_academic_rules, p. 10][punjab_university_semester_rules_affiliated_colleges, p. 1]. Therefore, FAST-NUCES has a higher attendance requirement.",
+   "error": "",
+   "scores": {
+    "refused": false,
+    "context_recall": 1.0,
+    "cited_source": true,
+    "cited_every_source": true,
+    "invented_citations": []
+   },
+   "correctness": "correct",
+   "correctness_by": "judge",
+   "correctness_reason": "The answer correctly states FAST-NUCES requires 100% attendance (with up to 20% condoned) and Punjab University requires at least 75%, matching the reference.",
+   "faithfulness": "supported",
+   "unsupported_claims": [],
+   "judge_tokens": 1905,
+   "seconds": 4.561,
+   "llm_calls": 1,
+   "prompt_tokens": 1176,
+   "completion_tokens": 61
+  },
+  {
+   "id": "dev-08",
+   "type": "multi_hop",
+   "question": "Under HEC's Graduate Education Policy, what is the earliest an MS/MPhil degree can be awarded, and what minimum CGPA is then needed for PhD admission?",
+   "answer": "The earliest an MS/MPhil degree can be awarded is after completing the required coursework and research, which typically takes two years [hec_national_qualifications_framework, p. 24]. The minimum CGPA needed for PhD admission is 3.0 (out of 4.0 in the semester system) or 60% (in the annual system) in the MS/MPhil/equivalent degree [hec_graduate_education_policy, p. 13][hec_national_qualifications_framework, p. 24].",
+   "error": "",
+   "scores": {
+    "refused": false,
+    "context_recall": 0.5,
+    "cited_source": true,
+    "cited_every_source": false,
+    "invented_citations": []
+   },
+   "correctness": "incorrect",
+   "correctness_by": "judge",
+   "correctness_reason": "Answer states earliest award after two years, contradicting reference of not before 1.5 years; CGPA part correct but overall answer is incorrect",
+   "faithfulness": "unsupported",
+   "unsupported_claims": [
+    "The earliest an MS/MPhil degree can be awarded is after completing the required coursework and research, which typically takes two years"
+   ],
+   "judge_tokens": 1721,
+   "seconds": 5.546,
+   "llm_calls": 1,
+   "prompt_tokens": 859,
+   "completion_tokens": 78
+  },
+  {
+   "id": "dev-09",
+   "type": "multi_hop",
+   "question": "Does LUMS refund the same share of tuition fee as HEC's National Fee Refund Policy when an undergraduate withdraws from the programme altogether by the 15th day of classes?",
+   "answer": "LUMS refunds 100% of the tuition fee if a student withdraws before the commencement of classes, and 80% if they withdraw within the first 10 days of classes [lums_fee_hostel_refund_policy, p. 1]. The HEC's National Fee Refund Policy is not mentioned in the provided documents, so I couldn't find this in the documents.",
+   "error": "",
+   "scores": {
+    "refused": true,
+    "context_recall": 0.5,
+    "cited_source": true,
+    "cited_every_source": false,
+    "invented_citations": []
+   },
+   "correctness": "incorrect",
+   "correctness_by": "rule",
+   "correctness_reason": "the answer contains the refusal sentence",
+   "faithfulness": null,
+   "unsupported_claims": [],
+   "judge_tokens": 0,
+   "seconds": 4.724,
+   "llm_calls": 1,
+   "prompt_tokens": 1077,
+   "completion_tokens": 72
+  },
+  {
+   "id": "dev-10",
+   "type": "table",
+   "question": "At Aga Khan University, what grade point and percentage range correspond to a B+?",
+   "answer": "A B+ corresponds to a grade point of 3.3 and a percentage range of 80 – 84 [aku_grading_gpa_policy, p. 2].",
+   "error": "",
+   "scores": {
+    "refused": false,
+    "context_recall": 1.0,
+    "cited_source": true,
+    "cited_every_source": true,
+    "invented_citations": []
+   },
+   "correctness": "correct",
+   "correctness_by": "judge",
+   "correctness_reason": "Answer matches reference exactly",
+   "faithfulness": "supported",
+   "unsupported_claims": [],
+   "judge_tokens": 1732,
+   "seconds": 2.66,
+   "llm_calls": 1,
+   "prompt_tokens": 1177,
+   "completion_tokens": 29
+  },
+  {
+   "id": "dev-11",
+   "type": "table",
+   "question": "What is the curfew closing time for IBA Karachi hostel residents in November?",
+   "answer": "The curfew closing time for IBA Karachi hostel residents in November is 11:00 PM [iba_karachi_hostel_rules, p. 12].",
+   "error": "",
+   "scores": {
+    "refused": false,
+    "context_recall": 1.0,
+    "cited_source": true,
+    "cited_every_source": true,
+    "invented_citations": []
+   },
+   "correctness": "correct",
+   "correctness_by": "judge",
+   "correctness_reason": "Answer matches the reference curfew time of 11:00 PM for November.",
+   "faithfulness": "supported",
+   "unsupported_claims": [],
+   "judge_tokens": 1606,
+   "seconds": 2.381,
+   "llm_calls": 1,
+   "prompt_tokens": 1041,
+   "completion_tokens": 25
+  },
+  {
+   "id": "dev-12",
+   "type": "unanswerable",
+   "question": "What minimum IELTS score does NUST require for undergraduate admission?",
+   "answer": "I couldn't find this in the documents.",
+   "error": "",
+   "scores": {
+    "refused": true,
+    "context_recall": null,
+    "cited_source": null,
+    "cited_every_source": null,
+    "invented_citations": []
+   },
+   "correctness": "correct",
+   "correctness_by": "rule",
+   "correctness_reason": "unanswerable, and the system refused",
+   "faithfulness": null,
+   "unsupported_claims": [],
+   "judge_tokens": 0,
+   "seconds": 1.349,
+   "llm_calls": 1,
+   "prompt_tokens": 669,
+   "completion_tokens": 10
+  },
+  {
+   "id": "dev-13",
+   "type": "unanswerable",
+   "question": "What is the monthly hostel fee at FAST-NUCES?",
+   "answer": "I couldn't find this in the documents.",
+   "error": "",
+   "scores": {
+    "refused": true,
+    "context_recall": null,
+    "cited_source": null,
+    "cited_every_source": null,
+    "invented_citations": []
+   },
+   "correctness": "correct",
+   "correctness_by": "rule",
+   "correctness_reason": "unanswerable, and the system refused",
+   "faithfulness": null,
+   "unsupported_claims": [],
+   "judge_tokens": 0,
+   "seconds": 1.569,
+   "llm_calls": 1,
+   "prompt_tokens": 962,
+   "completion_tokens": 10
+  },
+  {
+   "id": "dev-14",
+   "type": "paraphrase",
+   "question": "Under HEC's graduate policy, how long can an MS/MPhil student take before the degree can no longer be awarded?",
+   "answer": "An MS/MPhil degree cannot be awarded after the completion of four (04) years or eight (08) regular semesters [hec_graduate_education_policy, p. 12].",
+   "error": "",
+   "scores": {
+    "refused": false,
+    "context_recall": 1.0,
+    "cited_source": true,
+    "cited_every_source": true,
+    "invented_citations": []
+   },
+   "correctness": "correct",
+   "correctness_by": "judge",
+   "correctness_reason": "The answer states the four-year/ eight-semester limit matching the reference.",
+   "faithfulness": "supported",
+   "unsupported_claims": [],
+   "judge_tokens": 1546,
+   "seconds": 2.414,
+   "llm_calls": 1,
+   "prompt_tokens": 882,
+   "completion_tokens": 31
+  },
+  {
+   "id": "dev-15",
+   "type": "paraphrase",
+   "question": "Under HEC's National Fee Refund Policy, if a student drops out three weeks after classes begin, how much of the tuition fee is refunded?",
+   "answer": "If a student drops out three weeks after classes begin, the tuition fee refund would be 50% of the fee, as per the refund schedule [hec_fee_refund_policy, p. 6].",
+   "error": "",
+   "scores": {
+    "refused": false,
+    "context_recall": 1.0,
+    "cited_source": true,
+    "cited_every_source": true,
+    "invented_citations": []
+   },
+   "correctness": "correct",
+   "correctness_by": "judge",
+   "correctness_reason": "The answer correctly states a 50% tuition fee refund, matching the reference.",
+   "faithfulness": "supported",
+   "unsupported_claims": [],
+   "judge_tokens": 1648,
+   "seconds": 2.658,
+   "llm_calls": 1,
+   "prompt_tokens": 1024,
+   "completion_tokens": 34
+  }
+ ]
+}
