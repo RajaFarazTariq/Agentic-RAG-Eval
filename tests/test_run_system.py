@@ -56,6 +56,19 @@ def test_a_reranked_passage_also_records_its_rank_in_the_first_search():
     assert record["retrieved"][0]["search_rank"] == 7 and record["retrieved"][0]["score"] == 0.98
 
 
+def test_the_graphs_steps_are_saved_with_its_answer():
+    llm = CallCounter(FakeClient())
+    trace = [{"step": "retrieve", "query": "Question 1?", "found": 20}, {"step": "refuse"}]
+
+    def system(question):
+        return Answer(question=question, text="I couldn't find this in the documents.", citations=[],
+                      trace=trace)
+
+    record = answer_record(QUESTIONS[0], system, llm)
+    assert record["trace"] == trace and record["retrieved"] == [] and record["raw_answer"] == record["answer"]
+    assert "trace" not in answer_record(QUESTIONS[0], fake_rag(llm), llm)  # the baselines have none
+
+
 def test_a_model_error_is_recorded_and_the_counter_starts_fresh_each_question():
     llm = CallCounter(FakeClient())
     answer_record(QUESTIONS[0], fake_rag(llm), llm)

@@ -54,3 +54,12 @@ reranker:                                # system 3 (rerank_rag): re-orders the 
 retrieval:
   top_k: 3                               # how many results a search returns (what the LLM sees)
   rerank_candidates: 20                  # rerank_rag: search this many, keep the top_k best
+
+agentic:                                 # system 4, graded_rag (src/graph.py); each step can be
+                                         # switched off for the ablation
+  rerank: true                           # re-order each search with the reranker, as system 3
+  grade_documents: true                  # the LLM keeps the relevant passages and says whether
+                                         # they answer the whole question
+  rewrite_query: true                    # if not, it writes a search for the missing part
+  max_retrievals: 2                      # searches per question, the first one included
+  json_schema: true                      # ask the server to enforce the grading reply's JSON form

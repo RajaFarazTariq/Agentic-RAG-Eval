@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from src.citations import extract_citations, resolve_citations
 from src.llm import LLMClient, LLMResponse
@@ -30,8 +30,9 @@ class Answer:
     text: str  # passage numbers turned into [doc_name, p. N]; the raw reply is in llm.text
     citations: list[tuple[str, int]]  # (doc_name, page) pairs found in the answer
     sources: list[SearchResult] = field(default_factory=list)  # chunks shown to the model
-    llm: LLMResponse | None = None
+    llm: LLMResponse | None = None  # None when no answer was written (the graph refused)
     retrieval_seconds: float = 0.0
+    trace: list[dict[str, Any]] = field(default_factory=list)  # the graph's steps, for analysis
 
 
 def llm_only(question: str, llm: LLMClient) -> Answer:

@@ -10,12 +10,11 @@ so its faithfulness is not checked.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from src.evaluate import is_refusal
-from src.llm import LLMClient, LLMError
+from src.llm import LLMClient, LLMError, json_object
 from src.prompts import correctness_messages, faithfulness_messages
 
 if TYPE_CHECKING:  # only for type hints
@@ -49,12 +48,7 @@ def parse_reply(text: str, labels: tuple[str, ...]) -> dict[str, Any]:
 
     The JSON object may be wrapped in other text, such as a Markdown code block.
     """
-    start, end = text.find("{"), text.rfind("}")
-    if start == -1 or end < start:
-        raise ValueError("no JSON object in the reply")
-    data = json.loads(text[start : end + 1])  # a JSONDecodeError is a ValueError
-    if not isinstance(data, dict):
-        raise ValueError("the reply is not a JSON object")
+    data = json_object(text)
     verdict = str(data.get("verdict", "")).strip().lower()
     if verdict not in labels:
         raise ValueError(f"unknown verdict {data.get('verdict')!r}")

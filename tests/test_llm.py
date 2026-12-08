@@ -9,7 +9,8 @@ from collections.abc import Iterator
 import pytest
 import requests
 
-from src.llm import MAX_WAIT_SECONDS, CallCounter, LLMClient, LLMError, retry_wait
+from src.llm import (MAX_WAIT_SECONDS, CallCounter, LLMClient, LLMError, json_object,
+                     json_schema_format, retry_wait)
 
 MESSAGES = [{"role": "user", "content": "Reply with the single word: hello"}]
 REPLY = {
@@ -152,6 +153,24 @@ def test_call_counter_adds_up_calls_tokens_and_seconds(fake_server):
     assert counter.seconds >= 0
     counter.reset()
     assert (counter.calls, counter.prompt_tokens, counter.completion_tokens) == (0, 0, 0)
+
+
+def test_a_response_format_is_sent_only_with_the_call_that_asks_for_it(fake_server):
+    form = json_schema_format("grading", {"type": "object"})
+    counter = CallCounter(LLMClient(base_url="http://server/v1", model="m"))
+    counter.chat(MESSAGES, response_format=form)
+    counter.chat(MESSAGES)
+    first, second = (sent["body"] for sent in fake_server["requests"])
+    assert first["response_format"] == {"type": "json_schema", "json_schema": {
+        "name": "grading", "schema": {"type": "object"}, "strict": True}}
+    assert "response_format" not in second
+
+
+def test_the_json_object_is_found_inside_other_text():
+    assert json_object('Here:\n```json\n{"a": [1, 2]}\n```') == {"a": [1, 2]}
+    for text in ("no json", "[1, 2]", '{"a": 1'):
+        with pytest.raises(ValueError):
+            json_object(text)
 
 
 def test_negative_max_retries_is_rejected():

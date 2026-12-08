@@ -7,6 +7,7 @@ settings in the config.
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from dataclasses import dataclass
@@ -33,6 +34,26 @@ def retry_wait(response: requests.Response, attempt: int) -> float:
 
 class LLMError(RuntimeError):
     """The model server could not be reached, timed out or returned an error."""
+
+
+def json_object(text: str) -> dict[str, Any]:
+    """Read the JSON object in a model's reply. Raises ValueError if there is none.
+
+    The object may be wrapped in other text, such as a Markdown code block.
+    """
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end < start:
+        raise ValueError("no JSON object in the reply")
+    data = json.loads(text[start : end + 1])  # a JSONDecodeError is a ValueError
+    if not isinstance(data, dict):
+        raise ValueError("the reply is not a JSON object")
+    return data
+
+
+def json_schema_format(name: str, schema: dict[str, Any]) -> dict[str, Any]:
+    """A `response_format` that asks the server to make the reply match `schema`
+    (structured outputs, supported by vLLM and Ollama). Replies are still checked."""
+    return {"type": "json_schema", "json_schema": {"name": name, "schema": schema, "strict": True}}
 
 
 @dataclass(frozen=True)
@@ -63,8 +84,10 @@ class CallCounter:
         self.completion_tokens = 0
         self.seconds = 0.0
 
-    def chat(self, messages: list[dict[str, str]]) -> LLMResponse:
-        reply = self.client.chat(messages)  # a failed call raises LLMError and is not counted
+    def chat(self, messages: list[dict[str, str]],
+             response_format: dict[str, Any] | None = None) -> LLMResponse:
+        extra = {"response_format": response_format} if response_format else {}
+        reply = self.client.chat(messages, **extra)  # a failed call raises LLMError, not counted
         self.calls += 1
         self.prompt_tokens += reply.prompt_tokens
         self.completion_tokens += reply.completion_tokens
@@ -120,11 +143,13 @@ class LLMClient:
         """Build a client from the `llm` section of the config."""
         return cls(**settings)
 
-    def chat(self, messages: list[dict[str, str]]) -> LLMResponse:
+    def chat(self, messages: list[dict[str, str]],
+             response_format: dict[str, Any] | None = None) -> LLMResponse:
         """Send a conversation to the model and return its reply.
 
         `messages` looks like:
             [{"role": "system", "content": "..."}, {"role": "user", "content": "..."}]
+        `response_format` (for example from json_schema_format) asks for a reply in that form.
 
         Raises LLMError with a clear message if anything goes wrong.
         """
@@ -133,6 +158,7 @@ class LLMClient:
             "messages": messages,
             "temperature": self.temperature,
             **self.extra_body,
+            **({"response_format": response_format} if response_format else {}),
         }
         url = f"{self.base_url}/chat/completions"
 
