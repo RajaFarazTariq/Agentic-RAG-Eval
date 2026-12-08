@@ -46,6 +46,58 @@ def llm_only_messages(question: str) -> list[dict[str, str]]:
     ]
 
 
+# The agentic steps (src/graph.py) ---------------------------------------------------------
+# Extra calls the answering model makes about its own search results. Tuned only on the dev
+# set, never on the test set.
+
+GRADE_SYSTEM_PROMPT = """You check search results before a question is answered from them.
+You get a QUESTION and numbered PASSAGES, each with its source. Decide:
+- "relevant": the numbers of the passages that state information the question asks for. A
+  passage is relevant only if it is about the university, organisation and programme that the
+  question names.
+- "complete": true if the relevant passages together contain everything the question asks for;
+  false if any part of it is missing.
+- "missing": when "complete" is false, a short description of the information still missing;
+  otherwise "".
+Reply with JSON only, in this form:
+{"reason": "<one sentence>", "relevant": [<passage numbers>], "complete": true | false, "missing": "<text>"}"""
+
+# The form of the grading reply, enforced by the server when it supports structured outputs.
+GRADE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "reason": {"type": "string"},
+        "relevant": {"type": "array", "items": {"type": "integer"}},
+        "complete": {"type": "boolean"},
+        "missing": {"type": "string"},
+    },
+    "required": ["reason", "relevant", "complete", "missing"],
+    "additionalProperties": False,
+}
+
+REWRITE_SYSTEM_PROMPT = """You write search queries for a search engine over university and HEC regulations.
+You get a QUESTION and the information still MISSING to answer it. Write one search query that
+would find the missing information: at most 15 words, naming the university or organisation and
+the programme if the question names them. Reply with the query only."""
+
+
+def grade_messages(question: str, results: list[SearchResult]) -> list[dict[str, str]]:
+    """Chat messages asking which passages are relevant and whether they are enough."""
+    user = f"QUESTION: {question}\n\nPASSAGES:\n\n{format_context(results)}"
+    return [
+        {"role": "system", "content": GRADE_SYSTEM_PROMPT},
+        {"role": "user", "content": user},
+    ]
+
+
+def rewrite_messages(question: str, missing: str) -> list[dict[str, str]]:
+    """Chat messages asking for a search query that finds the missing information."""
+    return [
+        {"role": "system", "content": REWRITE_SYSTEM_PROMPT},
+        {"role": "user", "content": f"QUESTION: {question}\n\nMISSING: {missing}"},
+    ]
+
+
 # The judge -------------------------------------------------------------------------------
 # A separate, stronger model grades each answer. It replies in JSON, reason first, so it
 # explains before it decides.

@@ -29,8 +29,8 @@ from src.config import PROJECT_ROOT, load_config
 from src.llm import CallCounter, LLMClient, LLMError
 from src.questions import Question, load_questions
 
-SYSTEMS = ("llm_only", "vanilla_rag", "rerank_rag")
-RETRIEVAL_SYSTEMS = frozenset({"vanilla_rag", "rerank_rag"})  # the systems that search the index
+SYSTEMS = ("llm_only", "vanilla_rag", "rerank_rag", "graded_rag")
+RETRIEVAL_SYSTEMS = frozenset({"vanilla_rag", "rerank_rag", "graded_rag"})  # systems that search
 WARM_UP = [{"role": "user", "content": "Reply with the single word: ready"}]
 
 
@@ -72,14 +72,23 @@ def build_system(name: str, config: dict[str, Any], llm: CallCounter
         if name == "vanilla_rag":
             return (lambda question: vanilla_rag(question, store, llm, top_k)), settings
 
-        from scripts.download_data import document_titles
-        from src.reranker import Reranker
+        reranker = None
+        if name == "rerank_rag" or config["agentic"]["rerank"]:
+            from scripts.download_data import document_titles
+            from src.reranker import Reranker
 
-        titles = document_titles() if config["index"]["add_document_title"] else None
-        reranker = Reranker.from_config(config["reranker"], titles=titles)
-        candidates = config["retrieval"]["rerank_candidates"]
-        return (lambda question: rerank_rag(question, store, reranker, llm, candidates, top_k)), {
-            **settings, "rerank_candidates": candidates, "reranker": dict(config["reranker"])}
+            titles = document_titles() if config["index"]["add_document_title"] else None
+            reranker = Reranker.from_config(config["reranker"], titles=titles)
+            settings.update(rerank_candidates=config["retrieval"]["rerank_candidates"],
+                            reranker=dict(config["reranker"]))
+        if name == "rerank_rag":
+            candidates = config["retrieval"]["rerank_candidates"]
+            return (lambda question: rerank_rag(question, store, reranker, llm, candidates, top_k)), settings
+
+        from src.graph import AgenticRAG, GraphSettings
+
+        return AgenticRAG(store, llm, reranker, GraphSettings.from_config(config)), {
+            **settings, "agentic": dict(config["agentic"])}
     raise ValueError(f"Unknown system {name!r}; choose from {SYSTEMS}")
 
 
@@ -111,6 +120,8 @@ def answer_record(q: Question, answer_fn: Callable[[str], Answer], llm: CallCoun
             retrieval_seconds=round(answer.retrieval_seconds, 3),
             finish_reason=answer.llm.finish_reason if answer.llm else "",
         )
+        if answer.trace:  # the graph's steps: searches, grades, rewritten queries
+            record["trace"] = answer.trace
     record.update(seconds=round(time.perf_counter() - start, 3), llm_calls=llm.calls,
                   prompt_tokens=llm.prompt_tokens, completion_tokens=llm.completion_tokens)
     return record
