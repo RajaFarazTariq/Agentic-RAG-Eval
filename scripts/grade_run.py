@@ -128,16 +128,19 @@ def main() -> None:
           f"({saved['run']['llm']['model']}) with {judge.client.model}\n")
     judge_info = {"model": judge.client.model, "base_url": judge.client.base_url,
                   "extra_body": judge.client.extra_body, "code_version": git_commit()}
-    rows = []
-    for record in saved["records"]:
+    records, rows = saved["records"], []
+    for i, record in enumerate(records):
         old = earlier.get(record["id"])
-        row = old if reusable(old, record) else grade_record(questions[record["id"]], record, judge)
+        new = not reusable(old, record)
+        row = grade_record(questions[record["id"]], record, judge) if new else old
         rows.append(row)
         print(f"{row['id']:9} {row['type']:13} {str(row['correctness']):10} "
               f"{str(row['faithfulness']):12} {row['correctness_reason'][:70]}", flush=True)
-        # Saved after every answer, so a stopped grading loses nothing: --resume continues it.
-        write_json(out, {"run": saved["run"], "judge": judge_info,
-                         "summary": summarize_run(rows), "rows": rows})
+        if new:  # saved after every new grade, so a stopped grading loses nothing: --resume continues it
+            ahead = [earlier[r["id"]] for r in records[i + 1:] if reusable(earlier.get(r["id"]), r)]
+            write_json(out, {"run": saved["run"], "judge": judge_info,
+                             "summary": summarize_run(rows + ahead), "rows": rows + ahead})
+    write_json(out, {"run": saved["run"], "judge": judge_info, "summary": summarize_run(rows), "rows": rows})
 
     print_summary(summarize_run(rows))
     print(f"\nSaved: {out}")

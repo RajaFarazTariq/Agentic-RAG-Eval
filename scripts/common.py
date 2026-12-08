@@ -2,6 +2,7 @@
 
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -11,11 +12,22 @@ def use_utf8_output() -> None:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 
-def write_json(path: Path, data: Any) -> None:
-    """Write a JSON file in one go (to a temporary name first), so it is never half-written."""
+def write_json(path: Path, data: Any, tries: int = 5) -> None:
+    """Write a JSON file in one go (to a temporary name first), so it is never half-written.
+
+    On Windows another program (an antivirus or the search indexer) can hold the file for a
+    moment, so the last step is tried a few times before giving up.
+    """
     temp = path.with_suffix(path.suffix + ".tmp")
     temp.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
-    temp.replace(path)
+    for attempt in range(tries):
+        try:
+            temp.replace(path)
+            return
+        except PermissionError:
+            if attempt == tries - 1:
+                raise
+            time.sleep(0.2 * 2 ** attempt)
 
 
 def quiet_model_loading() -> None:

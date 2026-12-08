@@ -1,7 +1,7 @@
 # Agentic-RAG-Eval
 An agentic RAG assistant built with LangGraph and small open LLMs. It grades its own retrieval, rewrites queries, checks its answers for hallucinations and refuses when the documents don't contain the answer. It is evaluated against baselines on a hand-built 100-question test set.
 
-**Status:** work in progress. The two baselines, LLM only and vanilla RAG, are evaluated on the test set (see [Results](#results)); the reranker and the agentic checks are being built.
+**Status:** work in progress. Three systems are evaluated on the test set: LLM only, vanilla RAG, and vanilla RAG + a reranker (see [Results](#results)). The agentic checks are being built.
 
 ## How it works
 
@@ -13,7 +13,9 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It grades its
 4. **Retrieve:** the question is embedded the same way, and the chunks closest in meaning (cosine similarity) are returned.
 5. **Answer:** the LLM (Qwen3, 4B or 8B) is instructed to answer only from those chunks and to cite each one by its number, like `[2]`. The code then turns each number into its source, `[document, p. N]`: a short number is easier for a small model to copy correctly than a long document name. If the chunks don't contain the answer, it should reply "I couldn't find this in the documents."
 
-**Planned additions:** a reranker, document grading with query rewriting, a hallucination check, and an evaluation comparing five systems at two model sizes.
+**Reranker:** the third system retrieves the 20 closest chunks instead of 3. A cross-encoder (BGE-reranker-v2-m3) then reads the question together with each of them, and only the 3 it scores best go to the LLM.
+
+**Planned additions:** document grading with query rewriting, a hallucination check, and an evaluation comparing five systems at two model sizes.
 
 ## Project structure
 
@@ -126,6 +128,8 @@ The 100-question test set, answered on Kaggle's 2 x T4 GPUs (vLLM 0.34.0, float1
 | LLM only | Qwen3-8B | **9%** | 11% | 0% | 0% | - | - | - | 6.7 s |
 | Vanilla RAG | Qwen3-4B | **75%** | 72% | 93% | 9% | 82% | 87% | 95% | 3.4 s |
 | Vanilla RAG | Qwen3-8B | **77%** | 76% | 80% | 6% | 89% | 87% | 91% | 3.1 s |
+| RAG + reranker | Qwen3-4B | **86%** | 86% | 87% | 5% | 93% | 92% | 96% | 3.5 s |
+| RAG + reranker | Qwen3-8B | **84%** | 86% | 73% | 2% | 91% | 92% | 95% | 3.0 s |
 
 Correct answers by question type:
 
@@ -135,11 +139,15 @@ Correct answers by question type:
 | LLM only | Qwen3-8B | 5 | 1 (+2 partial) | 2 (+1 partial) | 1 | 0 |
 | Vanilla RAG | Qwen3-4B | 38 (+1 partial) | 7 | 10 (+1 partial) | 6 | 14 |
 | Vanilla RAG | Qwen3-8B | 38 (+1 partial) | 7 | 13 | 7 (+3 partial) | 12 |
+| RAG + reranker | Qwen3-4B | 39 (+1 partial) | 10 | 14 | 10 (+1 partial) | 13 |
+| RAG + reranker | Qwen3-8B | 39 (+1 partial) | 10 | 14 | 10 (+2 partial) | 11 |
 
 - **Without documents, the models invent answers.** Both answered all 15 unanswerable questions with confident figures, and different ones: asked how many days a university has to pay out a refund under HEC's policy (the policy sets no such deadline), Qwen3-4B said 60 and Qwen3-8B 15. (The LLM-only prompt has no refusal instruction, since there is nothing to check against, so this is how a plain chatbot behaves.)
 - **Retrieval matters far more than model size:** it lifts accuracy from 5% to 75% (4B) and from 9% to 77% (8B), and factual questions from 1 and 5 to 38 of 40.
 - **What the bigger model adds:** both sizes see exactly the same passages, so the difference is reading. Qwen3-8B answered 4 more questions correctly than Qwen3-4B (3 of them table questions) and none fewer, and fewer of its answers made unsupported claims (89% vs 82% faithful). It also refused fewer unanswerable questions (12 vs 14 of 15).
-- **Multi-hop questions are the weak spot** (6 and 7 of 20). Their facts sit on two pages, often in two documents, and the top 3 passages often miss one: context recall is 65% for multi-hop questions against 100% for factual ones. Of the 17 answerable questions whose passages missed a source page, 16 were answered wrongly by both models. Those are the target for the reranker and for query rewriting.
+- **The reranker lifts accuracy to 86% with Qwen3-4B (from 75%) and 84% with Qwen3-8B (from 77%).** Both models see better passages: the answerable questions whose passages miss a source page fall from 17 to 10, and context recall rises from 87% to 92%. The gains are in the harder question types: paraphrase 7 → 10 for both models, table 10 → 14 (4B) and 13 → 14 (8B), multi-hop 6 → 10 (4B) and 7 → 10 (8B). Fewer answers make unsupported claims (faithfulness 82% → 93% for 4B, 89% → 91% for 8B). With the same passages, the two models now answer the same share of answerable questions (86%); Qwen3-4B's lead comes from refusing two more unanswerable ones. Reranking adds about 0.3 s per question on a T4, and the time per answer stayed about the same.
+- **A closer passage can also mislead.** With vanilla RAG, both models refused to give the weight of FAST-NUCES's admission test for undergraduate admission, which the documents don't state. The reranker moved a page of the MS handbook, where the test counts 50%, from rank 8 to rank 2, and both models then answered 50% for undergraduates, citing the undergraduate rules. Unanswerable questions refused fell from 14 to 13 (4B) and from 12 to 11 (8B). Checking that a passage really answers the question is the job of document grading.
+- **Multi-hop questions are the weak spot** (6 and 7 of 20 with vanilla RAG, 10 for both models with the reranker). Their facts sit on two pages, often in two documents, and the top 3 passages often miss one. With vanilla RAG, context recall is 65% for multi-hop questions against 100% for factual ones, and of the 17 answerable questions whose passages missed a source page, 16 were answered wrongly by both models. The reranker brings multi-hop recall to 72.5%, but 9 of the 10 questions whose passages still miss a page are multi-hop, and both models got 9 of those 10 wrong: one search for a two-part question often finds only one part. That is the target for query rewriting.
 - **Unsupported answers are mostly real errors,** such as a FAST-NUCES rule attributed to a page of NUST's handbook. That is the target for the hallucination check.
 
 The grades are the judge's own, not edited by hand. A hand check of a sample of them is planned, and its agreement rate will be reported.
@@ -154,6 +162,16 @@ Measured on the 15-question development set, not the final test set:
 | Document title + chunk text | **12 / 16** | **15 / 16** |
 
 Chunk text rarely names its institution, so a question like "At UET Lahore, ..." could not match on the name; adding the document title to each chunk's embedding fixes that. Questions that need two documents, and recognising questions the documents cannot answer, remain hard for retrieval alone: that is what the agentic steps are for. The results are identical on a Kaggle GPU and a laptop CPU.
+
+**Reranking.** A cross-encoder (BGE-reranker-v2-m3) reads the question together with each of the search's top 20 chunks (as document title + chunk, like the index) and re-orders them. `python -m scripts.check_retrieval --rerank` reproduces this:
+
+| Source pages found (of 16) | Search only | + Reranker |
+|---|---|---|
+| In the top 3 (what the LLM sees) | 12 | **14** |
+| In the top 5 | 13 | 14 |
+| In the top 10 | 15 | **16** |
+
+One multi-hop question's two pages moved from ranks 7 and 12 to 1 and 2. Keeping 5 passages instead of 3 added nothing, so the reranker system keeps 3, like vanilla RAG. The results are identical on a Kaggle GPU (half precision) and a laptop CPU.
 
 **Choosing the LLM.** Each candidate answered the dev questions from fixed passages (its evidence plus distractors, no search) on Kaggle's 2 x T4 GPUs, served by vLLM 0.34.0 in float16 with thinking switched off:
 
