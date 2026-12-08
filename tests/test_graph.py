@@ -8,7 +8,7 @@ import pytest
 from src.graph import AgenticRAG, GraphSettings, clean_query, parse_check, parse_grading
 from src.llm import CallCounter, LLMError, LLMResponse
 from src.prompts import (CHECK_SCHEMA, CHECK_SYSTEM_PROMPT, GRADE_SCHEMA, GRADE_SYSTEM_PROMPT,
-                         RAG_SYSTEM_PROMPT, REFUSAL, REWRITE_SYSTEM_PROMPT)
+                         RAG_SYSTEM_PROMPT, REFUSAL, REWRITE_SYSTEM_PROMPT, regenerate_messages)
 from src.search_result import SearchResult
 
 
@@ -161,7 +161,7 @@ def test_a_backed_answer_is_checked_once_and_kept():
 def test_an_unbacked_answer_is_written_again_with_the_claims_to_fix():
     model = ScriptedModel(grade=[grading([1], True)],
                           answer=["NUST requires 2.50 [1].", "NUST requires 3.00 [1]."],
-                          check=[checked("NUST requires 2.50"), checked()])
+                          check=[checked("NUST requires 2.50", reason="Passage 1 says 3.00."), checked()])
     answer, llm = run(model, FakeStore([NUST]), check_hallucination=True)
 
     assert steps(answer)[-4:] == ["generate", "check_hallucination", "generate", "check_hallucination"]
@@ -170,7 +170,9 @@ def test_an_unbacked_answer_is_written_again_with_the_claims_to_fix():
     second_try = model.calls[3][1]  # the answer conversation, continued
     assert [m["role"] for m in second_try] == ["system", "user", "assistant", "user"]
     assert second_try[2]["content"] == "NUST requires 2.50 [1]."
-    assert "- NUST requires 2.50" in second_try[3]["content"] and REFUSAL in second_try[3]["content"]
+    follow_up = second_try[3]["content"]
+    assert "- NUST requires 2.50" in follow_up and "The check's reason: Passage 1 says 3.00." in follow_up
+    assert REFUSAL not in follow_up  # the answer prompt already has the refusal rule
     assert answer.trace[-2]["attempt"] == 2
 
 
@@ -202,8 +204,15 @@ def test_a_failed_check_that_names_no_claim_passes_on_its_reason():
     model = ScriptedModel(grade=[grading([1], True)], answer=["2.50 [1].", "3.00 [1]."],
                           check=[failed, checked()])
     answer, _ = run(model, FakeStore([NUST]), check_hallucination=True)
-    assert "- The 2.50 is not in passage 1." in model.calls[3][1][3]["content"]
+    follow_up = model.calls[3][1][3]["content"]
+    assert "- a claim that the passages do not state" in follow_up
+    assert "The check's reason: The 2.50 is not in passage 1." in follow_up
     assert answer.text == "3.00 [nust_pg, p. 15]."
+
+
+def test_the_rewrite_request_leaves_out_an_empty_reason():
+    follow_up = regenerate_messages(QUESTION, [NUST], "2.50 [1].", ["2.50"], "  ")[-1]["content"]
+    assert "reason" not in follow_up and "- 2.50\nAnswer the question again" in follow_up
 
 
 def test_an_unusable_check_reply_is_asked_again_then_the_answer_is_kept():

@@ -15,7 +15,8 @@
   and says whether they answer the whole question and, if not, what is missing.
 - rewrite_query: one model call writes a search query for the missing part.
 - generate: the baselines' answer prompt, from the kept passages (src/baselines.answer_from).
-  After a failed check, the same conversation continues with the claims to fix.
+  After a failed check, the same conversation continues with the claims to fix and the
+  check's reason.
 - check_hallucination (system 5 only): one model call lists the answer's claims that its
   passages do not back. If there are any, generate writes the answer again (at most
   `max_generations` answers). The last answer is kept even if it still fails the check: the
@@ -179,6 +180,7 @@ class RAGState(TypedDict):
     generation_attempts: int
     supported: bool  # the check: is every claim of the answer backed by its passages?
     unsupported: list[str]  # the check: the claims to fix in the next answer
+    check_reason: str  # the check: why, passed on with the claims
     trace: Annotated[list[dict[str, Any]], operator.add]  # steps append instead of replacing
 
 
@@ -232,7 +234,8 @@ class AgenticRAG:
         start: RAGState = {"question": question, "query": question, "candidates": [],
                            "documents": [], "complete": False, "missing": "", "retrieval_attempts": 0,
                            "retrieval_seconds": 0.0, "answer": "", "reply": None,
-                           "generation_attempts": 0, "supported": True, "unsupported": [], "trace": []}
+                           "generation_attempts": 0, "supported": True, "unsupported": [],
+                           "check_reason": "", "trace": []}
         state = self.graph.invoke(start)
         return Answer(question=question, text=state["answer"], citations=extract_citations(state["answer"]),
                       sources=self.shown(state) if state["reply"] else [], llm=state["reply"],
@@ -325,7 +328,7 @@ class AgenticRAG:
         messages = None
         if attempt > 1:
             messages = regenerate_messages(state["question"], passages, state["reply"].text,
-                                           state["unsupported"])
+                                           state["unsupported"], state["check_reason"])
         answer = answer_from(state["question"], passages, self.llm, messages=messages)
         return {"answer": answer.text, "reply": answer.llm, "generation_attempts": attempt,
                 "trace": [{"step": "generate", "passages": len(passages), "attempt": attempt}]}
@@ -341,9 +344,9 @@ class AgenticRAG:
                 "unsupported": check.unsupported, "reason": check.reason}
         if problem:
             step["fallback"] = problem
-        claims = check.unsupported or [check.reason or NO_CLAIM_NAMED]
+        claims = check.unsupported or [NO_CLAIM_NAMED]
         return {"supported": check.supported, "unsupported": [] if check.supported else claims,
-                "trace": [step]}
+                "check_reason": check.reason, "trace": [step]}
 
     def check(self, question: str, passages: list[SearchResult], answer: str) -> tuple[Check, str]:
         """Ask the model to check the answer (again if its reply is unusable).

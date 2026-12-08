@@ -133,10 +133,12 @@ CHECK_SCHEMA = {
     "additionalProperties": False,
 }
 
-REGENERATE_PROMPT = """A check of your answer found claims that the passages do not support:
+# No refusal line here: the answer prompt already has one, and repeated as the last words the
+# model read, a small model added it to the end of a right answer (dev set, first try).
+REGENERATE_PROMPT = """A check of your answer against the passages found claims that they do not support:
 {claims}
-Answer the question again. Use only facts stated in the passages and cite each one. If the
-passages do not contain the answer, reply with exactly: {refusal}"""
+{reason}Answer the question again, correcting these claims. Use only facts stated in the
+passages and cite each one."""
 
 
 def grade_messages(question: str, results: list[SearchResult]) -> list[dict[str, str]]:
@@ -169,12 +171,14 @@ def check_messages(question: str, results: list[SearchResult], answer: str) -> l
 
 
 def regenerate_messages(question: str, results: list[SearchResult], previous: str,
-                        unsupported: list[str]) -> list[dict[str, str]]:
-    """The answer conversation, continued: the first answer, then the claims to fix."""
+                        unsupported: list[str], reason: str = "") -> list[dict[str, str]]:
+    """The answer conversation, continued: the first answer, then the claims to fix and the
+    check's reason, so the model learns why they are wrong, not only which they are."""
     claims = "\n".join(f"- {claim}" for claim in unsupported)
+    why = f"The check's reason: {reason.strip()}\n" if reason.strip() else ""
     return rag_messages(question, results) + [
         {"role": "assistant", "content": previous},
-        {"role": "user", "content": REGENERATE_PROMPT.format(claims=claims, refusal=REFUSAL)},
+        {"role": "user", "content": REGENERATE_PROMPT.format(claims=claims, reason=why)},
     ]
 
 
