@@ -1,0 +1,38 @@
+{
+  "vllm": "0.35.0",
+  "gpus": [
+    "Tesla T4, 7.5",
+    "Tesla T4, 7.5"
+  ],
+  "extra_body": {
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    },
+    "max_tokens": 512
+  },
+  "questions": "dev",
+  "results": [
+    {
+      "model": "Qwen/Qwen3-4B",
+      "gpus": 1,
+      "mode": "normal",
+      "startup_seconds": 175,
+      "problems": [],
+      "gpu_memory_utilization": 0.9,
+      "files": {
+        "graded_rag": "15 answers, 0 errors"
+      }
+    },
+    {
+      "model": "Qwen/Qwen3-8B",
+      "gpus": 2,
+      "mode": "normal",
+      "startup_seconds": 250,
+      "problems": [],
+      "gpu_memory_utilization": 0.85,
+      "files": {
+        "graded_rag": "15 answers, 0 errors"
+      }
+    }
+  ]
+}

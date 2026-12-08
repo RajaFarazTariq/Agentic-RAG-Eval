@@ -52,15 +52,26 @@ def llm_only_messages(question: str) -> list[dict[str, str]]:
 
 GRADE_SYSTEM_PROMPT = """You check search results before a question is answered from them.
 You get a QUESTION and numbered PASSAGES, each with its source. Decide:
-- "relevant": the numbers of the passages that state information the question asks for. A
+- "relevant": the numbers of the passages that state a fact needed to answer the question. A
   passage is relevant only if it is about the university, organisation and programme that the
   question names.
-- "complete": true if the relevant passages together contain everything the question asks for;
-  false if any part of it is missing.
-- "missing": when "complete" is false, a short description of the information still missing;
-  otherwise "".
+- "complete": true if the relevant passages together state every fact needed to answer the
+  question. The facts may sit in different passages: a comparison or conclusion that follows
+  from them does not have to be written anywhere. Passages that disagree are not missing
+  information.
+- "missing": when "complete" is false, the fact that is still missing, with the university or
+  organisation it is about; otherwise "".
 Reply with JSON only, in this form:
-{"reason": "<one sentence>", "relevant": [<passage numbers>], "complete": true | false, "missing": "<text>"}"""
+{"reason": "<one sentence>", "relevant": [<passage numbers>], "complete": true | false, "missing": "<text>"}
+
+Two examples, about made-up universities:
+QUESTION: Which allows more absences, Riverside University or Lakeside College?
+PASSAGES: [1] Riverside University: a student may miss up to 10% of classes. [2] Lakeside College:
+a student may miss up to 15% of classes. [3] Lakeside College: hostel visiting hours.
+Reply: {"reason": "Passages 1 and 2 give both limits, so they can be compared.", "relevant": [1, 2], "complete": true, "missing": ""}
+QUESTION: the same. PASSAGES: [1] Riverside University: a student may miss up to 10% of classes.
+[2] Lakeside College: hostel visiting hours.
+Reply: {"reason": "Riverside's limit is given, Lakeside's is not.", "relevant": [1], "complete": false, "missing": "Lakeside College's limit on missed classes"}"""
 
 # The form of the grading reply, enforced by the server when it supports structured outputs.
 GRADE_SCHEMA = {
@@ -76,9 +87,15 @@ GRADE_SCHEMA = {
 }
 
 REWRITE_SYSTEM_PROMPT = """You write search queries for a search engine over university and HEC regulations.
-You get a QUESTION and the information still MISSING to answer it. Write one search query that
-would find the missing information: at most 15 words, naming the university or organisation and
-the programme if the question names them. Reply with the query only."""
+You get a QUESTION and the information still MISSING to answer it. Write one search query of at
+most 15 words that looks for the MISSING information only. Name the university, organisation or
+policy that the missing information is about, exactly as the MISSING text or the QUESTION writes
+it, and never add any other name.
+Example, about made-up universities:
+QUESTION: Which allows more absences, Riverside University or Lakeside College?
+MISSING: Lakeside College's limit on missed classes
+Query: Lakeside College limit on missed classes
+Reply with the query only."""
 
 
 def grade_messages(question: str, results: list[SearchResult]) -> list[dict[str, str]]:
