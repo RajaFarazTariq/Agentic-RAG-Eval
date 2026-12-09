@@ -1,6 +1,7 @@
-"""Tests for src/questions.py and for the question sets themselves (dev set and test set)."""
+"""Tests for src/questions.py and for the question sets themselves (dev, test and routing sets)."""
 
 import json
+import re
 from collections import Counter
 from functools import cache
 
@@ -9,11 +10,13 @@ import pytest
 from scripts.download_data import read_sources
 from src.config import PROJECT_ROOT, load_config
 from src.ingest import clean_text, load_pdf
+from src.prompts import ROUTE_SYSTEM_PROMPT
 from src.questions import Question, Source, load_questions, validate_questions
 
 CONFIG = load_config()
 DEV_SET = PROJECT_ROOT / CONFIG["data"]["dev_set"]
 TEST_SET = PROJECT_ROOT / CONFIG["data"]["test_set"]
+ROUTING_SET = PROJECT_ROOT / CONFIG["data"]["routing_set"]
 RAW_DIR = PROJECT_ROOT / CONFIG["data"]["raw_dir"]
 QUESTION_SETS = pytest.mark.parametrize("path", [DEV_SET, TEST_SET], ids=["dev", "test"])
 
@@ -51,6 +54,7 @@ def test_validate_accepts_a_good_set():
 @pytest.mark.parametrize("change, problem", [
     ({"type": "guess"}, "unknown type"),
     ({"type": "unanswerable"}, "must have no sources"),
+    ({"type": "off_topic"}, "must have no sources"),
     ({"sources": ()}, "at least one source"),
     ({"type": "multi_hop"}, "at least two sources"),
     ({"reference_answer": " "}, "empty"),
@@ -97,6 +101,17 @@ def test_dev_and_test_sets_share_no_ids_or_questions():
     dev, test = load_questions(DEV_SET), load_questions(TEST_SET)
     assert not {q.id for q in dev} & {q.id for q in test}
     assert not {q.question.casefold() for q in dev} & {q.question.casefold() for q in test}
+
+
+def test_the_routing_set_mixes_off_topic_messages_with_questions_the_documents_lack():
+    routing = load_questions(ROUTING_SET)
+    assert validate_questions(routing) == []
+    assert Counter(q.type for q in routing) == {"off_topic": 10, "unanswerable": 5}
+    others = load_questions(DEV_SET) + load_questions(TEST_SET)
+    assert not {q.id for q in routing} & {q.id for q in others}
+    # The router is not checked on the examples its own prompt shows it.
+    examples = re.findall(r"MESSAGE: (.*)", ROUTE_SYSTEM_PROMPT)
+    assert len(examples) == 2 and not {e.casefold() for e in examples} & {q.question.casefold() for q in routing}
 
 
 @cache

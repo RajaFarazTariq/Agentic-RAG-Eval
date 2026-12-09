@@ -47,8 +47,44 @@ def llm_only_messages(question: str) -> list[dict[str, str]]:
 
 
 # The agentic steps (src/graph.py) ---------------------------------------------------------
-# Extra calls the answering model makes about its own search results and answers. Tuned only
-# on the dev set, never on the test set.
+# Extra calls the answering model makes about the question, its own search results and its
+# answers. Tuned only on the dev set, never on the test set.
+
+ROUTE_SYSTEM_PROMPT = """You decide how a message to an assistant for university and HEC regulations is answered.
+- "documents": the message asks about universities, colleges, HEC, degrees, programmes,
+  admissions, fees, scholarships, hostels, exams, grades, attendance, students or staff, or any
+  other rule or policy of education, even about a university the documents may not cover. When
+  in doubt, choose "documents".
+- "direct": the message has nothing to do with education, for example a greeting, thanks, small
+  talk, general knowledge or arithmetic.
+Reply with JSON only, in this form:
+{"reason": "<one sentence>", "route": "documents" | "direct"}
+
+Two examples, the first about a made-up university:
+MESSAGE: Can a Riverside University student repeat a failed course?
+Reply: {"reason": "It asks about a university's rule on failed courses.", "route": "documents"}
+MESSAGE: What is the boiling point of water?
+Reply: {"reason": "It is general knowledge, not about education.", "route": "direct"}"""
+
+# The form of the routing reply, enforced by the server when it supports structured outputs.
+ROUTE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "reason": {"type": "string"},
+        "route": {"type": "string", "enum": ["documents", "direct"]},
+    },
+    "required": ["reason", "route"],
+    "additionalProperties": False,
+}
+
+DIRECT_SYSTEM_PROMPT = """You are an assistant for questions about university and HEC regulations in Pakistan.
+This message is not about those regulations. Reply briefly and politely, in at most 2
+sentences. Do not state any rule, fee or date of a university or of HEC."""
+
+# Added by the code (not the model) after every direct answer, so the user always learns that
+# the reply has no sources, and what the assistant is for.
+DIRECT_NOTE = ("This reply is not from the documents. Ask me about university or HEC regulations, "
+               "and I will answer from the official documents with page citations.")
 
 GRADE_SYSTEM_PROMPT = """You check search results before a question is answered from them.
 You get a QUESTION and numbered PASSAGES, each with its source. Decide:
@@ -139,6 +175,22 @@ REGENERATE_PROMPT = """A check of your answer against the passages found claims 
 {claims}
 {reason}Answer the question again, correcting these claims. Use only facts stated in the
 passages and cite each one."""
+
+
+def route_messages(question: str) -> list[dict[str, str]]:
+    """Chat messages asking whether a question is about the documents' subject or off-topic."""
+    return [
+        {"role": "system", "content": ROUTE_SYSTEM_PROMPT},
+        {"role": "user", "content": f"MESSAGE: {question}"},
+    ]
+
+
+def direct_messages(question: str) -> list[dict[str, str]]:
+    """Chat messages for a short reply to an off-topic message, without any documents."""
+    return [
+        {"role": "system", "content": DIRECT_SYSTEM_PROMPT},
+        {"role": "user", "content": question},
+    ]
 
 
 def grade_messages(question: str, results: list[SearchResult]) -> list[dict[str, str]]:

@@ -5,6 +5,7 @@ data:
   raw_dir: "data/raw"                    # downloaded PDFs (listed in data/sources.csv)
   dev_set: "data/eval/dev.jsonl"         # for testing and tuning by hand
   test_set: "data/eval/questions.jsonl"  # scored runs only, never tuned on
+  routing_set: "data/eval/routing.jsonl" # checks agentic_rag's router; not graded
 
 chunking:
   chunk_words: 200                       # words per chunk
@@ -57,6 +58,9 @@ retrieval:
 
 agentic:                                 # systems 4 and 5, graded_rag and agentic_rag (src/graph.py);
                                          # each step can be switched off for the ablation
+  route_question: true                   # agentic_rag only: the LLM first decides whether the
+                                         # question is about university and HEC rules; other
+                                         # messages get a short reply without a search
   rerank: true                           # re-order each search with the reranker, as system 3
   grade_documents: true                  # the LLM keeps the relevant passages and says whether
                                          # they answer the whole question
@@ -65,5 +69,5 @@ agentic:                                 # systems 4 and 5, graded_rag and agent
   check_hallucination: true              # agentic_rag only: the LLM checks that the passages back
                                          # every claim of its answer, and writes it again if not
   max_generations: 2                     # answers per question, the first one included
-  json_schema: true                      # ask the server to enforce the JSON form of the grading
-                                         # and check replies
+  json_schema: true                      # ask the server to enforce the JSON form of the routing,
+                                         # grading and check replies

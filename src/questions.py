@@ -3,6 +3,9 @@
 Each question has a type, a reference answer, and the sources that support it:
 the document, the PDF page and the exact evidence text from that page.
 Unanswerable questions have no sources: the right behaviour is to refuse.
+Off-topic messages (only in data/eval/routing.jsonl, which checks system 5's router) have no
+sources either: they are not about university rules at all, so the right behaviour is a short
+reply without searching.
 """
 
 from __future__ import annotations
@@ -12,7 +15,8 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-QUESTION_TYPES = ("factual", "multi_hop", "table", "unanswerable", "paraphrase")
+QUESTION_TYPES = ("factual", "multi_hop", "table", "unanswerable", "paraphrase", "off_topic")
+NO_SOURCES = ("unanswerable", "off_topic")  # nothing in the documents answers these
 
 
 @dataclass(frozen=True)
@@ -67,9 +71,9 @@ def validate_questions(questions: list[Question]) -> list[str]:
     for q in questions:
         if q.type not in QUESTION_TYPES:
             problems.append(f"{q.id}: unknown type '{q.type}'")
-        if q.type == "unanswerable" and q.sources:
-            problems.append(f"{q.id}: unanswerable questions must have no sources")
-        if q.type != "unanswerable" and not q.sources:
+        if q.type in NO_SOURCES and q.sources:
+            problems.append(f"{q.id}: {q.type} questions must have no sources")
+        if q.type not in NO_SOURCES and not q.sources:
             problems.append(f"{q.id}: needs at least one source")
         if q.type == "multi_hop" and len(q.sources) < 2:
             problems.append(f"{q.id}: multi-hop questions need at least two sources")

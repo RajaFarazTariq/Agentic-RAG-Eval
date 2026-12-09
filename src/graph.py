@@ -1,6 +1,10 @@
 """Systems 4 and 5: agentic RAG as a LangGraph graph.
 
-    START -> retrieve -> rerank -> grade_documents --(enough)--> generate -> check_hallucination -> END
+    START -> route_question --(off-topic)--> direct_answer -> END
+                |
+      (about the documents)
+                v
+             retrieve -> rerank -> grade_documents --(enough)--> generate -> check_hallucination -> END
                ^                        |                           ^                |
                |          (not enough, searches left)               +----------------+
                |                        v                    (a claim not backed, tries left)
@@ -8,6 +12,12 @@
 
     No searches left: generate from what was found, or refuse (-> END) if nothing was.
 
+- route_question (system 5 only): one model call decides whether the question is about
+  university and HEC rules ("documents") or off-topic ("direct"), for example a greeting.
+  When in doubt, or if the reply is unusable, the question goes to the documents.
+- direct_answer: one model call replies briefly to an off-topic message without searching,
+  and a fixed note says that the reply is not from the documents. It is not checked: there
+  are no passages to check it against.
 - retrieve: search the index (`rerank_candidates` passages with the reranker, else `top_k`).
   A second search skips the passages already kept.
 - rerank: the cross-encoder keeps the `top_k` best for the current search query (as system 3).
@@ -26,7 +36,8 @@
 When the passages are still not enough after the last search but some are relevant, the graph
 answers from them: the answer prompt itself tells the model to refuse if they don't contain the
 answer. Each step can be switched off in the `agentic` section of the config (for the ablation).
-System 4 (graded_rag) is this graph without check_hallucination; system 5 (agentic_rag) has it.
+System 4 (graded_rag) is this graph without route_question and check_hallucination; system 5
+(agentic_rag) has both.
 """
 
 from __future__ import annotations
@@ -43,8 +54,9 @@ from src.baselines import Answer, answer_from
 from src.citations import extract_citations
 from src.evaluate import is_refusal
 from src.llm import CallCounter, LLMResponse, json_object, json_schema_format
-from src.prompts import (CHECK_SCHEMA, GRADE_SCHEMA, REFUSAL, check_messages, grade_messages,
-                         regenerate_messages, rewrite_messages)
+from src.prompts import (CHECK_SCHEMA, DIRECT_NOTE, GRADE_SCHEMA, REFUSAL, ROUTE_SCHEMA,
+                         check_messages, direct_messages, grade_messages, regenerate_messages,
+                         rewrite_messages, route_messages)
 from src.search_result import SearchResult
 
 if TYPE_CHECKING:  # only for type hints: keeps the search libraries out of this import
@@ -54,6 +66,7 @@ if TYPE_CHECKING:  # only for type hints: keeps the search libraries out of this
 NOTHING_RELEVANT = "everything: none of the passages found so far is relevant"
 MAX_QUERY_WORDS = 40  # a longer "query" is the model talking, not a search
 NO_CLAIM_NAMED = "a claim that the passages do not state"  # when the check names none
+ROUTES = ("documents", "direct")  # the router's choices: search, or answer an off-topic message
 
 
 @dataclass(frozen=True)
@@ -62,13 +75,14 @@ class GraphSettings:
 
     top_k: int = 3  # passages per search that reach the grader (and the answer)
     rerank_candidates: int = 20  # passages a search returns for the reranker to re-order
+    route_question: bool = False  # system 5: answer off-topic messages without searching
     grade_documents: bool = True
     rewrite_query: bool = True
     max_retrievals: int = 2  # searches per question, the first one included
     check_hallucination: bool = False  # system 5: check the answer against its passages
     max_generations: int = 2  # answers per question, the first one included
-    json_schema: bool = True  # ask the server to enforce the form of the grading and check replies
-    json_attempts: int = 2  # how often to ask when a grading or check reply is unusable
+    json_schema: bool = True  # ask the server to enforce the form of the JSON replies
+    json_attempts: int = 2  # how often to ask when a routing, grading or check reply is unusable
 
     def __post_init__(self) -> None:
         if self.rewrite_query and not self.grade_documents:
@@ -80,10 +94,19 @@ class GraphSettings:
     def from_config(cls, config: dict[str, Any]) -> GraphSettings:
         agentic, retrieval = config["agentic"], config["retrieval"]
         return cls(top_k=retrieval["top_k"], rerank_candidates=retrieval["rerank_candidates"],
+                   route_question=agentic["route_question"],
                    grade_documents=agentic["grade_documents"], rewrite_query=agentic["rewrite_query"],
                    max_retrievals=agentic["max_retrievals"],
                    check_hallucination=agentic["check_hallucination"],
                    max_generations=agentic["max_generations"], json_schema=agentic["json_schema"])
+
+
+@dataclass(frozen=True)
+class Route:
+    """The router's decision about a question."""
+
+    route: str  # "documents" (search them) or "direct" (an off-topic message)
+    reason: str
 
 
 @dataclass(frozen=True)
@@ -112,6 +135,15 @@ def as_bool(value: Any, name: str) -> bool:
     if not isinstance(value, bool):
         raise ValueError(f"'{name}' is not true or false: {value!r}")
     return value
+
+
+def parse_route(text: str) -> Route:
+    """Read and check the router's JSON reply. Raises ValueError if it is unusable."""
+    data = json_object(text)
+    route = data.get("route")
+    if not isinstance(route, str) or route.strip().lower() not in ROUTES:
+        raise ValueError(f"'route' is not one of {ROUTES}: {route!r}")
+    return Route(route=route.strip().lower(), reason=str(data.get("reason") or ""))
 
 
 def parse_grading(text: str, passages: int) -> Grading:
@@ -168,6 +200,7 @@ class RAGState(TypedDict):
     """Everything the steps share. Each step returns only the fields it changes."""
 
     question: str  # the user's question, never changed
+    route: str  # the router: "documents" or "direct"
     query: str  # what the next search uses; rewrite_query changes it
     candidates: list[SearchResult]  # the latest search's passages, not graded yet
     documents: list[SearchResult]  # passages kept so far (graded relevant)
@@ -200,7 +233,14 @@ class AgenticRAG:
         graph = StateGraph(RAGState)
         graph.add_node("retrieve", self.retrieve)
         graph.add_node("generate", self.generate)
-        graph.add_edge(START, "retrieve")
+        if self.settings.route_question:
+            graph.add_node("route_question", self.route_question)
+            graph.add_node("direct_answer", self.direct_answer)
+            graph.add_edge(START, "route_question")
+            graph.add_conditional_edges("route_question", self.after_routing, ["retrieve", "direct_answer"])
+            graph.add_edge("direct_answer", END)
+        else:
+            graph.add_edge(START, "retrieve")
         if self.settings.check_hallucination:
             graph.add_node("check_hallucination", self.check_hallucination)
             graph.add_conditional_edges("generate", self.after_generating, ["check_hallucination", END])
@@ -231,8 +271,9 @@ class AgenticRAG:
 
     def __call__(self, question: str) -> Answer:
         """Run one question through the graph."""
-        start: RAGState = {"question": question, "query": question, "candidates": [],
-                           "documents": [], "complete": False, "missing": "", "retrieval_attempts": 0,
+        start: RAGState = {"question": question, "route": "documents", "query": question,
+                           "candidates": [], "documents": [], "complete": False, "missing": "",
+                           "retrieval_attempts": 0,
                            "retrieval_seconds": 0.0, "answer": "", "reply": None,
                            "generation_attempts": 0, "supported": True, "unsupported": [],
                            "check_reason": "", "trace": []}
@@ -246,6 +287,41 @@ class AgenticRAG:
         return state["documents"] if self.settings.grade_documents else state["candidates"]
 
     # The steps ------------------------------------------------------------------------------
+
+    def route_question(self, state: RAGState) -> dict[str, Any]:
+        """Decide whether to search the documents or answer an off-topic message directly."""
+        route, problem = self.route(state["question"])
+        step = {"step": "route_question", "route": route.route, "reason": route.reason}
+        if problem:
+            step["fallback"] = problem
+        return {"route": route.route, "trace": [step]}
+
+    def route(self, question: str) -> tuple[Route, str]:
+        """Ask the model for the route (again if its reply is unusable).
+
+        If it never gives a usable reply, the question goes to the documents, as in the
+        system without routing. The second value says why.
+        """
+        form = json_schema_format("route", ROUTE_SCHEMA) if self.settings.json_schema else None
+        problem = ""
+        for _ in range(self.settings.json_attempts):
+            reply = self.llm.chat(route_messages(question), response_format=form)
+            try:
+                return parse_route(reply.text), ""
+            except ValueError as err:
+                problem = f"unusable route reply ({err}): {reply.text[:200]}"
+        return Route("documents", ""), problem
+
+    def after_routing(self, state: RAGState) -> str:
+        """The conditional edge after routing: search, or answer directly."""
+        return "direct_answer" if state["route"] == "direct" else "retrieve"
+
+    def direct_answer(self, state: RAGState) -> dict[str, Any]:
+        """Reply to an off-topic message without the documents, and say so."""
+        reply = self.llm.chat(direct_messages(state["question"]))
+        text = reply.text.strip()
+        answer = f"{text}\n\n{DIRECT_NOTE}" if text else DIRECT_NOTE
+        return {"answer": answer, "reply": reply, "trace": [{"step": "direct_answer"}]}
 
     def retrieve(self, state: RAGState) -> dict[str, Any]:
         """Search with the current query, skipping passages already kept."""
