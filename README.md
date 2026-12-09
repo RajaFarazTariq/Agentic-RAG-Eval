@@ -203,6 +203,17 @@ The tuning worked where it was aimed: the comparison question is no longer searc
 
 The check passed 23 of the 26 answers it read (21 of them correct and backed by their passages) and flagged 3. Two of those were the judge's own unsupported findings: Qwen3-4B placing day 21 past the 30-day refund band (the check's reason said exactly that: 21 days is before the 30th day) and a sentence about which programmes a NUST rule covers. The third was Qwen3-8B giving both NUST probation limits as if both applied. The rewrite fixed neither wrong answer: it was shown the flagged claims but not the check's reason, and gave the same wrong answers again. On the third, Qwen3-4B dropped the flagged sentence but ended its right answer with the refusal sentence, which the follow-up message had just repeated, so it was scored as a refusal. The check missed one mistake (Qwen3-8B's 100% LUMS refund). So the follow-up message now gives the check's reason with the claims, and no longer repeats the refusal sentence, which the answer prompt already contains. The first try's answers and grades are in `results/dev/first_check/`.
 
+**Answer checking (system 5), tuned.** The same dev run with the new follow-up message:
+
+| Dev set, 15 questions | Qwen3-4B, system 4 | Qwen3-4B, system 5 | Qwen3-8B, system 4 | Qwen3-8B, system 5 |
+|---|---|---|---|---|
+| Correct | 13 | 15 | 13 | 14 |
+| Answers supported by their passages | 85% | 100% | 92% | 92% |
+| Model calls per question | 2.6 | 3.7 | 2.5 | 3.5 |
+| Seconds per question | 9.2 | 14.1 | 7.4 | 12.2 |
+
+The check flagged the same three answers as in the first try, and this time every rewrite fixed its answer. Qwen3-4B now places day 21 inside the 30-day band (50% refunded), and replaces the unsupported sentence about programmes without adding the refusal sentence. Qwen3-8B now gives the 2.00 limit and says that the 2.50 page does not state that it covers engineering or science programmes. The second check still failed that last answer, which the judge grades correct: keeping the second answer rather than refusing saved it. One of Qwen3-4B's 15 is the judge again: its FAST-NUCES-versus-Punjab answer is word for word the one it failed twice before, so system 5 really gains one question for each model. The check still misses Qwen3-8B's 100% LUMS refund. Up to the check, both runs took system 4's steps; on one question the reranker (half precision on the GPU) placed different passages second and third, but the grader kept only the first, as before. Each question costs one more model call and about 5 s on a T4. This ends the tuning on the dev set: the test set will show whether the gain holds.
+
 **Choosing the LLM.** Each candidate answered the dev questions from fixed passages (its evidence plus distractors, no search) on Kaggle's 2 x T4 GPUs, served by vLLM 0.34.0 in float16 with thinking switched off:
 
 | Model | Starts on a T4 | Speed | Right page cited | Unanswerable refused | Correct (checked by hand) |
