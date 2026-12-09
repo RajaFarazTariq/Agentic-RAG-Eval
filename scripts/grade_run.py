@@ -42,20 +42,31 @@ def match_questions(records: list[dict[str, Any]], questions: list[Question]) ->
     return {r["id"]: by_id[r["id"]] for r in records}
 
 
-def grade_record(q: Question, record: dict[str, Any], judge: Judge) -> dict[str, Any]:
-    """Code scores and judge grades for one answer (an answer the run failed on is not judged)."""
+# What the judge decided about an answer: the only part of a row kept by --resume.
+JUDGE_FIELDS = ("correctness", "correctness_by", "correctness_reason", "faithfulness",
+                "unsupported_claims", "judge_tokens")
+
+
+def code_row(q: Question, record: dict[str, Any]) -> dict[str, Any]:
+    """One answer's row without the judge's grades: code scores, and the run's time and costs."""
     retrieved = record["retrieved"]
     scores = code_scores(q, record["answer"], [(doc, int(page)) for doc, page in record["citations"]],
                          None if retrieved is None else [(h["doc"], int(h["page"])) for h in retrieved])
-    row: dict[str, Any] = {
+    return {
         "id": q.id, "type": q.type, "question": q.question, "answer": record["answer"],
         "error": record["error"], "scores": scores, "correctness": None, "correctness_by": "",
         "correctness_reason": "", "faithfulness": None, "unsupported_claims": [],
         "judge_tokens": 0, "seconds": record["seconds"], "llm_calls": record["llm_calls"],
         "prompt_tokens": record["prompt_tokens"], "completion_tokens": record["completion_tokens"],
     }
+
+
+def grade_record(q: Question, record: dict[str, Any], judge: Judge) -> dict[str, Any]:
+    """Code scores and judge grades for one answer (an answer the run failed on is not judged)."""
+    row = code_row(q, record)
     if record["error"]:
         return row
+    retrieved = record["retrieved"]
     passages = None if retrieved is None else [
         SearchResult(h["id"], h["text"], h["score"], {"doc_name": h["doc"], "page": h["page"]})
         for h in retrieved]
@@ -75,6 +86,15 @@ def reusable(old: dict[str, Any] | None, record: dict[str, Any]) -> bool:
     """An earlier grade can be kept if it graded this same answer and the judge did not fail."""
     return (old is not None and old["answer"] == record["answer"] and not record["error"]
             and ERROR not in (old["correctness"], old["faithfulness"]))
+
+
+def reuse_grades(old: dict[str, Any], q: Question, record: dict[str, Any]) -> dict[str, Any]:
+    """The earlier row's judge grades, with this record's code scores, time and costs.
+
+    The same answer can come from a newer run (with another time and number of model calls),
+    so only the judge's verdicts are kept.
+    """
+    return {**code_row(q, record), **{key: old[key] for key in JUDGE_FIELDS}}
 
 
 def percent(value: float | None) -> str:
@@ -103,7 +123,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Grade a saved run and print its summary.")
     parser.add_argument("run", type=Path, help="answers file written by scripts.run_system")
     parser.add_argument("--resume", action="store_true",
-                        help="keep grades from an earlier grading of the same answers")
+                        help="keep the judge's grades from an earlier grading of the same answers "
+                             "(times, model calls and code scores always come from the run file)")
     parser.add_argument(
         "--set", action="append", default=[], metavar="KEY=VALUE",
         help="change a setting, e.g. --set judge.extra_body={reasoning_effort: medium} (repeatable)",
@@ -130,14 +151,15 @@ def main() -> None:
                   "extra_body": judge.client.extra_body, "code_version": git_commit()}
     records, rows = saved["records"], []
     for i, record in enumerate(records):
-        old = earlier.get(record["id"])
+        old, q = earlier.get(record["id"]), questions[record["id"]]
         new = not reusable(old, record)
-        row = grade_record(questions[record["id"]], record, judge) if new else old
+        row = grade_record(q, record, judge) if new else reuse_grades(old, q, record)
         rows.append(row)
         print(f"{row['id']:9} {row['type']:13} {str(row['correctness']):10} "
               f"{str(row['faithfulness']):12} {row['correctness_reason'][:70]}", flush=True)
         if new:  # saved after every new grade, so a stopped grading loses nothing: --resume continues it
-            ahead = [earlier[r["id"]] for r in records[i + 1:] if reusable(earlier.get(r["id"]), r)]
+            ahead = [reuse_grades(earlier[r["id"]], questions[r["id"]], r) for r in records[i + 1:]
+                     if reusable(earlier.get(r["id"]), r)]
             write_json(out, {"run": saved["run"], "judge": judge_info,
                              "summary": summarize_run(rows + ahead), "rows": rows + ahead})
     write_json(out, {"run": saved["run"], "judge": judge_info, "summary": summarize_run(rows), "rows": rows})

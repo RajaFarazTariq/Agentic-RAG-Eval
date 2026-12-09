@@ -16,7 +16,7 @@
       "model": "Qwen/Qwen3-4B",
       "gpus": 1,
       "mode": "normal",
-      "startup_seconds": 190,
+      "startup_seconds": 180,
       "problems": [],
       "gpu_memory_utilization": 0.9,
       "files": {
@@ -27,7 +27,7 @@
       "model": "Qwen/Qwen3-8B",
       "gpus": 2,
       "mode": "normal",
-      "startup_seconds": 270,
+      "startup_seconds": 260,
       "problems": [],
       "gpu_memory_utilization": 0.85,
       "files": {

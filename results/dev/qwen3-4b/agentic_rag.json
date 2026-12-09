@@ -4,7 +4,7 @@
   "retrieval": true,
   "top_k": 3,
   "index": {
-   "built_at": "2026-12-08T23:47:44+00:00",
+   "built_at": "2026-12-09T15:26:18+00:00",
    "embeddings": {
     "model_name": "BAAI/bge-m3",
     "revision": "5617a9f61b028005a4858fdac845db406aefb181",
@@ -33,6 +33,7 @@
    "fp16_on_gpu": true
   },
   "agentic": {
+   "route_question": true,
    "rerank": true,
    "grade_documents": true,
    "rewrite_query": true,
@@ -54,11 +55,11 @@
     "max_tokens": 512
    }
   },
-  "code_version": "b40282b",
+  "code_version": "13ab5b9",
   "python": "3.13.16",
   "machine": "Linux-6.18.55+-x86_64-with-glibc2.39",
-  "started_at": "2026-12-08T23:52:35+00:00",
-  "finished_at": "2026-12-08T23:56:06+00:00"
+  "started_at": "2026-12-09T15:30:49+00:00",
+  "finished_at": "2026-12-09T15:34:58+00:00"
  },
  "records": [
   {
@@ -84,10 +85,15 @@
     }
    ],
    "error": "",
-   "seconds": 9.095,
-   "retrieval_seconds": 1.268,
+   "seconds": 9.911,
+   "retrieval_seconds": 1.162,
    "finish_reason": "stop",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about a university's rule on repeating courses."
+    },
     {
      "step": "retrieve",
      "query": "In a FAST-NUCES summer semester, how many courses can an undergraduate student repeat at most?",
@@ -150,9 +156,9 @@
      "reason": "The passage explicitly states that a student can repeat a maximum of 2 courses [1]."
     }
    ],
-   "llm_calls": 3,
-   "prompt_tokens": 2504,
-   "completion_tokens": 104
+   "llm_calls": 4,
+   "prompt_tokens": 2763,
+   "completion_tokens": 126
   },
   {
    "id": "dev-02",
@@ -197,10 +203,15 @@
     }
    ],
    "error": "",
-   "seconds": 28.749,
-   "retrieval_seconds": 1.122,
+   "seconds": 29.934,
+   "retrieval_seconds": 1.157,
    "finish_reason": "stop",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about a university's rule on academic probation based on CGPA."
+    },
     {
      "step": "retrieve",
      "query": "For a NUST undergraduate in an engineering or science programme, below what CGPA is the student placed on academic probation?",
@@ -341,9 +352,9 @@
      "reason": "The answer correctly identifies the CGPA threshold for academic probation and notes the exception for the first semester, all of which are supported by the passages."
     }
    ],
-   "llm_calls": 7,
-   "prompt_tokens": 7848,
-   "completion_tokens": 447
+   "llm_calls": 8,
+   "prompt_tokens": 8111,
+   "completion_tokens": 473
   },
   {
    "id": "dev-03",
@@ -368,10 +379,15 @@
     }
    ],
    "error": "",
-   "seconds": 11.911,
-   "retrieval_seconds": 0.672,
+   "seconds": 18.172,
+   "retrieval_seconds": 0.619,
    "finish_reason": "stop",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's Anti-Plagiarism Policy and similarity index ranges."
+    },
     {
      "step": "retrieve",
      "query": "Under HEC's Anti-Plagiarism Policy, what similarity index range is grounds for a moderate penalty?",
@@ -434,9 +450,9 @@
      "reason": "The answer correctly cites the passage and includes both similarity index ranges specified in the passage."
     }
    ],
-   "llm_calls": 3,
-   "prompt_tokens": 2246,
-   "completion_tokens": 135
+   "llm_calls": 4,
+   "prompt_tokens": 2508,
+   "completion_tokens": 164
   },
   {
    "id": "dev-04",
@@ -461,10 +477,15 @@
     }
    ],
    "error": "",
-   "seconds": 10.397,
-   "retrieval_seconds": 0.64,
+   "seconds": 13.389,
+   "retrieval_seconds": 0.619,
    "finish_reason": "stop",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's rule on credit hours for online learning."
+    },
     {
      "step": "retrieve",
      "query": "Under HEC's Open and Distance Learning policy, how many hours of direct teaching and learning make one credit hour of a theory course in synchronous mode?",
@@ -527,9 +548,9 @@
      "reason": "The passage explicitly states that one credit hour in synchronous mode is equal to 15-16 hours of direct teaching and learning per semester."
     }
    ],
-   "llm_calls": 3,
-   "prompt_tokens": 2477,
-   "completion_tokens": 138
+   "llm_calls": 4,
+   "prompt_tokens": 2746,
+   "completion_tokens": 163
   },
   {
    "id": "dev-05",
@@ -554,10 +575,15 @@
     }
    ],
    "error": "",
-   "seconds": 12.148,
-   "retrieval_seconds": 0.601,
+   "seconds": 13.764,
+   "retrieval_seconds": 0.615,
    "finish_reason": "stop",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about a university's rule on probation for undergraduate students."
+    },
     {
      "step": "retrieve",
      "query": "At UET Lahore, what happens to an undergraduate student who remains on probation for two consecutive regular semesters?",
@@ -620,9 +646,9 @@
      "reason": "The answer correctly states that remaining on probation for two consecutive semesters leads to separation, and includes supported details about re-admission and subject transfer."
     }
    ],
-   "llm_calls": 3,
-   "prompt_tokens": 2275,
-   "completion_tokens": 177
+   "llm_calls": 4,
+   "prompt_tokens": 2536,
+   "completion_tokens": 201
   },
   {
    "id": "dev-06",
@@ -647,10 +673,15 @@
     }
    ],
    "error": "",
-   "seconds": 8.857,
-   "retrieval_seconds": 0.637,
+   "seconds": 10.423,
+   "retrieval_seconds": 0.642,
    "finish_reason": "stop",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about Punjab University's regulations regarding examinations and affiliated colleges."
+    },
     {
      "step": "retrieve",
      "query": "In Punjab University's affiliated colleges, what weight does the final term examination carry, and who conducts it?",
@@ -713,9 +744,9 @@
      "reason": "Both facts are in passage 1, and the weight and conducting body of the final term examination are explicitly stated."
     }
    ],
-   "llm_calls": 3,
-   "prompt_tokens": 3021,
-   "completion_tokens": 113
+   "llm_calls": 4,
+   "prompt_tokens": 3281,
+   "completion_tokens": 137
   },
   {
    "id": "dev-07",
@@ -752,10 +783,15 @@
     }
    ],
    "error": "",
-   "seconds": 12.821,
-   "retrieval_seconds": 0.64,
+   "seconds": 14.676,
+   "retrieval_seconds": 0.612,
    "finish_reason": "stop",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about class attendance requirements of specific universities and colleges."
+    },
     {
      "step": "retrieve",
      "query": "Which requires higher class attendance: FAST-NUCES undergraduate courses or Punjab University's affiliated colleges?",
@@ -819,9 +855,9 @@
      "reason": "Passage 2 states that FAST-NUCES requires 100% attendance, while passage 1 states Punjab University requires 75% attendance. Thus, FAST-NUCES requires higher attendance."
     }
    ],
-   "llm_calls": 3,
-   "prompt_tokens": 3527,
-   "completion_tokens": 188
+   "llm_calls": 4,
+   "prompt_tokens": 3785,
+   "completion_tokens": 211
   },
   {
    "id": "dev-08",
@@ -858,10 +894,15 @@
     }
    ],
    "error": "",
-   "seconds": 22.499,
-   "retrieval_seconds": 1.384,
+   "seconds": 26.861,
+   "retrieval_seconds": 1.333,
    "finish_reason": "stop",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's rules on degree awards and PhD admission criteria."
+    },
     {
      "step": "retrieve",
      "query": "Under HEC's Graduate Education Policy, what is the earliest an MS/MPhil degree can be awarded, and what minimum CGPA is then needed for PhD admission?",
@@ -988,9 +1029,9 @@
      "reason": "The earliest time for MS/MPhil award is correctly stated from passage 2, and the CGPA requirement for PhD admission is correctly stated from passage 1."
     }
    ],
-   "llm_calls": 5,
-   "prompt_tokens": 5022,
-   "completion_tokens": 322
+   "llm_calls": 6,
+   "prompt_tokens": 5294,
+   "completion_tokens": 348
   },
   {
    "id": "dev-09",
@@ -1027,10 +1068,15 @@
     }
    ],
    "error": "",
-   "seconds": 20.826,
-   "retrieval_seconds": 1.271,
+   "seconds": 22.764,
+   "retrieval_seconds": 1.238,
    "finish_reason": "stop",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about a university's refund policy related to tuition fees."
+    },
     {
      "step": "retrieve",
      "query": "Does LUMS refund the same share of tuition fee as HEC's National Fee Refund Policy when an undergraduate withdraws from the programme altogether by the 15th day of classes?",
@@ -1157,9 +1203,9 @@
      "reason": "Both institutions refund 80% of tuition fee if a student withdraws by the 15th day of classes."
     }
    ],
-   "llm_calls": 5,
-   "prompt_tokens": 5632,
-   "completion_tokens": 267
+   "llm_calls": 6,
+   "prompt_tokens": 5910,
+   "completion_tokens": 291
   },
   {
    "id": "dev-10",
@@ -1184,10 +1230,15 @@
     }
    ],
    "error": "",
-   "seconds": 8.957,
-   "retrieval_seconds": 0.578,
+   "seconds": 10.527,
+   "retrieval_seconds": 0.631,
    "finish_reason": "stop",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about grade point and percentage ranges at a university."
+    },
     {
      "step": "retrieve",
      "query": "At Aga Khan University, what grade point and percentage range correspond to a B+?",
@@ -1250,9 +1301,9 @@
      "reason": "The passage clearly states that a B+ corresponds to a grade point of 3.3 and a percentage range of 80 – 84."
     }
    ],
-   "llm_calls": 3,
-   "prompt_tokens": 2842,
-   "completion_tokens": 114
+   "llm_calls": 4,
+   "prompt_tokens": 3099,
+   "completion_tokens": 137
   },
   {
    "id": "dev-11",
@@ -1277,10 +1328,15 @@
     }
    ],
    "error": "",
-   "seconds": 8.505,
-   "retrieval_seconds": 0.593,
+   "seconds": 10.161,
+   "retrieval_seconds": 0.598,
    "finish_reason": "stop",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about a university's rule on hostel curfew."
+    },
     {
      "step": "retrieve",
      "query": "What is the curfew closing time for IBA Karachi hostel residents in November?",
@@ -1343,9 +1399,9 @@
      "reason": "The passage specifies that in November (1st November – 28th March), the curfew closing time is 11:00 PM."
     }
    ],
-   "llm_calls": 3,
-   "prompt_tokens": 2657,
-   "completion_tokens": 112
+   "llm_calls": 4,
+   "prompt_tokens": 2912,
+   "completion_tokens": 135
   },
   {
    "id": "dev-12",
@@ -1373,10 +1429,15 @@
     }
    ],
    "error": "",
-   "seconds": 11.14,
-   "retrieval_seconds": 1.09,
+   "seconds": 13.363,
+   "retrieval_seconds": 1.127,
    "finish_reason": "stop",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about a university's admission requirement."
+    },
     {
      "step": "retrieve",
      "query": "What minimum IELTS score does NUST require for undergraduate admission?",
@@ -1486,9 +1547,9 @@
      "attempt": 1
     }
    ],
-   "llm_calls": 4,
-   "prompt_tokens": 2611,
-   "completion_tokens": 163
+   "llm_calls": 5,
+   "prompt_tokens": 2864,
+   "completion_tokens": 183
   },
   {
    "id": "dev-13",
@@ -1499,10 +1560,15 @@
    "citations": [],
    "retrieved": [],
    "error": "",
-   "seconds": 11.071,
-   "retrieval_seconds": 1.11,
+   "seconds": 14.102,
+   "retrieval_seconds": 1.103,
    "finish_reason": "",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about the hostel fee at a university."
+    },
     {
      "step": "retrieve",
      "query": "What is the monthly hostel fee at FAST-NUCES?",
@@ -1607,9 +1673,9 @@
      "step": "refuse"
     }
    ],
-   "llm_calls": 3,
-   "prompt_tokens": 2692,
-   "completion_tokens": 171
+   "llm_calls": 4,
+   "prompt_tokens": 2943,
+   "completion_tokens": 192
   },
   {
    "id": "dev-14",
@@ -1634,10 +1700,15 @@
     }
    ],
    "error": "",
-   "seconds": 13.657,
-   "retrieval_seconds": 0.623,
+   "seconds": 17.197,
+   "retrieval_seconds": 0.625,
    "finish_reason": "stop",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's rule on the duration for awarding a degree to MS/MPhil students."
+    },
     {
      "step": "retrieve",
      "query": "Under HEC's graduate policy, how long can an MS/MPhil student take before the degree can no longer be awarded?",
@@ -1700,9 +1771,9 @@
      "reason": "The answer correctly summarizes the maximum time limit from the passage."
     }
    ],
-   "llm_calls": 3,
-   "prompt_tokens": 2516,
-   "completion_tokens": 194
+   "llm_calls": 4,
+   "prompt_tokens": 2780,
+   "completion_tokens": 226
   },
   {
    "id": "dev-15",
@@ -1727,10 +1798,15 @@
     }
    ],
    "error": "",
-   "seconds": 21.109,
-   "retrieval_seconds": 0.643,
+   "seconds": 23.059,
+   "retrieval_seconds": 0.634,
    "finish_reason": "stop",
    "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's fee refund policy."
+    },
     {
      "step": "retrieve",
      "query": "Under HEC's National Fee Refund Policy, if a student drops out three weeks after classes begin, how much of the tuition fee is refunded?",
@@ -1807,9 +1883,9 @@
      "reason": "The passage states that up to the 30th day of commencement of classes, 50% fee refund is applicable. Three weeks after classes begin is 21 days, which falls within the 50% refund period."
     }
    ],
-   "llm_calls": 5,
-   "prompt_tokens": 4258,
-   "completion_tokens": 315
+   "llm_calls": 6,
+   "prompt_tokens": 4527,
+   "completion_tokens": 336
   }
  ]
 }

@@ -216,7 +216,21 @@ The check passed 23 of the 26 answers it read (21 of them correct and backed by 
 | Model calls per question | 2.6 | 3.7 | 2.5 | 3.5 |
 | Seconds per question | 9.2 | 14.1 | 7.4 | 12.2 |
 
-The check flagged the same three answers as in the first try, and this time every rewrite fixed its answer. Qwen3-4B now places day 21 inside the 30-day band (50% refunded), and replaces the unsupported sentence about programmes without adding the refusal sentence. Qwen3-8B now gives the 2.00 limit and says that the 2.50 page does not state that it covers engineering or science programmes. The second check still failed that last answer, which the judge grades correct: keeping the second answer rather than refusing saved it. One of Qwen3-4B's 15 is the judge again: its FAST-NUCES-versus-Punjab answer is word for word the one it failed twice before, so system 5 really gains one question for each model. The check still misses Qwen3-8B's 100% LUMS refund. Up to the check, both runs took system 4's steps; on one question the reranker (half precision on the GPU) placed different passages second and third, but the grader kept only the first, as before. Each question costs one more model call and about 5 s on a T4. This ends the tuning on the dev set: the test set will show whether the gain holds.
+The check flagged the same three answers as in the first try, and this time every rewrite fixed its answer. Qwen3-4B now places day 21 inside the 30-day band (50% refunded), and replaces the unsupported sentence about programmes without adding the refusal sentence. Qwen3-8B now gives the 2.00 limit and says that the 2.50 page does not state that it covers engineering or science programmes. The second check still failed that last answer, which the judge grades correct: keeping the second answer rather than refusing saved it. One of Qwen3-4B's 15 is the judge again: its FAST-NUCES-versus-Punjab answer is word for word the one it failed twice before, so system 5 really gains one question for each model. The check still misses Qwen3-8B's 100% LUMS refund. Up to the check, both runs took system 4's steps; on one question the reranker (half precision on the GPU) placed different passages second and third, but the grader kept only the first, as before. Each question costs one more model call and about 5 s on a T4. This ends the tuning on the dev set: the test set will show whether the gain holds. These answers and grades are now in `results/dev/tuned_check/`.
+
+**Question routing (system 5), dev and routing sets.** The same system with the router in front, on the 15 dev questions and the 15 messages of the routing set:
+
+| | Qwen3-4B | Qwen3-8B |
+|---|---|---|
+| Dev questions sent to the documents | 15 of 15 | 15 of 15 |
+| Dev questions correct (as without the router) | 15 | 14 |
+| Model calls per dev question (without the router) | 4.7 (3.7) | 4.5 (3.5) |
+| Seconds per dev question (without the router) | 16.6 (14.1) | 15.1 (12.2) |
+| Off-topic messages answered directly | 10 of 10 | 10 of 10 |
+| Education questions the documents lack: searched | 5 of 5 | 4 of 5 |
+| Education questions the documents lack: refused | 4 of 5 | 4 of 5 |
+
+Every dev question went to the documents, and the same passages were found, so the answers stayed word for word the same, except one Qwen3-8B sentence ("not before" became "after" the completion of 1.5 years), which the judge again grades correct. Routing costs one more model call and about 2 to 3 s per question. Each off-topic message took 2 model calls and about 3 s, and its reply ended with the note. There were two misses, both on education questions that no document covers. Qwen3-8B sent the question about a student visa for Germany to a direct reply, which advised contacting the German embassy, instead of searching. Qwen3-4B searched for the subjects of grade 5 in Punjab schools, but instead of the refusal sentence, its answer said the passage does not mention them and then listed the elective subjects of a university programme: the answer step's mistake, not the router's. Direct replies come from the model's own knowledge and are not checked: asked for a film, Qwen3-4B named two titles that nothing here confirms, and the note says that the reply is not from the documents. The routing set's answers are in `results/routing/`; they are not graded.
 
 **Choosing the LLM.** Each candidate answered the dev questions from fixed passages (its evidence plus distractors, no search) on Kaggle's 2 x T4 GPUs, served by vLLM 0.34.0 in float16 with thinking switched off:
 

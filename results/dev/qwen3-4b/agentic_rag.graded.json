@@ -4,7 +4,7 @@
   "retrieval": true,
   "top_k": 3,
   "index": {
-   "built_at": "2026-12-08T23:47:44+00:00",
+   "built_at": "2026-12-09T15:26:18+00:00",
    "embeddings": {
     "model_name": "BAAI/bge-m3",
     "revision": "5617a9f61b028005a4858fdac845db406aefb181",
@@ -33,6 +33,7 @@
    "fp16_on_gpu": true
   },
   "agentic": {
+   "route_question": true,
    "rerank": true,
    "grade_documents": true,
    "rewrite_query": true,
@@ -54,11 +55,11 @@
     "max_tokens": 512
    }
   },
-  "code_version": "b40282b",
+  "code_version": "13ab5b9",
   "python": "3.13.16",
   "machine": "Linux-6.18.55+-x86_64-with-glibc2.39",
-  "started_at": "2026-12-08T23:52:35+00:00",
-  "finished_at": "2026-12-08T23:56:06+00:00"
+  "started_at": "2026-12-09T15:30:49+00:00",
+  "finished_at": "2026-12-09T15:34:58+00:00"
  },
  "judge": {
   "model": "openai/gpt-oss-120b",
@@ -66,7 +67,7 @@
   "extra_body": {
    "reasoning_effort": "low"
   },
-  "code_version": "b40282b"
+  "code_version": "13ab5b9+changes"
  },
  "summary": {
   "questions": 15,
@@ -82,10 +83,10 @@
   "context_recall": 0.9231,
   "citation_accuracy": 0.9231,
   "invented_citations": 0,
-  "mean_seconds": 14.12,
-  "median_seconds": 11.91,
-  "mean_llm_calls": 3.73,
-  "mean_completion_tokens": 197.3,
+  "mean_seconds": 16.55,
+  "median_seconds": 14.1,
+  "mean_llm_calls": 4.73,
+  "mean_completion_tokens": 221.5,
   "by_type": {
    "factual": {
     "questions": 6,
@@ -139,10 +140,10 @@
    "faithfulness": "supported",
    "unsupported_claims": [],
    "judge_tokens": 1038,
-   "seconds": 9.095,
-   "llm_calls": 3,
-   "prompt_tokens": 2504,
-   "completion_tokens": 104
+   "seconds": 9.911,
+   "llm_calls": 4,
+   "prompt_tokens": 2763,
+   "completion_tokens": 126
   },
   {
    "id": "dev-02",
@@ -163,10 +164,10 @@
    "faithfulness": "supported",
    "unsupported_claims": [],
    "judge_tokens": 1803,
-   "seconds": 28.749,
-   "llm_calls": 7,
-   "prompt_tokens": 7848,
-   "completion_tokens": 447
+   "seconds": 29.934,
+   "llm_calls": 8,
+   "prompt_tokens": 8111,
+   "completion_tokens": 473
   },
   {
    "id": "dev-03",
@@ -187,10 +188,10 @@
    "faithfulness": "supported",
    "unsupported_claims": [],
    "judge_tokens": 1121,
-   "seconds": 11.911,
-   "llm_calls": 3,
-   "prompt_tokens": 2246,
-   "completion_tokens": 135
+   "seconds": 18.172,
+   "llm_calls": 4,
+   "prompt_tokens": 2508,
+   "completion_tokens": 164
   },
   {
    "id": "dev-04",
@@ -211,10 +212,10 @@
    "faithfulness": "supported",
    "unsupported_claims": [],
    "judge_tokens": 1078,
-   "seconds": 10.397,
-   "llm_calls": 3,
-   "prompt_tokens": 2477,
-   "completion_tokens": 138
+   "seconds": 13.389,
+   "llm_calls": 4,
+   "prompt_tokens": 2746,
+   "completion_tokens": 163
   },
   {
    "id": "dev-05",
@@ -235,10 +236,10 @@
    "faithfulness": "supported",
    "unsupported_claims": [],
    "judge_tokens": 1289,
-   "seconds": 12.148,
-   "llm_calls": 3,
-   "prompt_tokens": 2275,
-   "completion_tokens": 177
+   "seconds": 13.764,
+   "llm_calls": 4,
+   "prompt_tokens": 2536,
+   "completion_tokens": 201
   },
   {
    "id": "dev-06",
@@ -259,10 +260,10 @@
    "faithfulness": "supported",
    "unsupported_claims": [],
    "judge_tokens": 1173,
-   "seconds": 8.857,
-   "llm_calls": 3,
-   "prompt_tokens": 3021,
-   "completion_tokens": 113
+   "seconds": 10.423,
+   "llm_calls": 4,
+   "prompt_tokens": 3281,
+   "completion_tokens": 137
   },
   {
    "id": "dev-07",
@@ -283,10 +284,10 @@
    "faithfulness": "supported",
    "unsupported_claims": [],
    "judge_tokens": 1592,
-   "seconds": 12.821,
-   "llm_calls": 3,
-   "prompt_tokens": 3527,
-   "completion_tokens": 188
+   "seconds": 14.676,
+   "llm_calls": 4,
+   "prompt_tokens": 3785,
+   "completion_tokens": 211
   },
   {
    "id": "dev-08",
@@ -307,10 +308,10 @@
    "faithfulness": "supported",
    "unsupported_claims": [],
    "judge_tokens": 1560,
-   "seconds": 22.499,
-   "llm_calls": 5,
-   "prompt_tokens": 5022,
-   "completion_tokens": 322
+   "seconds": 26.861,
+   "llm_calls": 6,
+   "prompt_tokens": 5294,
+   "completion_tokens": 348
   },
   {
    "id": "dev-09",
@@ -331,10 +332,10 @@
    "faithfulness": "supported",
    "unsupported_claims": [],
    "judge_tokens": 1634,
-   "seconds": 20.826,
-   "llm_calls": 5,
-   "prompt_tokens": 5632,
-   "completion_tokens": 267
+   "seconds": 22.764,
+   "llm_calls": 6,
+   "prompt_tokens": 5910,
+   "completion_tokens": 291
   },
   {
    "id": "dev-10",
@@ -355,10 +356,10 @@
    "faithfulness": "supported",
    "unsupported_claims": [],
    "judge_tokens": 1104,
-   "seconds": 8.957,
-   "llm_calls": 3,
-   "prompt_tokens": 2842,
-   "completion_tokens": 114
+   "seconds": 10.527,
+   "llm_calls": 4,
+   "prompt_tokens": 3099,
+   "completion_tokens": 137
   },
   {
    "id": "dev-11",
@@ -379,10 +380,10 @@
    "faithfulness": "supported",
    "unsupported_claims": [],
    "judge_tokens": 1066,
-   "seconds": 8.505,
-   "llm_calls": 3,
-   "prompt_tokens": 2657,
-   "completion_tokens": 112
+   "seconds": 10.161,
+   "llm_calls": 4,
+   "prompt_tokens": 2912,
+   "completion_tokens": 135
   },
   {
    "id": "dev-12",
@@ -403,10 +404,10 @@
    "faithfulness": null,
    "unsupported_claims": [],
    "judge_tokens": 0,
-   "seconds": 11.14,
-   "llm_calls": 4,
-   "prompt_tokens": 2611,
-   "completion_tokens": 163
+   "seconds": 13.363,
+   "llm_calls": 5,
+   "prompt_tokens": 2864,
+   "completion_tokens": 183
   },
   {
    "id": "dev-13",
@@ -427,10 +428,10 @@
    "faithfulness": null,
    "unsupported_claims": [],
    "judge_tokens": 0,
-   "seconds": 11.071,
-   "llm_calls": 3,
-   "prompt_tokens": 2692,
-   "completion_tokens": 171
+   "seconds": 14.102,
+   "llm_calls": 4,
+   "prompt_tokens": 2943,
+   "completion_tokens": 192
   },
   {
    "id": "dev-14",
@@ -451,10 +452,10 @@
    "faithfulness": "supported",
    "unsupported_claims": [],
    "judge_tokens": 1319,
-   "seconds": 13.657,
-   "llm_calls": 3,
-   "prompt_tokens": 2516,
-   "completion_tokens": 194
+   "seconds": 17.197,
+   "llm_calls": 4,
+   "prompt_tokens": 2780,
+   "completion_tokens": 226
   },
   {
    "id": "dev-15",
@@ -475,10 +476,10 @@
    "faithfulness": "supported",
    "unsupported_claims": [],
    "judge_tokens": 1197,
-   "seconds": 21.109,
-   "llm_calls": 5,
-   "prompt_tokens": 4258,
-   "completion_tokens": 315
+   "seconds": 23.059,
+   "llm_calls": 6,
+   "prompt_tokens": 4527,
+   "completion_tokens": 336
   }
  ]
 }
