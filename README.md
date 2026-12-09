@@ -34,6 +34,7 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It answers of
 | `tests/` | Automatic checks (pytest) |
 | `results/` | Saved runs and their grades |
 | `assets/` | Images used in this README |
+| `LICENSE` | Copyright and terms of use |
 
 | Module | Job |
 |---|---|
@@ -274,3 +275,7 @@ The integration tests load BGE-M3 and call Ollama, so they need about 6 GB of fr
 `data/sources.csv` lists every document with its official link, and `python -m scripts.download_data` downloads them into `data/raw/`. The PDFs come from the publishers' own websites and are not redistributed in this repository.
 
 Websites change: Habib University's course catalog link now redirects to an online catalog instead of the PDF, so that file has to be saved from a browser. The official runs therefore use the exact files the questions were written from, attached to the Kaggle notebook as a private dataset, and `tests/test_questions.py` confirms them: every evidence quote must be on its stated page.
+
+## License
+
+Copyright (c) 2026 Raja Faraz Tariq. All rights reserved. The code, documentation, question sets and results can be read here, but copying, modifying or reusing any part of them needs the author's written permission: see [LICENSE](LICENSE). The HEC and university documents belong to their publishers, and the models and libraries keep their own licenses.
