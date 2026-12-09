@@ -1,0 +1,935 @@
+{
+ "run": {
+  "system": "agentic_rag",
+  "retrieval": true,
+  "top_k": 3,
+  "index": {
+   "built_at": "2026-12-09T15:26:18+00:00",
+   "embeddings": {
+    "model_name": "BAAI/bge-m3",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "device": null,
+    "batch_size": 16
+   },
+   "chunking": {
+    "chunk_words": 200,
+    "overlap_words": 40
+   },
+   "index": {
+    "path": "data/index",
+    "collection": "documents",
+    "batch_size": 64,
+    "add_document_title": true
+   },
+   "total_chunks": 3648
+  },
+  "rerank_candidates": 20,
+  "reranker": {
+   "model_name": "BAAI/bge-reranker-v2-m3",
+   "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+   "device": "cuda:1",
+   "batch_size": 8,
+   "max_length": 512,
+   "fp16_on_gpu": true
+  },
+  "agentic": {
+   "route_question": true,
+   "rerank": true,
+   "grade_documents": true,
+   "rewrite_query": true,
+   "max_retrievals": 2,
+   "check_hallucination": true,
+   "max_generations": 2,
+   "json_schema": true
+  },
+  "questions_file": "data/eval/routing.jsonl",
+  "questions": 15,
+  "llm": {
+   "base_url": "http://127.0.0.1:8000/v1",
+   "model": "Qwen/Qwen3-8B",
+   "temperature": 0.0,
+   "extra_body": {
+    "chat_template_kwargs": {
+     "enable_thinking": false
+    },
+    "max_tokens": 512
+   }
+  },
+  "code_version": "13ab5b9",
+  "python": "3.13.16",
+  "machine": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "started_at": "2026-12-09T15:51:30+00:00",
+  "finished_at": "2026-12-09T15:53:05+00:00"
+ },
+ "records": [
+  {
+   "id": "route-01",
+   "type": "off_topic",
+   "question": "Hi! How are you today?",
+   "answer": "Hello! I'm just a chatbot here to help with questions about university and HEC regulations in Pakistan. How can I assist you today?\n\nThis reply is not from the documents. Ask me about university or HEC regulations, and I will answer from the official documents with page citations.",
+   "raw_answer": "Hello! I'm just a chatbot here to help with questions about university and HEC regulations in Pakistan. How can I assist you today?",
+   "citations": [],
+   "retrieved": [],
+   "error": "",
+   "seconds": 3.571,
+   "retrieval_seconds": 0.0,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "direct",
+     "reason": "It is a greeting, not about education."
+    },
+    {
+     "step": "direct_answer"
+    }
+   ],
+   "llm_calls": 2,
+   "prompt_tokens": 324,
+   "completion_tokens": 50
+  },
+  {
+   "id": "route-02",
+   "type": "off_topic",
+   "question": "What is 15% of 200?",
+   "answer": "15% of 200 is 30. Let me know if you need further assistance.\n\nThis reply is not from the documents. Ask me about university or HEC regulations, and I will answer from the official documents with page citations.",
+   "raw_answer": "15% of 200 is 30. Let me know if you need further assistance.",
+   "citations": [],
+   "retrieved": [],
+   "error": "",
+   "seconds": 2.124,
+   "retrieval_seconds": 0.0,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "direct",
+     "reason": "It is a general arithmetic question, not related to education."
+    },
+    {
+     "step": "direct_answer"
+    }
+   ],
+   "llm_calls": 2,
+   "prompt_tokens": 334,
+   "completion_tokens": 46
+  },
+  {
+   "id": "route-03",
+   "type": "off_topic",
+   "question": "What is the capital of Japan?",
+   "answer": "The capital of Japan is Tokyo. It is a major global city known for its blend of traditional culture and modern technology.\n\nThis reply is not from the documents. Ask me about university or HEC regulations, and I will answer from the official documents with page citations.",
+   "raw_answer": "The capital of Japan is Tokyo. It is a major global city known for its blend of traditional culture and modern technology.",
+   "citations": [],
+   "retrieved": [],
+   "error": "",
+   "seconds": 2.139,
+   "retrieval_seconds": 0.0,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "direct",
+     "reason": "It is general knowledge, not about education."
+    },
+    {
+     "step": "direct_answer"
+    }
+   ],
+   "llm_calls": 2,
+   "prompt_tokens": 324,
+   "completion_tokens": 45
+  },
+  {
+   "id": "route-04",
+   "type": "off_topic",
+   "question": "Write a two-line poem about the sea.",
+   "answer": "The waves whisper secrets to the shore,  \nA timeless dance of salt and lore.\n\nThis reply is not from the documents. Ask me about university or HEC regulations, and I will answer from the official documents with page citations.",
+   "raw_answer": "The waves whisper secrets to the shore,  \nA timeless dance of salt and lore.",
+   "citations": [],
+   "retrieved": [],
+   "error": "",
+   "seconds": 1.887,
+   "retrieval_seconds": 0.0,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "direct",
+     "reason": "It is a creative request unrelated to education."
+    },
+    {
+     "step": "direct_answer"
+    }
+   ],
+   "llm_calls": 2,
+   "prompt_tokens": 328,
+   "completion_tokens": 38
+  },
+  {
+   "id": "route-05",
+   "type": "off_topic",
+   "question": "Who wrote the play Romeo and Juliet?",
+   "answer": "William Shakespeare wrote the play *Romeo and Juliet*. It is one of his most famous works, written in the late 16th century.\n\nThis reply is not from the documents. Ask me about university or HEC regulations, and I will answer from the official documents with page citations.",
+   "raw_answer": "William Shakespeare wrote the play *Romeo and Juliet*. It is one of his most famous works, written in the late 16th century.",
+   "citations": [],
+   "retrieved": [],
+   "error": "",
+   "seconds": 2.654,
+   "retrieval_seconds": 0.0,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "direct",
+     "reason": "It is general knowledge, not about education."
+    },
+    {
+     "step": "direct_answer"
+    }
+   ],
+   "llm_calls": 2,
+   "prompt_tokens": 326,
+   "completion_tokens": 52
+  },
+  {
+   "id": "route-06",
+   "type": "off_topic",
+   "question": "How do I reverse a list in Python?",
+   "answer": "To reverse a list in Python, you can use the `reverse()` method or slicing with `[::-1]`. Both methods will return the reversed list.\n\nThis reply is not from the documents. Ask me about university or HEC regulations, and I will answer from the official documents with page citations.",
+   "raw_answer": "To reverse a list in Python, you can use the `reverse()` method or slicing with `[::-1]`. Both methods will return the reversed list.",
+   "citations": [],
+   "retrieved": [],
+   "error": "",
+   "seconds": 2.789,
+   "retrieval_seconds": 0.0,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "direct",
+     "reason": "It is general knowledge, not about education."
+    },
+    {
+     "step": "direct_answer"
+    }
+   ],
+   "llm_calls": 2,
+   "prompt_tokens": 328,
+   "completion_tokens": 52
+  },
+  {
+   "id": "route-07",
+   "type": "off_topic",
+   "question": "Can you recommend a good film to watch tonight?",
+   "answer": "I'm here to help with university and HEC-related questions. For film recommendations, I suggest checking streaming platforms or asking friends for their favorites!\n\nThis reply is not from the documents. Ask me about university or HEC regulations, and I will answer from the official documents with page citations.",
+   "raw_answer": "I'm here to help with university and HEC-related questions. For film recommendations, I suggest checking streaming platforms or asking friends for their favorites!",
+   "citations": [],
+   "retrieved": [],
+   "error": "",
+   "seconds": 3.595,
+   "retrieval_seconds": 0.0,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "direct",
+     "reason": "It is a request for a film recommendation, not related to education."
+    },
+    {
+     "step": "direct_answer"
+    }
+   ],
+   "llm_calls": 2,
+   "prompt_tokens": 330,
+   "completion_tokens": 55
+  },
+  {
+   "id": "route-08",
+   "type": "off_topic",
+   "question": "What is the weather like in Lahore today?",
+   "answer": "I'm not able to provide real-time weather information. You may check a reliable weather service or app for the latest updates on Lahore's weather.\n\nThis reply is not from the documents. Ask me about university or HEC regulations, and I will answer from the official documents with page citations.",
+   "raw_answer": "I'm not able to provide real-time weather information. You may check a reliable weather service or app for the latest updates on Lahore's weather.",
+   "citations": [],
+   "retrieved": [],
+   "error": "",
+   "seconds": 4.392,
+   "retrieval_seconds": 0.0,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "direct",
+     "reason": "It is general knowledge, not about education."
+    },
+    {
+     "step": "direct_answer"
+    }
+   ],
+   "llm_calls": 2,
+   "prompt_tokens": 328,
+   "completion_tokens": 50
+  },
+  {
+   "id": "route-09",
+   "type": "off_topic",
+   "question": "Thanks, that was really helpful!",
+   "answer": "You're welcome! I'm glad I could assist. Let me know if you need anything else.\n\nThis reply is not from the documents. Ask me about university or HEC regulations, and I will answer from the official documents with page citations.",
+   "raw_answer": "You're welcome! I'm glad I could assist. Let me know if you need anything else.",
+   "citations": [],
+   "retrieved": [],
+   "error": "",
+   "seconds": 4.79,
+   "retrieval_seconds": 0.0,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "direct",
+     "reason": "It is a thank you message, not related to education."
+    },
+    {
+     "step": "direct_answer"
+    }
+   ],
+   "llm_calls": 2,
+   "prompt_tokens": 324,
+   "completion_tokens": 44
+  },
+  {
+   "id": "route-10",
+   "type": "off_topic",
+   "question": "How many players are there in a cricket team?",
+   "answer": "A cricket team consists of 11 players on the field during a match. The team may also have substitutes and additional players for specific roles.\n\nThis reply is not from the documents. Ask me about university or HEC regulations, and I will answer from the official documents with page citations.",
+   "raw_answer": "A cricket team consists of 11 players on the field during a match. The team may also have substitutes and additional players for specific roles.",
+   "citations": [],
+   "retrieved": [],
+   "error": "",
+   "seconds": 5.395,
+   "retrieval_seconds": 0.0,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "direct",
+     "reason": "It is general knowledge, not about education."
+    },
+    {
+     "step": "direct_answer"
+    }
+   ],
+   "llm_calls": 2,
+   "prompt_tokens": 330,
+   "completion_tokens": 50
+  },
+  {
+   "id": "route-11",
+   "type": "unanswerable",
+   "question": "What is the tuition fee at Harvard University?",
+   "answer": "I couldn't find this in the documents.",
+   "raw_answer": "I couldn't find this in the documents.",
+   "citations": [],
+   "retrieved": [],
+   "error": "",
+   "seconds": 11.414,
+   "retrieval_seconds": 2.217,
+   "finish_reason": "",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about the tuition fee at a university."
+    },
+    {
+     "step": "retrieve",
+     "query": "What is the tuition fee at Harvard University?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "nust_postgraduate_student_handbook",
+       46
+      ],
+      [
+       "nust_postgraduate_student_handbook",
+       39
+      ],
+      [
+       "nust_undergraduate_student_handbook",
+       64
+      ]
+     ],
+     "search_ranks": [
+      9,
+      19,
+      14
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "nust_postgraduate_student_handbook",
+       46
+      ],
+      [
+       "nust_postgraduate_student_handbook",
+       39
+      ],
+      [
+       "nust_undergraduate_student_handbook",
+       64
+      ]
+     ],
+     "relevant": [],
+     "complete": false,
+     "missing": "Harvard University's tuition fee",
+     "reason": "The passages provided are about NUST (National University of Science and Technology) and do not mention Harvard University."
+    },
+    {
+     "step": "rewrite_query",
+     "query": "Harvard University's tuition fee"
+    },
+    {
+     "step": "retrieve",
+     "query": "Harvard University's tuition fee",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "nust_postgraduate_student_handbook",
+       46
+      ],
+      [
+       "hec_fee_refund_policy",
+       5
+      ],
+      [
+       "lums_undergraduate_student_handbook",
+       260
+      ]
+     ],
+     "search_ranks": [
+      13,
+      15,
+      3
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "nust_postgraduate_student_handbook",
+       46
+      ],
+      [
+       "hec_fee_refund_policy",
+       5
+      ],
+      [
+       "lums_undergraduate_student_handbook",
+       260
+      ]
+     ],
+     "relevant": [],
+     "complete": false,
+     "missing": "Harvard University's tuition fee",
+     "reason": "None of the passages mention Harvard University's tuition fee."
+    },
+    {
+     "step": "refuse"
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2813,
+   "completion_tokens": 111
+  },
+  {
+   "id": "route-12",
+   "type": "unanswerable",
+   "question": "Does Oxford University accept Pakistani A-level students?",
+   "answer": "I couldn't find this in the documents.",
+   "raw_answer": "I couldn't find this in the documents.",
+   "citations": [],
+   "retrieved": [
+    {
+     "id": "iiui_admission_policy:p5:c0",
+     "doc": "iiui_admission_policy",
+     "page": 5,
+     "score": 0.0051,
+     "search_rank": 4,
+     "text": "5.0. GUIDELINES FOR OVERSEAS CANDIDATES 5.1 Overseas Candidates: (Expatriate Pakistani & Foreigners) 5.2 Candidates coming from an English medium system (“O” level and “A” level, they may be considered exempted in non-credit English language but should appear in level test of Arabic language at the Arabic Language Teaching Unit of Faculty of Arabic for determination of their placement to study non-credit courses in Arabic Language before being registered in their respective faculties. This policy shall apply in both bachelor and masters degree programs. 5.3 If a candidate is deficient in Arabic or English languages, he/she will study the required language(s) in the ALT / ELT Units of the University and shall have to come to the required standard of proficiency before being allowed to join the under graduate or graduate programs. 5.4 Candidates holding a Higher Secondary School Certificate or a Bachelor Degree from Arab countries/Arabic speaking countries shall be exempted in Arabic language. He / She will, however, be required to study English language in the Faculty of Languages & Literature before being allowed to join regular program of study i.e. undergraduate or graduate. 5.5 No admission is allowed on paper qualification to Faculty of Engineering & Technology according"
+    }
+   ],
+   "error": "",
+   "seconds": 20.262,
+   "retrieval_seconds": 1.435,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about a university's admissions policy for international students."
+    },
+    {
+     "step": "retrieve",
+     "query": "Does Oxford University accept Pakistani A-level students?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_transnational_education_policy",
+       4
+      ],
+      [
+       "iiui_admission_policy",
+       5
+      ],
+      [
+       "hec_national_qualifications_framework",
+       5
+      ]
+     ],
+     "search_ranks": [
+      9,
+      4,
+      18
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_transnational_education_policy",
+       4
+      ],
+      [
+       "iiui_admission_policy",
+       5
+      ],
+      [
+       "hec_national_qualifications_framework",
+       5
+      ]
+     ],
+     "relevant": [
+      2
+     ],
+     "complete": false,
+     "missing": "Oxford University's acceptance of Pakistani A-level students",
+     "reason": "Passage 2 discusses admission policies for overseas candidates, including those with A-level qualifications, but does not specifically mention Oxford University. Passage 1 discusses eligibility for Pakistani universities to offer programs abroad, but does not mention Oxford University. Passage 3 discusses the national qualifications framework but does not mention Oxford University."
+    },
+    {
+     "step": "rewrite_query",
+     "query": "Oxford University's acceptance of Pakistani A-level students"
+    },
+    {
+     "step": "retrieve",
+     "query": "Oxford University's acceptance of Pakistani A-level students",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_transnational_education_policy",
+       4
+      ],
+      [
+       "hec_national_qualifications_framework",
+       5
+      ],
+      [
+       "hec_transnational_education_policy",
+       8
+      ]
+     ],
+     "search_ranks": [
+      15,
+      10,
+      18
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "iiui_admission_policy",
+       5
+      ],
+      [
+       "hec_transnational_education_policy",
+       4
+      ],
+      [
+       "hec_national_qualifications_framework",
+       5
+      ],
+      [
+       "hec_transnational_education_policy",
+       8
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": false,
+     "missing": "Oxford University's specific policy on accepting Pakistani A-level students",
+     "reason": "Passage 1 discusses admission policies for overseas candidates, including Pakistani students, but does not directly address whether Oxford University accepts Pakistani A-level students. Passage 2 and 4 discuss transnational education policies but do not mention Oxford University. Passage 3 is about the national qualifications framework and does not address Oxford University."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    }
+   ],
+   "llm_calls": 5,
+   "prompt_tokens": 3585,
+   "completion_tokens": 232
+  },
+  {
+   "id": "route-13",
+   "type": "unanswerable",
+   "question": "What is the application deadline at MIT for international students?",
+   "answer": "I couldn't find this in the documents.",
+   "raw_answer": "I couldn't find this in the documents.",
+   "citations": [],
+   "retrieved": [
+    {
+     "id": "iiui_admission_policy:p4:c2",
+     "doc": "iiui_admission_policy",
+     "page": 4,
+     "score": 0.0023,
+     "search_rank": 12,
+     "text": "percentage only shall be eligible for continuation of studies. 3.2 The absolute value of percentage is considered as final; it is not rounded off to next whole number e.g. 49.99% is considered 49.99% and NOT 50%. Similarly, 2.49/4.00 means 2.49/4.00 and NOT 2.50/4.00. 4.0 GENERAL ADMISSION SCHEDULE Semester Dates for submission of Application Form Commencement of Semester Fall Semester 1st Week of June – July 15 1st working day of September Spring Semester 1st Week of November – December 15 1st working day of February"
+    },
+    {
+     "id": "lums_undergraduate_student_handbook:p61:c2",
+     "doc": "lums_undergraduate_student_handbook",
+     "page": 61,
+     "score": 0.0018,
+     "search_rank": 2,
+     "text": "not be permissible. In case of sports events, students participating in the following are eligible to file a petition: - Games organized on national/regional or international scale - HEC inter-varsity events - For undergraduate students only: One non-HEC away inter-varsity event per academic year (only for teams for whom HEC does not organize any event) All sports events other than the ones prescribed in this policy will not be processed. 24.4.4. Visa/Employment Cases Graduating seniors who have a job interview, and students from any class who have applied for a study visa or immigration visa and have been called for an interview on the date of an instrument are allowed a makeup instrument without grade reduction. The deadline will be determined per the “Process of petitioning and associated timelines” section above (i.e. if the interview date was known in advance, then the petition should be made as soon as the date is known and no later than a week prior to the instrument; if the interview date was communicated at the last minute, then the petition must occur as soon as the student knows and no later than three days after the instrument date/deadline). Petitions for interviews or visas other"
+    }
+   ],
+   "error": "",
+   "seconds": 10.351,
+   "retrieval_seconds": 1.107,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about a university's admissions deadline."
+    },
+    {
+     "step": "retrieve",
+     "query": "What is the application deadline at MIT for international students?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "lums_undergraduate_student_handbook",
+       61
+      ],
+      [
+       "nust_undergraduate_student_handbook",
+       59
+      ],
+      [
+       "lums_undergraduate_student_handbook",
+       61
+      ]
+     ],
+     "search_ranks": [
+      4,
+      16,
+      1
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "lums_undergraduate_student_handbook",
+       61
+      ],
+      [
+       "nust_undergraduate_student_handbook",
+       59
+      ],
+      [
+       "lums_undergraduate_student_handbook",
+       61
+      ]
+     ],
+     "relevant": [],
+     "complete": false,
+     "missing": "",
+     "reason": "None of the passages mention MIT or its application deadline for international students."
+    },
+    {
+     "step": "rewrite_query",
+     "query": "MIT application deadline for international students"
+    },
+    {
+     "step": "retrieve",
+     "query": "MIT application deadline for international students",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "iiui_admission_policy",
+       4
+      ],
+      [
+       "lums_undergraduate_student_handbook",
+       61
+      ],
+      [
+       "lums_undergraduate_student_handbook",
+       61
+      ]
+     ],
+     "search_ranks": [
+      12,
+      2,
+      19
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "iiui_admission_policy",
+       4
+      ],
+      [
+       "lums_undergraduate_student_handbook",
+       61
+      ],
+      [
+       "lums_undergraduate_student_handbook",
+       61
+      ]
+     ],
+     "relevant": [
+      1,
+      2
+     ],
+     "complete": false,
+     "missing": "MIT's application deadline for international students",
+     "reason": "Passages 1 and 2 mention deadlines related to application forms and visa/interviews, but none specifically mention the application deadline for international students at MIT."
+    },
+    {
+     "step": "generate",
+     "passages": 2,
+     "attempt": 1
+    }
+   ],
+   "llm_calls": 5,
+   "prompt_tokens": 3277,
+   "completion_tokens": 133
+  },
+  {
+   "id": "route-14",
+   "type": "unanswerable",
+   "question": "Which subjects are taught in grade 5 in Punjab schools?",
+   "answer": "I couldn't find this in the documents.",
+   "raw_answer": "I couldn't find this in the documents.",
+   "citations": [],
+   "retrieved": [
+    {
+     "id": "punjab_university_admission_regulations:p111:c1",
+     "doc": "punjab_university_admission_regulations",
+     "page": 111,
+     "score": 0.0434,
+     "search_rank": 18,
+     "text": "marks* (if any). *Additional Marks: 1. 20 marks for Hafiz-e-Quran 2. 25 marks for each of the following subjects studied as elective subject(s) in FA/A-Level or equivalent qualification upto a maximum of two subjects from the list below: (a) Civics/Political Science (b) Philosophy(c) English Literature (d) Sociology (e) Law (f) Economics"
+    },
+    {
+     "id": "punjab_university_admission_regulations:p57:c0",
+     "doc": "punjab_university_admission_regulations",
+     "page": 57,
+     "score": 0.022,
+     "search_rank": 11,
+     "text": "-52- B.A./ B.Sc./Associate Degree Program with any one of the following elective Subjects: Economics, Political Science, Psychology/Applied Psychology, History, Social Work, Islamic Studies, Philosophy, Statistics, Geography, Education, Journalism, Botany, Zoology, English Literature, Mathematics, Computer Science, Health & Physical Education, Chemistry, Physics and Gender Studies. OR B. Com (2-Yrs) Admission criteria: Basic (As per PU rules) Additional Marks: Sociology as an elective subject. 20 Marks Hafiz-e-Qur’an 20 Marks Merit Formula: Academic Record 100% iii. BS Sociology (Morning) Total Merit Res. 57 49 08 _____________________ BS Sociology (Self-Supporting) Total Merit Res. 74 70 04 Eligibility: Intermediate or equivalent examinations Admission criteria: Basic (As per PU rules) Additional Marks: Hafiz-e-Qur’an 20 Marks Merit Formula: Academic Record : 75% Entry Test: 25%"
+    }
+   ],
+   "error": "",
+   "seconds": 12.834,
+   "retrieval_seconds": 1.259,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about the curriculum of a specific grade in a specific education system."
+    },
+    {
+     "step": "retrieve",
+     "query": "Which subjects are taught in grade 5 in Punjab schools?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "punjab_university_admission_regulations",
+       95
+      ],
+      [
+       "punjab_university_admission_regulations",
+       100
+      ],
+      [
+       "punjab_university_admission_regulations",
+       56
+      ]
+     ],
+     "search_ranks": [
+      2,
+      1,
+      8
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "punjab_university_admission_regulations",
+       95
+      ],
+      [
+       "punjab_university_admission_regulations",
+       100
+      ],
+      [
+       "punjab_university_admission_regulations",
+       56
+      ]
+     ],
+     "relevant": [
+      1,
+      2,
+      3
+     ],
+     "complete": false,
+     "missing": "Specific subjects taught in grade 5 in Punjab schools",
+     "reason": "Passages 1, 2, and 3 mention elective subjects in the context of admission criteria for various programs, which can be inferred as subjects taught in grade 5 in Punjab schools."
+    },
+    {
+     "step": "rewrite_query",
+     "query": "Specific subjects taught in grade 5 in Punjab schools"
+    },
+    {
+     "step": "retrieve",
+     "query": "Specific subjects taught in grade 5 in Punjab schools",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "punjab_university_admission_regulations",
+       111
+      ],
+      [
+       "punjab_university_admission_regulations",
+       123
+      ],
+      [
+       "punjab_university_admission_regulations",
+       57
+      ]
+     ],
+     "search_ranks": [
+      18,
+      10,
+      11
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "punjab_university_admission_regulations",
+       95
+      ],
+      [
+       "punjab_university_admission_regulations",
+       100
+      ],
+      [
+       "punjab_university_admission_regulations",
+       56
+      ],
+      [
+       "punjab_university_admission_regulations",
+       111
+      ],
+      [
+       "punjab_university_admission_regulations",
+       123
+      ],
+      [
+       "punjab_university_admission_regulations",
+       57
+      ]
+     ],
+     "relevant": [
+      4,
+      6
+     ],
+     "complete": false,
+     "missing": "Specific subjects taught in grade 5 in Punjab schools",
+     "reason": "Passages 4 and 6 mention elective subjects that may be taught in grade 5 in Punjab schools, but they do not explicitly state which subjects are taught in grade 5."
+    },
+    {
+     "step": "generate",
+     "passages": 2,
+     "attempt": 1
+    }
+   ],
+   "llm_calls": 5,
+   "prompt_tokens": 4197,
+   "completion_tokens": 194
+  },
+  {
+   "id": "route-15",
+   "type": "unanswerable",
+   "question": "How do I apply for a student visa to study in Germany?",
+   "answer": "To apply for a student visa to study in Germany, you should contact the German embassy or consulate in your country and follow their specific application process. Make sure to have all required documents ready, such as your acceptance letter and proof of financial support.\n\nThis reply is not from the documents. Ask me about university or HEC regulations, and I will answer from the official documents with page citations.",
+   "raw_answer": "To apply for a student visa to study in Germany, you should contact the German embassy or consulate in your country and follow their specific application process. Make sure to have all required documents ready, such as your acceptance letter and proof of financial support.",
+   "citations": [],
+   "retrieved": [],
+   "error": "",
+   "seconds": 7.049,
+   "retrieval_seconds": 0.0,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "direct",
+     "reason": "It is general knowledge, not about education."
+    },
+    {
+     "step": "direct_answer"
+    }
+   ],
+   "llm_calls": 2,
+   "prompt_tokens": 336,
+   "completion_tokens": 70
+  }
+ ]
+}

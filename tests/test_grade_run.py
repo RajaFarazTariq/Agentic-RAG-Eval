@@ -140,6 +140,25 @@ def test_a_stopped_resume_keeps_the_earlier_grades_it_had_not_reached(tmp_path, 
     assert saved["summary"]["questions"] == 2
 
 
+def test_a_newer_run_with_the_same_answers_keeps_the_grades_but_not_the_old_costs(tmp_path, monkeypatch):
+    first = record(FACTUAL, "Below 2.00 [nust, p. 23].")
+    run_file = write_run(tmp_path, [first, record(UNANSWERABLE, REFUSAL)])
+    grade(run_file, FakeClient(CORRECT, SUPPORTED), monkeypatch)
+
+    # The same answer from a newer run: slower, one more model call, another page found.
+    moved = [{**first["retrieved"][0], "page": 40}]
+    newer = {**first, "seconds": 20.0, "llm_calls": 2, "retrieved": moved}
+    run_file = write_run(tmp_path, [newer, record(UNANSWERABLE, REFUSAL)])
+    client = FakeClient()  # no judge call is needed
+    grade(run_file, client, monkeypatch, "--resume")
+
+    report = json.loads(graded_path(run_file).read_text(encoding="utf-8"))
+    row = report["rows"][0]
+    assert (row["correctness"], row["faithfulness"]) == ("correct", "supported") and client.calls == []
+    assert (row["seconds"], row["llm_calls"], row["scores"]["context_recall"]) == (20.0, 2, 0.0)
+    assert report["summary"]["mean_llm_calls"] == 1.5
+
+
 def test_saving_tries_again_while_another_program_holds_the_file(tmp_path, monkeypatch):
     real_replace, attempts = Path.replace, []
 
