@@ -5,10 +5,12 @@ import re
 
 import pytest
 
-from src.graph import AgenticRAG, GraphSettings, clean_query, parse_check, parse_grading
+from src.evaluate import is_refusal
+from src.graph import AgenticRAG, GraphSettings, Route, clean_query, parse_check, parse_grading, parse_route
 from src.llm import CallCounter, LLMError, LLMResponse
-from src.prompts import (CHECK_SCHEMA, CHECK_SYSTEM_PROMPT, GRADE_SCHEMA, GRADE_SYSTEM_PROMPT,
-                         RAG_SYSTEM_PROMPT, REFUSAL, REWRITE_SYSTEM_PROMPT, regenerate_messages)
+from src.prompts import (CHECK_SCHEMA, CHECK_SYSTEM_PROMPT, DIRECT_NOTE, DIRECT_SYSTEM_PROMPT, GRADE_SCHEMA,
+                         GRADE_SYSTEM_PROMPT, RAG_SYSTEM_PROMPT, REFUSAL, REWRITE_SYSTEM_PROMPT,
+                         ROUTE_SCHEMA, ROUTE_SYSTEM_PROMPT, regenerate_messages)
 from src.search_result import SearchResult
 
 
@@ -29,6 +31,10 @@ def grading(relevant, complete, missing=""):
 
 def checked(*claims, reason="x"):
     return json.dumps({"reason": reason, "unsupported_claims": list(claims), "supported": not claims})
+
+
+def routed(route):
+    return json.dumps({"reason": "x", "route": route})
 
 
 class FakeStore:
@@ -54,14 +60,14 @@ class FakeReranker:
 
 
 class ScriptedModel:
-    """Replies to grading, rewriting, answering and checking prompts from separate queues."""
+    """Replies to routing, grading, rewriting, answering and checking prompts from separate queues."""
 
-    PROMPTS = {GRADE_SYSTEM_PROMPT: "grade", REWRITE_SYSTEM_PROMPT: "rewrite", RAG_SYSTEM_PROMPT: "answer",
-               CHECK_SYSTEM_PROMPT: "check"}
+    PROMPTS = {ROUTE_SYSTEM_PROMPT: "route", DIRECT_SYSTEM_PROMPT: "direct", GRADE_SYSTEM_PROMPT: "grade",
+               REWRITE_SYSTEM_PROMPT: "rewrite", RAG_SYSTEM_PROMPT: "answer", CHECK_SYSTEM_PROMPT: "check"}
 
-    def __init__(self, grade=(), rewrite=(), answer=(), check=()):
-        self.replies = {"grade": list(grade), "rewrite": list(rewrite), "answer": list(answer),
-                        "check": list(check)}
+    def __init__(self, route=(), direct=(), grade=(), rewrite=(), answer=(), check=()):
+        self.replies = {"route": list(route), "direct": list(direct), "grade": list(grade),
+                        "rewrite": list(rewrite), "answer": list(answer), "check": list(check)}
         self.calls = []  # (kind, messages, response_format)
 
     def chat(self, messages, response_format=None):
@@ -237,6 +243,66 @@ def test_without_the_check_the_answer_is_not_checked():
     assert steps(answer)[-1] == "generate" and llm.calls == 2
 
 
+# Routing the question (system 5) ------------------------------------------------------------
+
+def test_a_question_about_the_documents_is_routed_to_the_search():
+    model = ScriptedModel(route=[routed("documents")], grade=[grading([1], True)],
+                          answer=["NUST requires 3.00 [1]."])
+    answer, llm = run(model, FakeStore([NUST, LIBRARY]), route_question=True)
+
+    assert steps(answer) == ["route_question", "retrieve", "grade_documents", "generate"]
+    assert answer.text == "NUST requires 3.00 [nust_pg, p. 15]." and llm.calls == 3
+    _, route_prompt, form = model.calls[0]
+    assert form["json_schema"]["name"] == "route" and route_prompt[1]["content"] == f"MESSAGE: {QUESTION}"
+    assert answer.trace[0] == {"step": "route_question", "route": "documents", "reason": "x"}
+
+
+def test_an_off_topic_message_gets_a_direct_reply_without_a_search():
+    model = ScriptedModel(route=[routed("direct")], direct=["  Tokyo is the capital of Japan.\n"])
+    store = FakeStore([NUST])
+    answer, llm = run(model, store, FakeReranker(), question="What is the capital of Japan?",
+                      route_question=True, check_hallucination=True)
+
+    assert steps(answer) == ["route_question", "direct_answer"] and store.searches == []  # nor checked
+    assert answer.text == f"Tokyo is the capital of Japan.\n\n{DIRECT_NOTE}"
+    assert answer.llm.text == "  Tokyo is the capital of Japan.\n"  # the model's reply, as written
+    assert (answer.sources, answer.citations, answer.retrieval_seconds) == ([], [], 0)
+    _, direct_prompt, form = model.calls[1]
+    assert direct_prompt[1]["content"] == "What is the capital of Japan?" and form is None
+    assert llm.calls == 2
+
+
+def test_an_empty_direct_reply_still_says_what_the_assistant_is_for():
+    model = ScriptedModel(route=[routed("direct")], direct=[" \n"])
+    answer, _ = run(model, FakeStore([NUST]), question="Hi!", route_question=True)
+    assert answer.text == DIRECT_NOTE
+
+
+def test_the_direct_reply_note_is_not_a_refusal():
+    # Scoring counts an answer with the refusal sentence as a refusal (src/evaluate.is_refusal).
+    assert not is_refusal(DIRECT_NOTE) and not is_refusal(f"Hello!\n\n{DIRECT_NOTE}")
+
+
+def test_an_unusable_route_reply_is_asked_again_then_the_question_is_searched():
+    model = ScriptedModel(route=["It is off-topic.", '{"reason": "x", "route": "web"}'],
+                          grade=[grading([1], True)], answer=["A [1]."])
+    answer, llm = run(model, FakeStore([NUST]), route_question=True)
+    assert steps(answer)[:2] == ["route_question", "retrieve"] and llm.calls == 4
+    assert answer.trace[0]["route"] == "documents" and "unusable route reply" in answer.trace[0]["fallback"]
+
+
+def test_a_usable_second_route_reply_is_used():
+    model = ScriptedModel(route=["no json", routed("direct")], direct=["Hello!"])
+    answer, _ = run(model, FakeStore([NUST]), question="Hi!", route_question=True)
+    assert steps(answer) == ["route_question", "direct_answer"] and "fallback" not in answer.trace[0]
+
+
+def test_without_routing_every_question_is_searched():
+    model = ScriptedModel(grade=[grading([1], True)], answer=["A [1]."])
+    answer, _ = run(model, FakeStore([NUST]), question="Hi!")  # the default, as in system 4
+    assert steps(answer)[0] == "retrieve" and [kind for kind, _, _ in model.calls] == ["grade", "answer"]
+
+
 # When a reply is unusable -------------------------------------------------------------------
 
 def test_an_unusable_grading_reply_is_asked_again_then_every_passage_is_kept():
@@ -306,12 +372,13 @@ def test_rewriting_needs_grading_and_limits_are_checked():
 
 def test_settings_come_from_the_config():
     config = {"retrieval": {"top_k": 3, "rerank_candidates": 20},
-              "agentic": {"rerank": True, "grade_documents": True, "rewrite_query": False,
-                          "max_retrievals": 2, "check_hallucination": True, "max_generations": 3,
-                          "json_schema": True}}
+              "agentic": {"route_question": True, "rerank": True, "grade_documents": True,
+                          "rewrite_query": False, "max_retrievals": 2, "check_hallucination": True,
+                          "max_generations": 3, "json_schema": True}}
     settings = GraphSettings.from_config(config)
     assert (settings.top_k, settings.rerank_candidates, settings.rewrite_query) == (3, 20, False)
-    assert (settings.check_hallucination, settings.max_generations) == (True, 3)
+    assert (settings.route_question, settings.check_hallucination, settings.max_generations) == (True, True, 3)
+    assert GraphSettings().route_question is False  # off by default, as in system 4
 
 
 # Reading the replies -------------------------------------------------------------------------------
@@ -340,6 +407,21 @@ def test_the_worked_examples_in_the_prompts_are_valid_replies():
     grades = re.findall(r"Reply: (\{.*\})", GRADE_SYSTEM_PROMPT)
     assert [parse_grading(reply, 3).complete for reply in grades] == [True, False]
     assert all(set(json.loads(reply)) == set(GRADE_SCHEMA["required"]) for reply in grades)
+    routes = re.findall(r"Reply: (\{.*\})", ROUTE_SYSTEM_PROMPT)
+    assert [parse_route(reply).route for reply in routes] == ["documents", "direct"]
+    assert all(set(json.loads(reply)) == set(ROUTE_SCHEMA["required"]) for reply in routes)
+
+
+def test_a_route_reply_is_read_defensively():
+    assert parse_route('Sure:\n{"reason": "A greeting.", "route": " Direct "}') == Route("direct", "A greeting.")
+    assert parse_route('{"route": "documents"}') == Route("documents", "")
+
+
+@pytest.mark.parametrize("text", ["no json", '{"reason": "x"}', '{"route": "web"}', '{"route": true}',
+                                  '{"route": ["direct"]}'])
+def test_unusable_route_replies_are_rejected(text):
+    with pytest.raises(ValueError):
+        parse_route(text)
 
 
 def test_a_check_reply_is_read_defensively():

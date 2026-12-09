@@ -69,10 +69,12 @@ def test_the_graphs_steps_are_saved_with_its_answer():
     assert "trace" not in answer_record(QUESTIONS[0], fake_rag(llm), llm)  # the baselines have none
 
 
-def test_system_4_has_no_answer_check_and_system_5_has_one():
+def test_system_4_has_no_routing_or_answer_check_and_system_5_has_both():
     config = load_config()
-    assert graph_settings("graded_rag", config).check_hallucination is False
+    system_4 = graph_settings("graded_rag", config)
+    assert system_4.route_question is False and system_4.check_hallucination is False
     system_5 = graph_settings("agentic_rag", config)
+    assert system_5.route_question is True
     assert system_5.check_hallucination is True and system_5.max_generations == 2
     assert system_5.rewrite_query is True  # everything else is as in system 4
 

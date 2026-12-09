@@ -4,6 +4,7 @@ Run from the repo root, with the model server running (and the index built for R
     python -m scripts.run_system --system vanilla_rag --out results/dev/vanilla_rag.json
     python -m scripts.run_system --system llm_only --questions test --out results/test/llm_only.json
     python -m scripts.run_system ... --resume      # continue a run that was cut off
+    python -m scripts.run_system --system agentic_rag --questions routing --out results/routing/agentic_rag.json
 
 For each question it saves the answer, the passages shown to the model, the time taken,
 and the model calls and tokens used. The file is rewritten after every question, so an
@@ -35,6 +36,8 @@ if TYPE_CHECKING:  # the graph loads LangGraph: only imported when a graph syste
 
 SYSTEMS = ("llm_only", "vanilla_rag", "rerank_rag", "graded_rag", "agentic_rag")
 RETRIEVAL_SYSTEMS = frozenset(SYSTEMS) - {"llm_only"}  # systems that search
+# --questions choice -> its file in the config's `data` section
+QUESTION_SETS = {"dev": "dev_set", "test": "test_set", "routing": "routing_set"}
 WARM_UP = [{"role": "user", "content": "Reply with the single word: ready"}]
 
 
@@ -92,17 +95,20 @@ def build_system(name: str, config: dict[str, Any], llm: CallCounter
         from src.graph import AgenticRAG
 
         graph = graph_settings(name, config)
-        agentic = {**config["agentic"], "check_hallucination": graph.check_hallucination}
+        agentic = {**config["agentic"], "route_question": graph.route_question,
+                   "check_hallucination": graph.check_hallucination}
         return AgenticRAG(store, llm, reranker, graph), {**settings, "agentic": agentic}
     raise ValueError(f"Unknown system {name!r}; choose from {SYSTEMS}")
 
 
 def graph_settings(name: str, config: dict[str, Any]) -> GraphSettings:
-    """The graph's steps for system 4 (graded_rag: no answer check) or 5 (agentic_rag)."""
+    """The graph's steps for system 4 (graded_rag: no routing, no answer check) or 5 (agentic_rag)."""
     from src.graph import GraphSettings
 
     settings = GraphSettings.from_config(config)
-    return replace(settings, check_hallucination=False) if name == "graded_rag" else settings
+    if name == "graded_rag":
+        return replace(settings, route_question=False, check_hallucination=False)
+    return settings
 
 
 def answer_record(q: Question, answer_fn: Callable[[str], Answer], llm: CallCounter,
@@ -169,8 +175,9 @@ def run_questions(questions: list[Question], answer_fn: Callable[[str], Answer],
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run one system over a question set.")
     parser.add_argument("--system", required=True, choices=SYSTEMS)
-    parser.add_argument("--questions", choices=("dev", "test"), default="dev",
-                        help="dev for trying things (default); test only for scored runs")
+    parser.add_argument("--questions", choices=tuple(QUESTION_SETS), default="dev",
+                        help="dev for trying things (default); test only for scored runs; "
+                             "routing to check agentic_rag's router (not graded)")
     parser.add_argument("--out", type=Path, required=True, help="where to save the answers (.json)")
     parser.add_argument("--limit", type=int, help="answer only the first N questions")
     parser.add_argument("--resume", action="store_true", help="continue an interrupted run in --out")
@@ -183,7 +190,7 @@ def main() -> None:
     use_utf8_output()
     quiet_model_loading()
     config = load_config(overrides=args.set)
-    questions_file = config["data"]["dev_set" if args.questions == "dev" else "test_set"]
+    questions_file = config["data"][QUESTION_SETS[args.questions]]
     questions = load_questions(PROJECT_ROOT / questions_file)[: args.limit]
 
     records = None

@@ -25,7 +25,7 @@ from src.config import PROJECT_ROOT
 from src.judge import ERROR
 
 LABELS = {"llm_only": "LLM only", "vanilla_rag": "Vanilla RAG", "rerank_rag": "RAG + reranker",
-          "graded_rag": "+ grading and rewriting", "agentic_rag": "+ answer checking"}
+          "graded_rag": "+ grading and rewriting", "agentic_rag": "+ routing and answer checking"}
 TYPES = ("factual", "paraphrase", "table", "multi_hop", "unanswerable")
 TYPE_LABELS = {"factual": "Factual", "paraphrase": "Paraphrase", "table": "Table",
                "multi_hop": "Multi-hop", "unanswerable": "Unanswerable"}

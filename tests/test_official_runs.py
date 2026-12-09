@@ -70,6 +70,7 @@ def test_a_missing_index_is_found_before_any_model_loads(tmp_path):
     assert "build the index" in inputs_problem(config, ("vanilla_rag",), "test")
     assert "build the index" in inputs_problem(config, ("rerank_rag",), "test")
     assert inputs_problem(config, ("llm_only",), "test") is None
+    assert inputs_problem(config, ("llm_only",), "routing") is None  # the router's check set is found
 
 
 def test_a_full_run_serves_the_model_answers_and_stops(tmp_path):

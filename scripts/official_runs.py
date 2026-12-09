@@ -9,6 +9,8 @@ embedded on the CPU: build the index first (python -m scripts.build_index).
 Made for Kaggle's 2 x T4 GPUs:
     python -u -m scripts.official_runs --out /kaggle/working/results/test
     python -u -m scripts.official_runs --out /kaggle/working/trial --questions dev --limit 3
+    python -u -m scripts.official_runs --out /kaggle/working/results/routing --questions routing \
+        --systems agentic_rag      # the router's check set (not graded)
 
 Each answer file is written as results/<questions>/<model>/<system>.json; grade it with
 python -m scripts.grade_run. Running the command again continues unfinished files.
@@ -28,7 +30,7 @@ from typing import Any
 
 from scripts.common import use_utf8_output
 from scripts.compare_llms import EXTRA_BODY, Candidate, gpu_names, package_version, run_candidate
-from scripts.run_system import RETRIEVAL_SYSTEMS, SYSTEMS
+from scripts.run_system import QUESTION_SETS, RETRIEVAL_SYSTEMS, SYSTEMS
 from src.config import PROJECT_ROOT, load_config
 from src.questions import load_questions
 
@@ -87,7 +89,7 @@ def inputs_problem(config: dict[str, Any], systems: tuple[str, ...], questions: 
     Checked before any model is loaded, so a missing file costs seconds, not GPU time.
     """
     try:
-        load_questions(PROJECT_ROOT / config["data"]["dev_set" if questions == "dev" else "test_set"])
+        load_questions(PROJECT_ROOT / config["data"][QUESTION_SETS[questions]])
     except (OSError, ValueError) as err:
         return str(err)
     index_manifest = PROJECT_ROOT / config["index"]["path"] / "manifest.json"
@@ -110,7 +112,7 @@ def main() -> None:
     parser.add_argument("--only", action="append", metavar="MODEL",
                         help="run only this model, e.g. Qwen/Qwen3-4B (repeatable)")
     parser.add_argument("--systems", nargs="+", choices=SYSTEMS, default=list(SYSTEMS))
-    parser.add_argument("--questions", choices=("dev", "test"), default="test")
+    parser.add_argument("--questions", choices=tuple(QUESTION_SETS), default="test")
     parser.add_argument("--limit", type=int, help="answer only the first N questions (a trial)")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--ready-timeout", type=float, default=1800,
