@@ -1,0 +1,16 @@
+Copyright (c) 2026 Raja Faraz Tariq. All rights reserved.
+
+This repository (its code, documentation, question sets, evaluation results and
+images) is the work of Raja Faraz Tariq. It is public so that it can be read and
+reviewed: viewing it and forking it on GitHub, as GitHub's Terms of Service allow,
+is permitted. No other permission is granted. Copying, modifying, distributing or
+using any part of it, in whole or in part, needs the author's prior written
+permission. To ask for it, contact the author through
+https://github.com/RajaFarazTariq.
+
+Not covered by this notice:
+- The HEC and university documents the project uses belong to their publishers,
+  and so do the short quotes from them in the question sets. The documents are
+  not included in this repository; data/sources.csv links to the originals.
+- The models (Qwen3, BGE-M3, BGE-reranker-v2-m3 and the judge model) and the
+  libraries listed in requirements.txt keep their own licenses.
