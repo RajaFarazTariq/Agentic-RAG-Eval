@@ -100,3 +100,20 @@ def test_an_incomplete_run_is_left_out_of_the_comparisons(tmp_path):
     save(tmp_path, "vanilla_rag", "Qwen/Qwen3-4B", [row("factual", "correct", "supported")])
     save(tmp_path, "rerank_rag", "Qwen/Qwen3-4B", [row("factual", "error", "error")])
     assert "From → to" not in markdown(load_reports(tmp_path))
+
+
+def test_the_readmes_results_at_a_glance_are_the_graded_runs():
+    import re
+
+    from scripts.grade_run import percent
+    from scripts.run_system import SYSTEMS
+    from src.config import PROJECT_ROOT
+
+    readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
+    glance = readme.split("## Results at a glance", 1)[1].split("\n## ", 1)[0]
+    rows = re.findall(r"^\| (\d)\. [^|]+\|[^|]+\| \**(\d+%)\** \| \**(\d+%)\** \|", glance, re.M)
+    shown = {(SYSTEMS[int(number) - 1], model): value for number, four, eight in rows
+             for model, value in (("Qwen3-4B", four), ("Qwen3-8B", eight))}
+    graded = {(report["run"]["system"], report["run"]["llm"]["model"].split("/")[-1]):
+              percent(report["summary"]["accuracy"]) for report in load_reports(PROJECT_ROOT / "results" / "test")}
+    assert len(shown) == 10 and shown == graded

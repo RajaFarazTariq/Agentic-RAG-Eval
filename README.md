@@ -1,9 +1,29 @@
 # Agentic-RAG-Eval
-An agentic RAG assistant built with LangGraph and small open LLMs. It answers off-topic messages without searching, grades its own retrieval, rewrites queries, checks its answers for hallucinations and refuses when the documents don't contain the answer. It is evaluated against baselines on a hand-built 100-question test set.
 
-**Status:** work in progress. Five systems are evaluated on the test set with Qwen3-4B and Qwen3-8B: LLM only, vanilla RAG, vanilla RAG + a reranker, and two agentic systems built on it (see [Results](#results)).
+An agentic RAG assistant for Pakistani university and HEC regulations, built with LangGraph and small open models (Qwen3-4B and Qwen3-8B), and evaluated step by step against simpler systems on a hand-built test set of 100 questions.
 
 **Demo:** [browse every official test-set answer](https://huggingface.co/spaces/RajaFarazTariq/agentic-rag-eval), with the judge's verdict, the steps each system took and the passages it read. To ask your own question, run the live demo on the laptop or on Kaggle's free GPUs (see [Quick start](#quick-start-windows-python-314)).
+
+## The problem
+
+Students in Pakistan must follow rules spread over long PDFs: HEC's national policies and each university's own handbooks, which often differ on the same point, such as a minimum CGPA or a refund deadline. Asked such questions without the documents, Qwen3 answered 5 to 9 of 100 correctly and gave a confident figure for every question the documents cannot answer. This project measures how far retrieval, and then agentic steps (grading the passages, searching again, checking the answer), take a small open model that runs on a free GPU, and what each step costs.
+
+## Results at a glance
+
+| System | What it adds | Qwen3-4B | Qwen3-8B | Time per answer |
+|---|---|---|---|---|
+| 1. LLM only | answers from memory, no documents | 5% | 9% | 5–7 s |
+| 2. Vanilla RAG | the 3 closest chunks | 75% | 77% | 3–3.5 s |
+| 3. + reranker | the best 3 of 20, by a cross-encoder | **86%** | 84% | 3–3.5 s |
+| 4. + grading and rewriting | grade the passages, search again for what is missing | 82% | 84% | 6–7.5 s |
+| 5. + routing and answer checking | route the question, check every claim of the answer | 85% | **85%** | 9–11 s |
+
+Accuracy on the 100 test questions (refusing an unanswerable question counts as correct), graded by `openai/gpt-oss-120b`; time per answer on Kaggle's T4 GPUs.
+
+- **Retrieval matters most.** Accuracy rises from 5–9% without documents to 75–77% with the 3 closest chunks, and the reranker gives the clearest gain (13 questions gained and 2 lost with Qwen3-4B, p = 0.007).
+- **The agentic steps help where they were aimed, but not overall.** Systems 4 and 5 answer more multi-hop questions (10 → 13 of 20 with Qwen3-8B) and make fewer unsupported claims (91% → 97% faithful with Qwen3-8B), but lose about as much elsewhere: their 82–85% is within chance of the reranker's, at 1.4 to 3.5 more model calls and 3 to 8 s more per question.
+- **What still fails:** a source page that the search never found or the grader dropped (8 and 6 of system 5's 15 failures per model), and passages misread (4 per model). See [Failure analysis](#failure-analysis).
+- **The grades were checked by hand:** on 40 of the judge's verdicts, the author and the judge agree on correct against not correct for all 40.
 
 ## How it works
 
@@ -25,77 +45,7 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It answers of
 
 **Question routing:** the fifth system also starts with one more step. Before any search, the LLM decides whether the message is about university and HEC rules at all. A greeting, small talk or a general-knowledge question gets a short reply without a search, followed by a fixed note that the reply is not from the documents and what the assistant is for. Anything about education goes to the documents, even a university they don't cover (which is then refused), and so does every message the router is unsure about or whose reply is unusable. The routing reply is JSON in a fixed form, like the grading's.
 
-## Project structure
-
-| Path | What it holds |
-|---|---|
-| `app.py` | The web demo (Gradio): ask the systems a question, or read their official test-set answers |
-| `configs/base.yaml` | All settings: models, server address, chunk size, top-k |
-| `data/sources.csv` | Links to the source documents (the PDFs are downloaded, not stored here) |
-| `src/` | The project code, one file per job |
-| `scripts/` | Things you run: data download, index build, questions and demos |
-| `tests/` | Automatic checks (pytest) |
-| `results/` | Saved runs and their grades |
-| `assets/` | Images used in this README |
-| `LICENSE` | Copyright and terms of use |
-
-| Module | Job |
-|---|---|
-| `src/ingest.py` | Read PDFs, clean the text, split it into chunks |
-| `src/embeddings.py` | Turn text into BGE-M3 vectors |
-| `src/vector_store.py` | Store chunks in Chroma and search them by meaning |
-| `src/search_result.py` | The search-hit type, usable without loading the search libraries |
-| `src/llm.py` | Talk to the LLM through the OpenAI-compatible API |
-| `src/local_llm.py` | Run the LLM inside the program with Transformers, where no model server can run (the web demo's Space) |
-| `src/prompts.py` | All prompts in one place |
-| `src/citations.py` | Turn cited passage numbers into `[document, p. N]` and find citations in answers |
-| `src/baselines.py` | Baseline systems: LLM only, vanilla RAG, and vanilla RAG + reranker |
-| `src/reranker.py` | Re-order search results with a cross-encoder (BGE-reranker-v2-m3) |
-| `src/graph.py` | The agentic system as a LangGraph graph: route the question, grade the passages, search again for what is missing, check the answer |
-| `src/questions.py` | Load and validate question sets |
-| `src/evaluate.py` | Scoring helpers: source-page rank, refusal detection |
-| `src/judge.py` | Grade answers with a judge model: correct, and backed by their passages? |
-| `src/demo.py` | What the web demo shows: citations linked to the official PDFs, the graph's steps, the official answers |
-| `src/config.py` | Load the settings file |
-
-## Quick start (Windows, Python 3.14)
-
-Needs [Ollama](https://ollama.com) installed and running.
-
-```powershell
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-ollama pull qwen3:4b-q4_K_M        # the original Qwen3-4B, about 2.6 GB
-
-python -m scripts.download_data   # download the 42 source PDFs
-python -m scripts.build_index     # build the search index (minutes on a GPU, hours on an older CPU)
-python -m scripts.ask "What is the minimum CGPA for an Associate Degree?"
-```
-
-Ollama's plain `qwen3:4b` tag is a later version that always thinks before answering (Qwen3-4B-Thinking-2507); `qwen3:4b-q4_K_M` is the original Qwen3-4B, whose thinking the config switches off (`llm.extra_body`).
-
-`python -m scripts.ask "..." --retrieve-only` shows the closest chunks without calling the LLM. `python -m scripts.build_index --limit 2` indexes only the first two documents, for a quick check.
-
-**Building the index on a free GPU:** `notebooks/kaggle_build_index.ipynb` runs the same scripts on a Kaggle T4 GPU and packs the result as `index.zip`. Unzip it into `data/` to get `data/index/`.
-
-**Changing a setting for one run:** scripts accept `--set section.key=value`, e.g. `python -m scripts.build_index --set index.add_document_title=true --set index.path=data/index_titles`. The index manifest records the settings actually used.
-
-Demos:
-
-| Command | What it shows |
-|---|---|
-| `python -m scripts.demo_rag` | Answer questions about one HEC policy, with page citations (builds a small index in memory) |
-| `python -m scripts.demo_llm` | Ask the LLM directly |
-| `python -m scripts.demo_search` | Search sentences by meaning (first run downloads BGE-M3, about 2.3 GB) |
-| `python -m scripts.demo_graph` | A small LangGraph with a conditional edge and a capped retry loop: the shape of the agentic graph, with stand-in steps instead of models |
-| `python app.py` | The web demo in the browser: ask systems 2 to 5 anything, and follow each step; or read the official test-set answers with the judge's verdicts (needs `data/index` and the Ollama model) |
-
-**The demo online:** the Hugging Face Space is a static page, built by `python -m scripts.build_explorer` into `build/explorer/`: every official test-set answer with its verdicts, steps and passages, free and always on. Live questions need a GPU, and Hugging Face's Gradio Spaces need a paid plan, so the live demo runs on Kaggle's free GPUs when it is needed: `notebooks/kaggle_live_demo.ipynb` starts `app.py` with a temporary public link. There the model runs inside the app with Transformers (`src/local_llm.py`), at the versions and settings of the official runs. For a paid ZeroGPU Space, `python -m scripts.publish_space` collects its files into `build/space/`; the app then downloads the search index from a private dataset, because the index holds the documents' text, which this repository does not redistribute.
-
-**The demo answers as the official runs did.** `notebooks/kaggle_demo_check.ipynb` ran the demo's code on Kaggle's T4s with the first 20 test questions, both models and systems 2 to 5. 158 of the 160 answers were word for word the official ones; the other 2 differed only in wording ("Tuition Fee" for "tuition fee", and "162 credit hours" said in another order), with the same facts and citations. No routing, grading or check reply was unusable without vLLM forcing its JSON form. In 10 of the 80 graph runs a step differed without changing the answer: passages with almost equal scores swapped places in the search or the reranker (8 runs; the GPUs' arithmetic differs slightly between the two setups), or the router or the answer check gave its reason in other words (2 runs). For one question (test-017) the swap made Qwen3-4B's grader search once more. The answers and the summary are in `results/demo_check/`.
-
-## Evaluation data
+## Evaluation
 
 `data/eval/dev.jsonl` holds 15 development questions (factual, multi-hop, table, unanswerable and paraphrased), each with its reference answer and the exact evidence text, document and page it comes from. A test checks that every evidence quote appears on its stated page. The dev set is for testing and tuning; the separate test set is kept for scored runs only.
 
@@ -250,18 +200,92 @@ What would address each cause: searching each institution the question names wit
 
 ## Future work
 
-Each change below targets a measured failure, and will be measured on a new test set written before any run, not on the current one.
+**Next: questions in Urdu and Roman Urdu.** Students in Pakistan often ask in Urdu, or in Roman Urdu (Urdu written in English letters, with no fixed spelling), while the rules are written in English. A follow-up project will test whether this pipeline still finds the right pages and answers correctly when the question and the documents are in different languages. BGE-M3 embeds many languages in one space, so the same index can be searched first; then the grader, the answer check and the citations can be tested across languages. This needs a new test set of questions written in Urdu and Roman Urdu, not only translated.
+
+**Fixes for the measured failures.** Each change below targets a failure found above, and will be measured on a new test set written before any run, not on the current one.
 
 - **Search each named institution in its own documents** (all 10 search misses of system 5 were pages of an institution the question names), and **add keyword search (BM25) next to the meaning search**, for exact terms such as "Schedule-I" or a section number.
 - **Let the grader add passages but never remove the reranker's top 3** (all 4 pages it dropped were among them).
 - **Read tables as rows with their column names, compute comparisons in code, and check that every part of the question is answered** (the 8 misreadings).
 - **Return the refusal as a field in JSON** instead of a sentence, and have the grader check that a passage is about the same case (for example undergraduate, not MS admissions).
+
+**Broader checks.**
+
 - **A larger, fresh test set:** 300 to 500 questions written before any run, partly by a second writer, including questions that do not name the institution.
-- **Urdu and Roman Urdu questions** over the same English documents. BGE-M3 handles many languages, so the same index can be tried first.
 - **A second judge** from another model family, and a hand check of the support verdicts.
 - **A stronger reader as a ceiling:** the same pipeline with a large model, to show how much of the gap the agentic steps close for a small one, with the cost per answer.
 - **A bigger collection** of about 200 documents, to see how accuracy falls as there are more pages to search.
 - **Other fields:** the same pipeline and evaluation could run over medical guidelines and laboratory reference texts, where answers must cite their source and refuse when it is missing. Images such as X-rays would need a multimodal model, and any medical use would need review by clinicians.
+
+## Quick start (Windows, Python 3.14)
+
+Needs [Ollama](https://ollama.com) installed and running.
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+ollama pull qwen3:4b-q4_K_M        # the original Qwen3-4B, about 2.6 GB
+
+python -m scripts.download_data   # download the 42 source PDFs
+python -m scripts.build_index     # build the search index (minutes on a GPU, hours on an older CPU)
+python -m scripts.ask "What is the minimum CGPA for an Associate Degree?"
+```
+
+Ollama's plain `qwen3:4b` tag is a later version that always thinks before answering (Qwen3-4B-Thinking-2507); `qwen3:4b-q4_K_M` is the original Qwen3-4B, whose thinking the config switches off (`llm.extra_body`).
+
+`python -m scripts.ask "..." --retrieve-only` shows the closest chunks without calling the LLM. `python -m scripts.build_index --limit 2` indexes only the first two documents, for a quick check.
+
+**Building the index on a free GPU:** `notebooks/kaggle_build_index.ipynb` runs the same scripts on a Kaggle T4 GPU and packs the result as `index.zip`. Unzip it into `data/` to get `data/index/`.
+
+**Changing a setting for one run:** scripts accept `--set section.key=value`, e.g. `python -m scripts.build_index --set index.add_document_title=true --set index.path=data/index_titles`. The index manifest records the settings actually used.
+
+Demos:
+
+| Command | What it shows |
+|---|---|
+| `python -m scripts.demo_rag` | Answer questions about one HEC policy, with page citations (builds a small index in memory) |
+| `python -m scripts.demo_llm` | Ask the LLM directly |
+| `python -m scripts.demo_search` | Search sentences by meaning (first run downloads BGE-M3, about 2.3 GB) |
+| `python -m scripts.demo_graph` | A small LangGraph with a conditional edge and a capped retry loop: the shape of the agentic graph, with stand-in steps instead of models |
+| `python app.py` | The web demo in the browser: ask systems 2 to 5 anything, and follow each step; or read the official test-set answers with the judge's verdicts (needs `data/index` and the Ollama model) |
+
+**The demo online:** the Hugging Face Space is a static page, built by `python -m scripts.build_explorer` into `build/explorer/`: every official test-set answer with its verdicts, steps and passages, free and always on. Live questions need a GPU, and Hugging Face's Gradio Spaces need a paid plan, so the live demo runs on Kaggle's free GPUs when it is needed: `notebooks/kaggle_live_demo.ipynb` starts `app.py` with a temporary public link. There the model runs inside the app with Transformers (`src/local_llm.py`), at the versions and settings of the official runs. For a paid ZeroGPU Space, `python -m scripts.publish_space` collects its files into `build/space/`; the app then downloads the search index from a private dataset, because the index holds the documents' text, which this repository does not redistribute.
+
+**The demo answers as the official runs did.** `notebooks/kaggle_demo_check.ipynb` ran the demo's code on Kaggle's T4s with the first 20 test questions, both models and systems 2 to 5. 158 of the 160 answers were word for word the official ones; the other 2 differed only in wording ("Tuition Fee" for "tuition fee", and "162 credit hours" said in another order), with the same facts and citations. No routing, grading or check reply was unusable without vLLM forcing its JSON form. In 10 of the 80 graph runs a step differed without changing the answer: passages with almost equal scores swapped places in the search or the reranker (8 runs; the GPUs' arithmetic differs slightly between the two setups), or the router or the answer check gave its reason in other words (2 runs). For one question (test-017) the swap made Qwen3-4B's grader search once more. The answers and the summary are in `results/demo_check/`.
+
+## Project structure
+
+| Path | What it holds |
+|---|---|
+| `app.py` | The web demo (Gradio): ask the systems a question, or read their official test-set answers |
+| `configs/base.yaml` | All settings: models, server address, chunk size, top-k |
+| `data/sources.csv` | Links to the source documents (the PDFs are downloaded, not stored here) |
+| `src/` | The project code, one file per job |
+| `scripts/` | Things you run: data download, index build, questions and demos |
+| `tests/` | Automatic checks (pytest) |
+| `results/` | Saved runs and their grades |
+| `assets/` | Images used in this README |
+| `LICENSE` | Copyright and terms of use |
+
+| Module | Job |
+|---|---|
+| `src/ingest.py` | Read PDFs, clean the text, split it into chunks |
+| `src/embeddings.py` | Turn text into BGE-M3 vectors |
+| `src/vector_store.py` | Store chunks in Chroma and search them by meaning |
+| `src/search_result.py` | The search-hit type, usable without loading the search libraries |
+| `src/llm.py` | Talk to the LLM through the OpenAI-compatible API |
+| `src/local_llm.py` | Run the LLM inside the program with Transformers, where no model server can run (the web demo's Space) |
+| `src/prompts.py` | All prompts in one place |
+| `src/citations.py` | Turn cited passage numbers into `[document, p. N]` and find citations in answers |
+| `src/baselines.py` | Baseline systems: LLM only, vanilla RAG, and vanilla RAG + reranker |
+| `src/reranker.py` | Re-order search results with a cross-encoder (BGE-reranker-v2-m3) |
+| `src/graph.py` | The agentic system as a LangGraph graph: route the question, grade the passages, search again for what is missing, check the answer |
+| `src/questions.py` | Load and validate question sets |
+| `src/evaluate.py` | Scoring helpers: source-page rank, refusal detection |
+| `src/judge.py` | Grade answers with a judge model: correct, and backed by their passages? |
+| `src/demo.py` | What the web demo shows: citations linked to the official PDFs, the graph's steps, the official answers |
+| `src/config.py` | Load the settings file |
 
 ## Development findings
 
