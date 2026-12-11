@@ -1,0 +1,40 @@
+{"item": 1, "run": "qwen3-4b/agentic_rag", "id": "test-015", "correctness": "correct", "note": "All requested action and location are present; wording and dimensions match the reference."}
+{"item": 2, "run": "qwen3-4b/graded_rag", "id": "test-071", "correctness": "incorrect", "note": "The deadline is correct, but the claimed timing ('after the first few weeks') is wrong; the reference places it at the end of week 17."}
+{"item": 3, "run": "qwen3-4b/vanilla_rag", "id": "test-052", "correctness": "correct", "note": "Both required documents are named."}
+{"item": 4, "run": "qwen3-4b/vanilla_rag", "id": "test-031", "correctness": "correct", "note": "Gives the six-course individual-withdrawal limit asked for."}
+{"item": 5, "run": "qwen3-4b/rerank_rag", "id": "test-063", "correctness": "correct", "note": "Correctly states automatic removal and the W-A or F-A outcome for absences above 25%."}
+{"item": 6, "run": "qwen3-4b/graded_rag", "id": "test-034", "correctness": "correct", "note": "Three days from the certificate date is correct."}
+{"item": 7, "run": "qwen3-4b/graded_rag", "id": "test-083", "correctness": "partial", "note": "Correctly identifies the better/original D as counting at LUMS, but does not answer the UET Lahore part."}
+{"item": 8, "run": "qwen3-8b/agentic_rag", "id": "test-018", "correctness": "correct", "note": "Both the one soft copy and six hard copies are stated."}
+{"item": 9, "run": "qwen3-4b/vanilla_rag", "id": "test-060", "correctness": "incorrect", "note": "Says 50%, while the reference answer for a third-year student is 25%."}
+{"item": 10, "run": "qwen3-4b/graded_rag", "id": "test-048", "correctness": "incorrect", "note": "The numeric equivalent 1.7 is right, but the description is wrong: it is 'Marginal Pass', not 'Low Pass'."}
+{"item": 11, "run": "qwen3-4b/graded_rag", "id": "test-002", "correctness": "correct", "note": "The required alternatives (one W-category article or two X-category articles) are correct; extra conditions do not contradict the answer."}
+{"item": 12, "run": "qwen3-4b/agentic_rag", "id": "test-021", "correctness": "partial", "note": "The 2.50 CGPA is correct, but the required minimum C+ in project work is omitted."}
+{"item": 13, "run": "qwen3-4b/vanilla_rag", "id": "test-077", "correctness": "incorrect", "note": "The HEC cutoff is wrongly given as day 16 rather than day 31; only the UET Lahore cutoff is correct."}
+{"item": 14, "run": "qwen3-8b/agentic_rag", "id": "test-030", "correctness": "correct", "note": "The 60% overall pass mark and all three weighting components are correct."}
+{"item": 15, "run": "qwen3-8b/rerank_rag", "id": "test-079", "correctness": "partial", "note": "Correctly gives LUMS's 100% refund, but does not answer Habib University's refund amount."}
+{"item": 16, "run": "qwen3-4b/agentic_rag", "id": "test-081", "correctness": "incorrect", "note": "AKU's 90% threshold is correct, but Punjab University's threshold is wrongly stated as 90% instead of 85%."}
+{"item": 17, "run": "qwen3-8b/vanilla_rag", "id": "test-007", "correctness": "correct", "note": "Correctly places the declaration before the references."}
+{"item": 18, "run": "qwen3-4b/graded_rag", "id": "test-069", "correctness": "incorrect", "note": "The amounts are right, but the comparison is wrong: Rs.15m is Rs.10m more and three times the Rs.5m amount, not two times."}
+{"item": 19, "run": "qwen3-4b/agentic_rag", "id": "test-067", "correctness": "incorrect", "note": "The two penalty durations are right, but the stated difference is wrong: two years versus one year is one year longer, not two."}
+{"item": 20, "run": "qwen3-4b/vanilla_rag", "id": "test-023", "correctness": "correct", "note": "The answer gives the three-course maximum asked for. The exception details are not needed to answer this question."}
+{"item": 21, "run": "qwen3-4b/vanilla_rag", "id": "test-051", "correctness": "incorrect", "note": "The resident capacity is right, but it incorrectly says 62 rooms; the reference says 31 rooms."}
+{"item": 22, "run": "qwen3-4b/agentic_rag", "id": "test-001", "correctness": "correct", "note": "Both the 30-credit-hour waiver and 162-credit-hour total are correct."}
+{"item": 23, "run": "qwen3-8b/agentic_rag", "id": "test-085", "correctness": "partial", "note": "Correctly states NUST's 3.00 requirement, but omits FAST-NUCES's 2.5 requirement."}
+{"item": 24, "run": "qwen3-4b/vanilla_rag", "id": "test-047", "correctness": "incorrect", "note": "For 67%, the reference grade is C+ / 2.50, not C / 2.00."}
+{"item": 25, "run": "qwen3-4b/vanilla_rag", "id": "test-071", "correctness": "partial", "note": "Correctly gives the last day of makeup week, but does not provide the requested approximate week (end of week 17)."}
+{"item": 26, "run": "qwen3-4b/agentic_rag", "id": "test-078", "correctness": "incorrect", "note": "HEC's 21-credit-hour ceiling is correct, but the LUMS normal limit is 20, not 9–12."}
+{"item": 27, "run": "qwen3-8b/vanilla_rag", "id": "test-081", "correctness": "partial", "note": "Correctly gives AKU's 90% threshold, but does not provide the Punjab University threshold."}
+{"item": 28, "run": "qwen3-8b/graded_rag", "id": "test-082", "correctness": "partial", "note": "Correctly identifies IBA's VFR facility and seven-day cap, and BZU's designated guest/visitors' room; it omits BZU's per-night charge."}
+{"item": 29, "run": "qwen3-8b/agentic_rag", "id": "test-068", "correctness": "partial", "note": "Correctly gives the 2.50 CGPA minimum, but omits the B- grade and 68–70% band."}
+{"item": 30, "run": "qwen3-8b/agentic_rag", "id": "test-011", "correctness": "incorrect", "note": "Describes a prospectus-based percentage refund rather than the required return of three times the tuition fee received."}
+{"item": 31, "run": "qwen3-8b/agentic_rag", "id": "test-013", "correctness": "correct", "note": "The 50-credit-hour equivalence is stated correctly."}
+{"item": 32, "run": "qwen3-8b/agentic_rag", "id": "test-006", "correctness": "correct", "note": "Both the 19% overall threshold and 5% single-source revision trigger are correct."}
+{"item": 33, "run": "qwen3-8b/rerank_rag", "id": "test-083", "correctness": "partial", "note": "Correctly states that the better/original D counts at LUMS, but does not answer UET Lahore's replacement rule."}
+{"item": 34, "run": "qwen3-8b/rerank_rag", "id": "test-060", "correctness": "correct", "note": "Correctly states the 25% tuition fee for a third-year student; the first-semester exception is irrelevant here."}
+{"item": 35, "run": "qwen3-8b/vanilla_rag", "id": "test-077", "correctness": "partial", "note": "Correctly gives UET Lahore's day-16 cutoff, but does not answer HEC's day-31 cutoff."}
+{"item": 36, "run": "qwen3-8b/agentic_rag", "id": "test-057", "correctness": "correct", "note": "One further attempt is correct."}
+{"item": 37, "run": "qwen3-8b/vanilla_rag", "id": "test-076", "correctness": "partial", "note": "Correctly gives HEC's 18-credit-hour minimum, but omits NUST's 3.5 CGPA requirement."}
+{"item": 38, "run": "qwen3-8b/rerank_rag", "id": "test-048", "correctness": "correct", "note": "Both the 1.7 numeric equivalent and 'Marginal Pass' description are correct."}
+{"item": 39, "run": "qwen3-4b/agentic_rag", "id": "test-068", "correctness": "incorrect", "note": "The 2.50 minimum is correct, but the corresponding grade and band are wrong: it is B- / 68–70%, not B / 71–74%."}
+{"item": 40, "run": "qwen3-8b/vanilla_rag", "id": "test-085", "correctness": "incorrect", "note": "NUST's 3.00 requirement is correct, but FAST-NUCES is 2.5, not 2.00."}
