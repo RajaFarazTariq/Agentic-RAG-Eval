@@ -2,7 +2,9 @@
 
 import json
 
-from scripts.results_table import load_reports, markdown
+import pytest
+
+from scripts.results_table import load_reports, markdown, mcnemar_p, paired_counts, wilson_interval
 from src.evaluate import summarize_run
 
 
@@ -14,6 +16,7 @@ def row(kind, correctness, faithfulness=None, refused=False, recall=None):
 
 
 def save(folder, system, model, rows, questions=None):
+    rows = [{"id": f"q{n}", **r} for n, r in enumerate(rows, start=1)]
     report = {"run": {"system": system, "llm": {"model": model}, "questions": questions or len(rows)},
               "judge": {"model": "openai/gpt-oss-120b"},
               "summary": summarize_run(rows), "rows": rows}
@@ -41,8 +44,8 @@ def test_the_tables_show_rates_and_counts_per_type(tmp_path):
           row("unanswerable", "correct", refused=True, recall=0.0)])
     text = markdown(load_reports(tmp_path))
 
-    assert "| LLM only | Qwen3-4B | **33%** | 50% | 0% | 0% | - | - | - | 3.0 s |" in text
-    assert "| Vanilla RAG | Qwen3-4B | **100%** | 100% | 100% | 0% | 50% | 33% | - | 3.0 s |" in text
+    assert "| LLM only | Qwen3-4B | **33%** | 6–79% | 50% | 0% | 0% | - | - | - | 3.0 s |" in text
+    assert "| Vanilla RAG | Qwen3-4B | **100%** | 44–100% | 100% | 100% | 0% | 50% | 33% | - | 3.0 s |" in text
     assert "| System | Model | Factual (2) | Unanswerable (1) |" in text
     assert "| LLM only | Qwen3-4B | 1 (+1 partial) | 0 |" in text
     assert "Graded by openai/gpt-oss-120b." in text
@@ -62,3 +65,38 @@ def test_a_grading_that_stopped_partway_is_marked(tmp_path):
     text = markdown(load_reports(tmp_path))
     assert "| Vanilla RAG * | Qwen3-4B |" in text
     assert "0 run error(s), 2 answer(s) not graded yet." in text
+
+
+def test_the_wilson_interval_matches_known_values():
+    assert wilson_interval(5, 10) == pytest.approx((0.2366, 0.7634), abs=1e-4)
+    assert wilson_interval(0, 10) == pytest.approx((0.0, 0.2775), abs=1e-4)  # still works at 0%
+    assert wilson_interval(10, 10)[1] == 1.0
+    with pytest.raises(ValueError):
+        wilson_interval(0, 0)
+
+
+def test_the_exact_mcnemar_test_counts_only_disagreements():
+    assert mcnemar_p(2, 6) == pytest.approx(74 / 256)  # 2 x P(at most 2 heads in 8 flips)
+    assert mcnemar_p(0, 3) == 0.25
+    assert mcnemar_p(13, 2) == pytest.approx(0.0073853, abs=1e-7)
+    assert mcnemar_p(5, 5) == 1.0 and mcnemar_p(0, 0) == 1.0
+
+
+def test_pairs_of_systems_are_compared_on_the_same_questions(tmp_path):
+    save(tmp_path, "vanilla_rag", "Qwen/Qwen3-4B",
+         [row("factual", "correct"), row("factual", "incorrect"), row("table", "partial")])
+    save(tmp_path, "rerank_rag", "Qwen/Qwen3-4B",
+         [row("factual", "incorrect"), row("factual", "correct"), row("table", "correct")])
+    reports = load_reports(tmp_path)
+    assert paired_counts(reports[0], reports[1]) == (2, 1)  # q2 and q3 gained, q1 lost
+    assert "| Vanilla RAG → RAG + reranker | Qwen3-4B | 2 | 1 | 1.00 |" in markdown(reports)
+
+    other = {**reports[1], "rows": reports[1]["rows"][:2]}
+    with pytest.raises(ValueError, match="same questions"):
+        paired_counts(reports[0], other)
+
+
+def test_an_incomplete_run_is_left_out_of_the_comparisons(tmp_path):
+    save(tmp_path, "vanilla_rag", "Qwen/Qwen3-4B", [row("factual", "correct", "supported")])
+    save(tmp_path, "rerank_rag", "Qwen/Qwen3-4B", [row("factual", "error", "error")])
+    assert "From → to" not in markdown(load_reports(tmp_path))
