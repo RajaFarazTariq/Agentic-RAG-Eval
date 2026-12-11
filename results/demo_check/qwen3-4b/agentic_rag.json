@@ -1,0 +1,2156 @@
+{
+ "run": {
+  "system": "agentic_rag",
+  "retrieval": true,
+  "backend": "transformers",
+  "llm": {
+   "name": "Qwen/Qwen3-4B",
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+  },
+  "index": {
+   "built_at": "2026-12-11T21:50:21+00:00",
+   "embeddings": {
+    "model_name": "BAAI/bge-m3",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "device": null,
+    "batch_size": 16
+   },
+   "chunking": {
+    "chunk_words": 200,
+    "overlap_words": 40
+   },
+   "index": {
+    "path": "data/index",
+    "collection": "documents",
+    "batch_size": 64,
+    "add_document_title": true
+   },
+   "total_chunks": 3648
+  },
+  "agentic": {
+   "route_question": true,
+   "rerank": true,
+   "grade_documents": true,
+   "rewrite_query": true,
+   "max_retrievals": 2,
+   "check_hallucination": true,
+   "max_generations": 2,
+   "json_schema": false
+  }
+ },
+ "records": [
+  {
+   "id": "test-001",
+   "type": "factual",
+   "question": "Under HEC's Undergraduate Education Policy, if a student's two majors share common courses, how many credit hours of the second major can be waived, and what is then the minimum total for the double-major degree?",
+   "answer": "If a student's two majors share common courses, a maximum of 30 credit hours for the second major can be waived [hec_undergraduate_education_policy, p. 12]. The minimum total for the double-major degree is 162 credit hours including the requirements of field experience/internship and capstone project [hec_undergraduate_education_policy, p. 12].",
+   "raw_answer": "If a student's two majors share common courses, a maximum of 30 credit hours for the second major can be waived [1]. The minimum total for the double-major degree is 162 credit hours including the requirements of field experience/internship and capstone project [1].",
+   "citations": [
+    [
+     "hec_undergraduate_education_policy",
+     12
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_undergraduate_education_policy:p12:c0",
+     "doc": "hec_undergraduate_education_policy",
+     "page": 12,
+     "score": 0.9953,
+     "search_rank": 2,
+     "text": "8 i. General Education: 30 credit hours ii. Major 1: minimum 72 credit hours iii. Major 2: minimum 72 credit hours iv. Interdisciplinary/allied courses: minimum 12 credit hours v. Field experience/internship: 03 credit hours vi. Capstone project: 03 credit hours Note: A second major will be offered subject to the approval of the relevant statutory body upon recommendation of the concerned department. Additional semester(s) will be required to complete the degree requirements in case two majors are offered provided that the total duration to complete the undergraduate/equivalent degree program does not go beyond the maximum duration prescribed in HEC semester guidelines. Where two majors have common courses, a student can get exemption for maximum of 30 credit hours for the second major, in which case, the minimum requirement to complete the degree program with double major shall be 162 credit hours including the requirements of field experience/ internship and capstone project. Field Experience/Internship: The field experience of six to eight weeks (preferably undertaken during semester or summer break) must be graded by a faculty member in collaboration with the supervisor in the field. This is a mandatory degree award requirement of 3 credit hours for all undergraduate/equivalent degree programs. However"
+    }
+   ],
+   "error": "",
+   "seconds": 18.653,
+   "retrieval_seconds": 0.354,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's policy on credit hours and double-major degrees."
+    },
+    {
+     "step": "retrieve",
+     "query": "Under HEC's Undergraduate Education Policy, if a student's two majors share common courses, how many credit hours of the second major can be waived, and what is then the minimum total for the double-major degree?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_undergraduate_education_policy",
+       12
+      ],
+      [
+       "hec_undergraduate_education_policy",
+       11
+      ],
+      [
+       "hec_undergraduate_education_policy",
+       10
+      ]
+     ],
+     "search_ranks": [
+      2,
+      1,
+      4
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_undergraduate_education_policy",
+       12
+      ],
+      [
+       "hec_undergraduate_education_policy",
+       11
+      ],
+      [
+       "hec_undergraduate_education_policy",
+       10
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 directly addresses the question by stating that a student can get an exemption of up to 30 credit hours for the second major, and the minimum total for the double-major degree is 162 credit hours."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "Both facts are directly stated in passage 1."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2795,
+   "completion_tokens": 180
+  },
+  {
+   "id": "test-002",
+   "type": "factual",
+   "question": "Under HEC's Graduate Education Policy, how many research articles, and in which HJRS journal categories, must a PhD researcher in a science discipline publish before the degree is awarded?",
+   "answer": "Under HEC's Graduate Education Policy, a PhD researcher in a science discipline must publish at least one research article in a W category journal or two research articles in X category journals [hec_graduate_education_policy, p. 18]. The publications must be relevant to the PhD research work and published after approval of the research synopsis [hec_graduate_education_policy, p. 18]. The researcher must be the first author of these publications [hec_graduate_education_policy, p. 18]. The articles must be published in a relevant research journal [hec_graduate_education_policy, p. 18].",
+   "raw_answer": "Under HEC's Graduate Education Policy, a PhD researcher in a science discipline must publish at least one research article in a W category journal or two research articles in X category journals [1]. The publications must be relevant to the PhD research work and published after approval of the research synopsis [1]. The researcher must be the first author of these publications [1]. The articles must be published in a relevant research journal [1].",
+   "citations": [
+    [
+     "hec_graduate_education_policy",
+     18
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_graduate_education_policy:p18:c1",
+     "doc": "hec_graduate_education_policy",
+     "page": 18,
+     "score": 0.9887,
+     "search_rank": 1,
+     "text": "viii. Final Decision: expressed in the following terms: • Pass or • Pass with minor amendments or • Deferred for resubmission and re-defense or. • Fail (in exceptional circumstances and for the reasons to be recorded by the defense committee) 3.11 Research Publication For award of PhD degree, a PhD researcher shall be required to publish11 research articles meeting the following criteria: i. At least: a. One research article in W category12 journal or two research articles in X category journals, for Science disciplines b. One research article in X category journal or two research articles in Y category journals, for Social Science disciplines ii. The PhD researcher shall be the first author of these publications. iii. The research article shall be relevant to the PhD research work of the PhD researcher. iv. The article shall be published after approval of the research synopsis. v. The article shall be published in a relevant research journal. 10 See relevant section of this policy for detailed guidelines on ethics of using similarity detection software and interpreting the similarity reports. 11 A research article appearing online with valid DOI on website of an HEC’s recognized research journal shall be considered published w.e.f. the"
+    }
+   ],
+   "error": "",
+   "seconds": 18.734,
+   "retrieval_seconds": 0.352,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's rule on PhD research publications."
+    },
+    {
+     "step": "retrieve",
+     "query": "Under HEC's Graduate Education Policy, how many research articles, and in which HJRS journal categories, must a PhD researcher in a science discipline publish before the degree is awarded?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_graduate_education_policy",
+       18
+      ],
+      [
+       "hec_graduate_education_policy",
+       21
+      ],
+      [
+       "hec_graduate_education_policy",
+       21
+      ]
+     ],
+     "search_ranks": [
+      1,
+      4,
+      3
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_graduate_education_policy",
+       18
+      ],
+      [
+       "hec_graduate_education_policy",
+       21
+      ],
+      [
+       "hec_graduate_education_policy",
+       21
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 provides the required information about the number of research articles and the HJRS journal categories for science disciplines."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "The answer correctly summarizes the requirements from passage 1 without adding unsupported claims."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2674,
+   "completion_tokens": 186
+  },
+  {
+   "id": "test-003",
+   "type": "factual",
+   "question": "According to HEC's FAQs on the Graduate Education Policy 2023, how many credit hours must a graduate student take in a regular semester to count as a full-time student?",
+   "answer": "According to HEC's FAQs on the Graduate Education Policy 2023, a graduate student must take at least 9 CH in a regular semester to count as a full-time student [hec_graduate_education_policy_faqs, p. 1].",
+   "raw_answer": "According to HEC's FAQs on the Graduate Education Policy 2023, a graduate student must take at least 9 CH in a regular semester to count as a full-time student [1].",
+   "citations": [
+    [
+     "hec_graduate_education_policy_faqs",
+     1
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_graduate_education_policy_faqs:p1:c1",
+     "doc": "hec_graduate_education_policy_faqs",
+     "page": 1,
+     "score": 0.9982,
+     "search_rank": 3,
+     "text": "Implementation of Uniform Semester Examination System in HEIs, a graduate student must take at least 9 CH in a Regular Semester to be classified as a Full- Time student. Accordingly, a Full-Time graduate degree program shall be a program that enrolls students as Full-Time. It may be a morning, evening, or weekend degree program. Section-2: 2.1(ii) – Which type of test HEC prescribes for admission in MS/MPhil/Equivalent degree program? a. GRE/HAT/Equivalent test. 2.1(i)&(iii) – Does a prospective graduate student with an intra-disciplinary background need to take two admission tests i.e., GRE/HAT General and GRE Subject or only GRE Subject is enough? a. Yes, GRE Subject test is an additional requirement for a prospective student intending to MS/MPhil or PhD from an Intra-disciplinary field, while GRE/HAT General or Equivalent is a fundamental requirement for each student aiming to gain admission in a graduate degree program. Hence, a prospective graduate student coming from an Intra-disciplinary field must take two tests i.e., the GRE Subject and GRE/HAT General / Equivalent. 2.1(iii)+(footnote 1) – How to determine an inter-disciplinary admission? a. The ISCED-F-2013 classify educational fields into three level: i-Broader Field, ii-Narrow Field, and iii-Detailed Filed. Application of Intra-disciplinary, as defined by GEP-2023, may"
+    },
+    {
+     "id": "hec_graduate_education_policy_faqs:p1:c0",
+     "doc": "hec_graduate_education_policy_faqs",
+     "page": 1,
+     "score": 0.9979,
+     "search_rank": 1,
+     "text": "FAQs for GEP-2023 Section-0: 0.1 Is GEP-2023 applicable retrospectively? a. No, but with some conditions. HEC has issued a Graduate Education Policy 2023 (GEP-2023) which is effective from July 10, 2023. Therefore, all the previous policies and notifications issued by HEC regarding MS/MPhil and PhD programs in Pakistan have ceased to be effective on the students enrolled after the effective date. However, while the students enrolled before the promulgation of GEP-2023 would continue to be governed by the policies effective at the time of their enrollment, such students may also consent to be governed entirely by the provisions of GEP- 2023 provided that their respective university has officially adopted/adapted this policy through its statutory bodies following the guidelines provided under Applicability section of GEP-2023. 0.2 Does GEP-2023 allow offering degree programs as part time? a. No, GEP-2023 only allows offering degree programs as Full Time. 0.3 What does a Full-Time degree program mean? a. Per the HEC’s Policy Guidelines for Implementation of Uniform Semester Examination System in HEIs, a graduate student must take at least 9 CH in a Regular Semester to be classified as a Full- Time student. Accordingly, a Full-Time graduate degree program shall be a program that"
+    }
+   ],
+   "error": "",
+   "seconds": 18.985,
+   "retrieval_seconds": 0.37,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's regulation on graduate student credit hours."
+    },
+    {
+     "step": "retrieve",
+     "query": "According to HEC's FAQs on the Graduate Education Policy 2023, how many credit hours must a graduate student take in a regular semester to count as a full-time student?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_graduate_education_policy_faqs",
+       1
+      ],
+      [
+       "hec_graduate_education_policy_faqs",
+       1
+      ],
+      [
+       "hec_semester_examination_guidelines",
+       11
+      ]
+     ],
+     "search_ranks": [
+      3,
+      1,
+      2
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_graduate_education_policy_faqs",
+       1
+      ],
+      [
+       "hec_graduate_education_policy_faqs",
+       1
+      ],
+      [
+       "hec_semester_examination_guidelines",
+       11
+      ]
+     ],
+     "relevant": [
+      1,
+      2
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 and 2 both mention that a graduate student must take at least 9 credit hours in a Regular Semester to be classified as a Full-Time student."
+    },
+    {
+     "step": "generate",
+     "passages": 2,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "The passage clearly states that a graduate student must take at least 9 credit hours in a regular semester to be classified as full-time."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 3756,
+   "completion_tokens": 167
+  },
+  {
+   "id": "test-004",
+   "type": "factual",
+   "question": "Under the Electronic Detection System guidelines (Annexure-3) of HEC's Anti-Plagiarism Policy, what is the highest similarity index allowed in the findings and conclusion section of a document?",
+   "answer": "The highest similarity index allowed in the findings and conclusion section of a document is 9% [hec_anti_plagiarism_policy, p. 25].",
+   "raw_answer": "The highest similarity index allowed in the findings and conclusion section of a document is 9% [1].",
+   "citations": [
+    [
+     "hec_anti_plagiarism_policy",
+     25
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_anti_plagiarism_policy:p25:c0",
+     "doc": "hec_anti_plagiarism_policy",
+     "page": 25,
+     "score": 0.9899,
+     "search_rank": 2,
+     "text": "22 9. EDS is a text-matching tool, therefore, similarity across graphs, formulae, mathematical equations, models, and other pictorial materials cannot necessarily be discerned with this software. 10. The similarity score must be interpreted by the relevant subject expert or faculty member supervising the student as they know the context of the assignment/paper/thesis/report, etc. In case of forwarding a complaint, the EDS report can be used as evidence if it supports the allegations raised by the complainant. 11. For submission of assignments, theses, and research papers, the 19% Similarity Index score for all disciplines is indicative of the possibility of plagiarism. In the case of theses/dissertations etc., the Ph.D./Supervisory Committee will function as an Expert Committee in this regard. 12. The Similarity index should be considered very seriously in the section of findings and conclusion of the document. The similarity index for that section should not be more than 9%. The results, conclusion, and recommendations may be separated in a suitable searchable format for uploading to EDS distinct from the remainder of the document. 13. If the report has a minimum similarity index <=19%, then the benefit of the doubt may be given to the author but, in case, any single"
+    }
+   ],
+   "error": "",
+   "seconds": 14.867,
+   "retrieval_seconds": 0.405,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's guidelines on similarity index in academic documents."
+    },
+    {
+     "step": "retrieve",
+     "query": "Under the Electronic Detection System guidelines (Annexure-3) of HEC's Anti-Plagiarism Policy, what is the highest similarity index allowed in the findings and conclusion section of a document?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_anti_plagiarism_policy",
+       25
+      ],
+      [
+       "hec_anti_plagiarism_policy",
+       27
+      ],
+      [
+       "hec_anti_plagiarism_policy",
+       25
+      ]
+     ],
+     "search_ranks": [
+      2,
+      9,
+      4
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_anti_plagiarism_policy",
+       25
+      ],
+      [
+       "hec_anti_plagiarism_policy",
+       27
+      ],
+      [
+       "hec_anti_plagiarism_policy",
+       25
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 explicitly states that the similarity index for the findings and conclusion section should not be more than 9%."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "The passage explicitly states that the similarity index for the findings and conclusion section should not be more than 9%."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2854,
+   "completion_tokens": 132
+  },
+  {
+   "id": "test-005",
+   "type": "factual",
+   "question": "Under HEC's Time-Bound Standard Operating Procedures for Plagiarism Cases, after an accused person appeals the institution's decision, how long does the head of the institution have to finalize the appeal?",
+   "answer": "The head of the institution has to finalize the decision on the appeal within 60 days after receiving the appeal [13].",
+   "raw_answer": "The head of the institution has to finalize the decision on the appeal within 60 days after receiving the appeal [13].",
+   "citations": [],
+   "retrieved": [
+    {
+     "id": "hec_plagiarism_cases_sops:p2:c0",
+     "doc": "hec_plagiarism_cases_sops",
+     "page": 2,
+     "score": 0.999,
+     "search_rank": 1,
+     "text": "12. After notification of the decision the alleged person has right to appeal against the decision of the Institution within 30 days. 13. Head of the institution has to finalize decision on the appeal to complete all formalities under E&D rules within 60 days after receiving the appeal and decision is required to be notified. 14. The Universities which are not following HEC Plagiarism Policy will get reflection of noncompliance of QA criteria in future rankings and funds as well. In Case of Delay at the University End After Receiving the Case: 15. In case of failure at University end to conclude the case in 90 days, Letter from ED to VC requesting finalizing of case in 4 weeks. 16. In case of expiry of two weeks after final reminder, Chancellor of the University will be informed. 17. In case of no response, even after 4 weeks, the case will be placed on agenda of HEC Plagiarism Committee. 18. HEC Plagiarism Standing Committee may co-opt expert/s from outside the HEC as member of the Committee as and when required. 19. HEC Plagiarism Standing Committee can award all those punishments mentioned in the Plagiarism Policy, keeping in view the level of"
+    }
+   ],
+   "error": "",
+   "seconds": 15.752,
+   "retrieval_seconds": 0.361,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's regulations on plagiarism appeals and timelines."
+    },
+    {
+     "step": "retrieve",
+     "query": "Under HEC's Time-Bound Standard Operating Procedures for Plagiarism Cases, after an accused person appeals the institution's decision, how long does the head of the institution have to finalize the appeal?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_plagiarism_cases_sops",
+       2
+      ],
+      [
+       "hec_plagiarism_cases_sops",
+       1
+      ],
+      [
+       "hec_anti_plagiarism_policy",
+       18
+      ]
+     ],
+     "search_ranks": [
+      1,
+      2,
+      4
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_plagiarism_cases_sops",
+       2
+      ],
+      [
+       "hec_plagiarism_cases_sops",
+       1
+      ],
+      [
+       "hec_anti_plagiarism_policy",
+       18
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 mentions that the head of the institution has to finalize the decision on the appeal within 60 days after receiving the appeal."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "The passage states the head of the institution has to finalize the decision on the appeal within 60 days after receiving the appeal."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2822,
+   "completion_tokens": 143
+  },
+  {
+   "id": "test-006",
+   "type": "factual",
+   "question": "According to HEC's guidelines on interpreting Turnitin originality reports, up to what overall similarity index may the author be given the benefit of the doubt, and what single-source match still requires the document to be revised?",
+   "answer": "According to HEC's guidelines, up to a similarity index of ≤19%, the author may be given the benefit of the doubt [hec_turnitin_report_guidelines, p. 3][hec_graduate_education_policy, p. 25]. Any single source with a similarity index ≥5% without citations requires the document to be revised [hec_turnitin_report_guidelines, p. 3][hec_graduate_education_policy, p. 25].",
+   "raw_answer": "According to HEC's guidelines, up to a similarity index of ≤19%, the author may be given the benefit of the doubt [1][2]. Any single source with a similarity index ≥5% without citations requires the document to be revised [1][2].",
+   "citations": [
+    [
+     "hec_turnitin_report_guidelines",
+     3
+    ],
+    [
+     "hec_graduate_education_policy",
+     25
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_turnitin_report_guidelines:p3:c1",
+     "doc": "hec_turnitin_report_guidelines",
+     "page": 3,
+     "score": 0.9993,
+     "search_rank": 1,
+     "text": "they are submitting is in proper documenting style (i.e. IEEE, Chiacago, MLA, APA etc.) and is free of plagiarism. 9. If the report has similarity index <=19%, then benefit of doubt may be given to the author but, in case, any single source has similarity index >=5% without citation then it needs to be revised. 10. If similarities of a report are from author's own (previous) work then these may be ignored only if the material has been cited by the author. 11. As documents which are checked through this service are not yet published and no benefit is acquired, therefore, no punishment or penalty is recommended. It is advised that similarities at greater level may be taken care of in the light of the HEC plagiarism policy."
+    },
+    {
+     "id": "hec_graduate_education_policy:p25:c0",
+     "doc": "hec_graduate_education_policy",
+     "page": 25,
+     "score": 0.9982,
+     "search_rank": 2,
+     "text": "16 | P a g e viii. If the report has a similarity index of ≤19%, then the benefit of doubt may be given to the author; however, if any single source has a similarity index ≥5% without citations then it needs to be revised. ix. If the similarities of a report are from the author's own (previous) work, then they may be ignored only if the material has been cited by the author. x. Documents that are checked through this service have not yet been published and no benefit is acquired; therefore, no punishment or penalty is recommended. It is advised that similarities at a greater level should be taken care of in the light of the HEC plagiarism policy. 5.5 Guidelines on Interpreting Originality Report i. The similarity index of the originality report showing matches of submitted work with internet content does not mean that the document is plagiarized. ii. The similarity index is based on the percentage of matched text out of the total number of words in a document. iii. Instructor/faculty members must verify each similarity index to identify potential clue to plagiarism. iv. If similarities in the document are significant, then the scholar/student may be"
+    }
+   ],
+   "error": "",
+   "seconds": 19.716,
+   "retrieval_seconds": 0.347,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC guidelines on Turnitin originality reports."
+    },
+    {
+     "step": "retrieve",
+     "query": "According to HEC's guidelines on interpreting Turnitin originality reports, up to what overall similarity index may the author be given the benefit of the doubt, and what single-source match still requires the document to be revised?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_turnitin_report_guidelines",
+       3
+      ],
+      [
+       "hec_graduate_education_policy",
+       25
+      ],
+      [
+       "hec_turnitin_report_guidelines",
+       3
+      ]
+     ],
+     "search_ranks": [
+      1,
+      2,
+      5
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_turnitin_report_guidelines",
+       3
+      ],
+      [
+       "hec_graduate_education_policy",
+       25
+      ],
+      [
+       "hec_turnitin_report_guidelines",
+       3
+      ]
+     ],
+     "relevant": [
+      1,
+      2
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passages 1 and 2 both mention the 19% overall similarity index and the 5% single-source match threshold."
+    },
+    {
+     "step": "generate",
+     "passages": 2,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "Both facts are supported by passages 1 and 2, which state the 19% threshold for the benefit of the doubt and the 5% threshold for revision."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 3113,
+   "completion_tokens": 182
+  },
+  {
+   "id": "test-007",
+   "type": "factual",
+   "question": "Under HEC's Framework on Use of Generative AI Tools in Higher Education, where in a final manuscript must the declaration of generative AI use be placed?",
+   "answer": "The declaration statement regarding all AI-assisted technologies or generative AI tool use should be included before references in the final manuscript section [hec_generative_ai_framework, p. 12].",
+   "raw_answer": "The declaration statement regarding all AI-assisted technologies or generative AI tool use should be included before references in the final manuscript section [1].",
+   "citations": [
+    [
+     "hec_generative_ai_framework",
+     12
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_generative_ai_framework:p12:c2",
+     "doc": "hec_generative_ai_framework",
+     "page": 12,
+     "score": 0.9921,
+     "search_rank": 1,
+     "text": "of these tools should remain limited to make texts more readable but safety precautions should always be deployed. One must include a declaration statement regarding all AI-assisted technologies or generative AI tool use before references in the final manuscript section. Declaration of Generative AI tools and AI-assisted technologies in the writing process: “During the preparation of this work, the author(s) used [NAME TOOL / SERVICE] in order to [REASON]. After using this tool/service, the author(s) reviewed and edited the content as needed and take(s) full responsibility (legal, moral, etc.) for the content of the publication.” ii. Universities need to create internal protocols that establish how students should acknowledge the integration of Generative AI tools when preparing academic papers. Any content produced by AI systems needs to receive appropriate acknowledgment in addition to proper recognition of the original authors who provided referenced material. iii. Generative AI tools have specific conditions where their academic implementation meets approval according to Section 6. Educational researchers should not rely on Generative AI tools for collecting data because they yield inadequate information that includes outmoded"
+    }
+   ],
+   "error": "",
+   "seconds": 14.93,
+   "retrieval_seconds": 0.342,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC regulations regarding the placement of a declaration in a final manuscript."
+    },
+    {
+     "step": "retrieve",
+     "query": "Under HEC's Framework on Use of Generative AI Tools in Higher Education, where in a final manuscript must the declaration of generative AI use be placed?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_generative_ai_framework",
+       12
+      ],
+      [
+       "hec_generative_ai_framework",
+       19
+      ],
+      [
+       "hec_generative_ai_framework",
+       7
+      ]
+     ],
+     "search_ranks": [
+      1,
+      2,
+      4
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_generative_ai_framework",
+       12
+      ],
+      [
+       "hec_generative_ai_framework",
+       19
+      ],
+      [
+       "hec_generative_ai_framework",
+       7
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 explicitly states that the declaration should be placed before references in the final manuscript."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "The passage states that the declaration should be included before references in the final manuscript section."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2509,
+   "completion_tokens": 135
+  },
+  {
+   "id": "test-008",
+   "type": "factual",
+   "question": "Under HEC's Policy on Protection Against Harassment in Higher Education Institutions, within how many days must the Inquiry Committee complete its inquiry and recommend a final decision?",
+   "answer": "The Inquiry Committee must complete the inquiry and recommend a final decision within 30 days [hec_harassment_policy, p. 10].",
+   "raw_answer": "The Inquiry Committee must complete the inquiry and recommend a final decision within 30 days [1].",
+   "citations": [
+    [
+     "hec_harassment_policy",
+     10
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_harassment_policy:p10:c1",
+     "doc": "hec_harassment_policy",
+     "page": 10,
+     "score": 0.9996,
+     "search_rank": 1,
+     "text": "complainant shall not be subjected to disciplinary proceedings, but the HEI may be obligated to proceed with the investigation. 8.7. Following the formal hearing, the members of the Inquiry Committee shall deliberate and determine the validity of the complaint based on the totality of the circumstances. The presence or absence of evidence cannot always be the sole criteria on which a judgment can be made. The credibility of statements and context must be kept in mind during the deliberations. The committee members will reach a decision unanimously or by a majority after the deliberations. Where the complaint is found to be valid, the Committee will recommend an appropriate penalty. 8.8. The Inquiry Committee shall complete the inquiry and recommend its final decision within a period of 30 days. It shall then send its decision to the VC giving its findings in writing by recording reasons thereof (which shall include any note of dissent) for endorsement and action. Recommendation of the Inquiry Committee shall be implemented within seven days. 9. CONFIDENTIALITY 9.1. Confidentiality shall be enjoined on the Inquiry Committee and all others involved in the process. This does not preclude the reasonable and discreet disclosure of information in order to"
+    }
+   ],
+   "error": "",
+   "seconds": 14.406,
+   "retrieval_seconds": 0.359,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's policy on harassment in higher education institutions."
+    },
+    {
+     "step": "retrieve",
+     "query": "Under HEC's Policy on Protection Against Harassment in Higher Education Institutions, within how many days must the Inquiry Committee complete its inquiry and recommend a final decision?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_harassment_policy",
+       10
+      ],
+      [
+       "hec_harassment_policy",
+       10
+      ],
+      [
+       "hec_harassment_policy",
+       11
+      ]
+     ],
+     "search_ranks": [
+      1,
+      4,
+      5
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_harassment_policy",
+       10
+      ],
+      [
+       "hec_harassment_policy",
+       10
+      ],
+      [
+       "hec_harassment_policy",
+       11
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 explicitly states that the Inquiry Committee must complete its inquiry and recommend a final decision within 30 days."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "The passage explicitly states that the Inquiry Committee must complete the inquiry and recommend a final decision within 30 days."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2578,
+   "completion_tokens": 131
+  },
+  {
+   "id": "test-009",
+   "type": "factual",
+   "question": "Under HEC's National Fee Refund Policy, how soon after the semester starts must a student ask to postpone their studies for the tuition fee to be carried forward to the next semester?",
+   "answer": "Under HEC's National Fee Refund Policy, a student must ask to postpone their studies within Two (2) weeks of the commencement of the semester for the tuition fee to be carried forward to the next semester [hec_fee_refund_policy, p. 5].",
+   "raw_answer": "Under HEC's National Fee Refund Policy, a student must ask to postpone their studies within Two (2) weeks of the commencement of the semester for the tuition fee to be carried forward to the next semester [1].",
+   "citations": [
+    [
+     "hec_fee_refund_policy",
+     5
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_fee_refund_policy:p5:c0",
+     "doc": "hec_fee_refund_policy",
+     "page": 5,
+     "score": 0.9961,
+     "search_rank": 1,
+     "text": "5 | P a g e 4. CANCELLATION/WITHDRAWAL 4.1. Students canceling or withdrawing from a program of study may be entitled to a refund of Tuition Fee. Generally, those students will qualify for a refund whose request for a fee refund falls under one of the categories: i. Personal Emergencies. ii. Health Reasons, iii. Care of and medical reasons for Family Members. iv. Legal/Immigration Matters. v. Delay in admission in other Universities. vi. Other (these reasons will be considered on an individual case basis). 4.2. If a student is required to leave the program due to non-fulfillment of entry/admission requirements upon official announcement of examination results, he/she will be eligible for a refund. 5. POSTPONEMENT 5.1. The Tuition Fee can be carried forward and utilized for the following subsequent semester if a student seeks postponement of his/her studies within Two (2) weeks of the commencement of the semester. 5.2. However, after the above-mentioned time frame, any request for the Tuition Fee to be carried forward shall only be permitted on medical grounds, duly verified by a medical officer of the University or by a Doctor of a Government Hospital. The HEI, however, may inquire about the authenticity/validity of the medical"
+    }
+   ],
+   "error": "",
+   "seconds": 17.669,
+   "retrieval_seconds": 0.353,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's rule on tuition fee postponement."
+    },
+    {
+     "step": "retrieve",
+     "query": "Under HEC's National Fee Refund Policy, how soon after the semester starts must a student ask to postpone their studies for the tuition fee to be carried forward to the next semester?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_fee_refund_policy",
+       5
+      ],
+      [
+       "hec_fee_refund_policy",
+       6
+      ],
+      [
+       "nust_undergraduate_student_handbook",
+       27
+      ]
+     ],
+     "search_ranks": [
+      1,
+      3,
+      18
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_fee_refund_policy",
+       5
+      ],
+      [
+       "hec_fee_refund_policy",
+       6
+      ],
+      [
+       "nust_undergraduate_student_handbook",
+       27
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 states that a student must seek postponement within two weeks of the commencement of the semester for the tuition fee to be carried forward."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "The passage states that a student must seek postponement within two weeks of the semester start for the tuition fee to be carried forward."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2938,
+   "completion_tokens": 163
+  },
+  {
+   "id": "test-010",
+   "type": "factual",
+   "question": "Under HEC's Framework for Recognition of Liberal Arts Undergraduate Programs, what is the minimum number of credit hours for the interdisciplinary education requirements, and what must they include?",
+   "answer": "The minimum number of credit hours for the interdisciplinary education requirements is 40 [hec_liberal_arts_framework, p. 2]. They must include the General Education requirements prescribed under the HEC Undergraduate Education Policy 2023 [hec_liberal_arts_framework, p. 2].",
+   "raw_answer": "The minimum number of credit hours for the interdisciplinary education requirements is 40 [1]. They must include the General Education requirements prescribed under the HEC Undergraduate Education Policy 2023 [1].",
+   "citations": [
+    [
+     "hec_liberal_arts_framework",
+     2
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_liberal_arts_framework:p2:c1",
+     "doc": "hec_liberal_arts_framework",
+     "page": 2,
+     "score": 0.9997,
+     "search_rank": 1,
+     "text": "Commission recognizes that internationally accepted liberal arts undergraduate programs generally incorporate the following curricular structure: ● Overall Degree: Minimum 120 credit hours ● Interdisciplinary Education Requirements: Minimum 40 credit hours. (In the context of Liberal Arts universities in Pakistan, this component shall also encompass the General Education requirements prescribed under the HEC Undergraduate Education Policy 2023, including all applicable courses as notified by HEC from time to time). ● Major/Concentration: Minimum 52 credit hours ● Free Electives: Remaining credits ● Minor (optional): Minimum 12 credit hours 4. Recognition under Undergraduate Education Policy 2023 Universities offering programs under this Framework shall, at a minimum, allocate major/concentration credit hours equivalent to seventy percent (70%) of the minimum major credit-hour requirement prescribed by HEC for the relevant discipline. Where an HEC-approved curriculum has been developed through the respective National Curriculum Review Committee (NCRC), the seventy percent (70%) threshold shall be calculated with reference to the minimum major credit hours prescribed therein. In disciplines for which no HEC-approved NCRC curriculum exists, the minimum major requirement prescribed under the HEC .. .."
+    }
+   ],
+   "error": "",
+   "seconds": 16.306,
+   "retrieval_seconds": 0.359,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC regulations regarding credit hours and requirements for liberal arts programs."
+    },
+    {
+     "step": "retrieve",
+     "query": "Under HEC's Framework for Recognition of Liberal Arts Undergraduate Programs, what is the minimum number of credit hours for the interdisciplinary education requirements, and what must they include?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_liberal_arts_framework",
+       2
+      ],
+      [
+       "hec_liberal_arts_framework",
+       2
+      ],
+      [
+       "hec_undergraduate_education_policy",
+       10
+      ]
+     ],
+     "search_ranks": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_liberal_arts_framework",
+       2
+      ],
+      [
+       "hec_liberal_arts_framework",
+       2
+      ],
+      [
+       "hec_undergraduate_education_policy",
+       10
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 directly states the minimum number of credit hours for interdisciplinary education requirements (40) and mentions that it includes general education requirements as per HEC policy."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "Both facts are directly stated in passage 1."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2772,
+   "completion_tokens": 151
+  },
+  {
+   "id": "test-011",
+   "type": "factual",
+   "question": "Under HEC's Open and Distance Learning (ODL) policy, if HEC withdraws a university's ODL recognition and an enrolled student does not want to continue, what refund is the student owed?",
+   "answer": "I couldn't find this in the documents.",
+   "raw_answer": "I couldn't find this in the documents.",
+   "citations": [],
+   "retrieved": [
+    {
+     "id": "hec_open_distance_learning_policy:p38:c0",
+     "doc": "hec_open_distance_learning_policy",
+     "page": 38,
+     "score": 0.7314,
+     "search_rank": 2,
+     "text": "28 days prior to the date of the commencement of admission to any of its programs in ODL mode, a prospectus containing the following for informing those persons intending to seek admission to such HEIs and the general public, namely: a. Each component of the fee, deposits, and other charges payable by the students admitted to such HEIs for pursuing a program in ODL, and the other terms and conditions of such payment. b. The percentage of tuition fee and additional charges refundable to a student admitted in such HEIs in case such student withdraws from such HEIs before or after completion of the course or program of study and the time within, and the manner in, which such refund shall be made to the student. ix. Admission of students to the institution for a study program in ODL mode shall be presented transparently, and the principal office/campus of the HEI shall be exclusively responsible for final approval linking to admissions or registration of students by the HEI. x. Every HEI shall be responsible for providing such records, whenever needed by any legal authority. xi. The HEI shall not compel any student to pay any fee or fees in respect"
+    }
+   ],
+   "error": "",
+   "seconds": 9.001,
+   "retrieval_seconds": 0.398,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's policy on ODL refunds for withdrawn universities."
+    },
+    {
+     "step": "retrieve",
+     "query": "Under HEC's Open and Distance Learning (ODL) policy, if HEC withdraws a university's ODL recognition and an enrolled student does not want to continue, what refund is the student owed?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_open_distance_learning_policy",
+       18
+      ],
+      [
+       "hec_open_distance_learning_policy",
+       38
+      ],
+      [
+       "hec_open_distance_learning_policy",
+       38
+      ]
+     ],
+     "search_ranks": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_open_distance_learning_policy",
+       18
+      ],
+      [
+       "hec_open_distance_learning_policy",
+       38
+      ],
+      [
+       "hec_open_distance_learning_policy",
+       38
+      ]
+     ],
+     "relevant": [
+      2
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 2 explicitly states the refund percentage and conditions for students withdrawing from ODL programs."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    }
+   ],
+   "llm_calls": 3,
+   "prompt_tokens": 1956,
+   "completion_tokens": 76
+  },
+  {
+   "id": "test-012",
+   "type": "factual",
+   "question": "Under HEC's Uniform Semester System and Examination Guidelines, how many days does a student have to file a written grievance about a course grade, and with whom is it filed?",
+   "answer": "A student has 7 working days to file a written grievance about a course grade, and it is filed with the Head of the Department [hec_semester_examination_guidelines, p. 24]. The Head of the Department will then forward the grievance application to the Committee [hec_semester_examination_guidelines, p. 24].",
+   "raw_answer": "A student has 7 working days to file a written grievance about a course grade, and it is filed with the Head of the Department [1]. The Head of the Department will then forward the grievance application to the Committee [1].",
+   "citations": [
+    [
+     "hec_semester_examination_guidelines",
+     24
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_semester_examination_guidelines:p24:c1",
+     "doc": "hec_semester_examination_guidelines",
+     "page": 24,
+     "score": 0.998,
+     "search_rank": 1,
+     "text": "other issue. 19.2 In respect of grade, a student must submit the grievance application if any, in writing to the Head of the Department within (07) seven working days of the receipt of the grade. The Head of Department shall forward the grievance application to the Committee. It will be mandatory for the Committee to hear both sides (student and the instructor) and will give its final decision within (05) five working days or before the start of registration for the new semester, whichever comes earlier. The decision of the Committee will be deemed final and will be binding on all parties. 19.3 A Departmental Committee headed by the Chairman/ Senior Faculty Members will be constituted to check randomly a few answer papers of the final semester examination for uniformity of scoring & covering of the course content."
+    }
+   ],
+   "error": "",
+   "seconds": 16.217,
+   "retrieval_seconds": 0.34,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC regulations regarding filing a grievance about a course grade."
+    },
+    {
+     "step": "retrieve",
+     "query": "Under HEC's Uniform Semester System and Examination Guidelines, how many days does a student have to file a written grievance about a course grade, and with whom is it filed?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_semester_examination_guidelines",
+       24
+      ],
+      [
+       "hec_semester_examination_guidelines",
+       24
+      ],
+      [
+       "uet_lahore_undergraduate_semester_regulations",
+       9
+      ]
+     ],
+     "search_ranks": [
+      1,
+      2,
+      4
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_semester_examination_guidelines",
+       24
+      ],
+      [
+       "hec_semester_examination_guidelines",
+       24
+      ],
+      [
+       "uet_lahore_undergraduate_semester_regulations",
+       9
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 provides the required information about the number of days and the recipient of the grievance filing."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "Both facts are in passage 1, and the process is correctly described."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2568,
+   "completion_tokens": 151
+  },
+  {
+   "id": "test-013",
+   "type": "factual",
+   "question": "Under Pakistan's National Qualifications Framework (HEC), when a holder of a 2-year annual-system BA/BSc seeks admission to a Bachelor (Honours) programme, how many semester-system credit hours is that degree treated as equivalent to?",
+   "answer": "Under Pakistan's National Qualifications Framework (HEC), a 2-year annual-system BA/BSc is treated as equivalent to 50 credit hours under the semester system [hec_national_qualifications_framework, p. 19].",
+   "raw_answer": "Under Pakistan's National Qualifications Framework (HEC), a 2-year annual-system BA/BSc is treated as equivalent to 50 credit hours under the semester system [1].",
+   "citations": [
+    [
+     "hec_national_qualifications_framework",
+     19
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_national_qualifications_framework:p19:c0",
+     "doc": "hec_national_qualifications_framework",
+     "page": 19,
+     "score": 0.9979,
+     "search_rank": 1,
+     "text": "National Qualifications Framework of Pakistan 2015 17 Pathways to Further Education: Pathways to Employment Admission to Bachelor (Honors) A 2 year Bachelor Degree (BA, BSc etc.) under Annual System is equivalent to 50 credit hours under the semester system. Students after 2 year Bachelor degree (annual system) should be enrolled in Bridging Semester, Minimum Courses to be studied in this semester (18 Crt Hrs: Four Courses (English 3 Cr.Hr, Computing 3 Crt Hrs, Mathematics 3 Crt Hrs, Management Skills 2 Crt Hrs). Two Courses each 3 Crt Hrs (Introductory broad core courses related to degree program core) to be identified by the University. Semesters 5 to 8 (approximately 65-67 Crt Hrs) Basic courses (Mathematics, English, Islamic/Pakistan Studies, humanities), intermediate and advanced core courses related to degree program core. Award of 4 year Bachelor Degree yields 16 years of education) Admission into Masters after 2 years Bachelor This is for those students who will be joining the institute after completing 2 years Bachelor (annual system). The students may be enrolled into the Master’s programme directly by offering 94-106 credit hours, but they have to fulfil the following requirements: i. Will earn first 64 – 76 credit hours at undergraduate level, and"
+    }
+   ],
+   "error": "",
+   "seconds": 16.331,
+   "retrieval_seconds": 0.386,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC regulations regarding degree equivalence."
+    },
+    {
+     "step": "retrieve",
+     "query": "Under Pakistan's National Qualifications Framework (HEC), when a holder of a 2-year annual-system BA/BSc seeks admission to a Bachelor (Honours) programme, how many semester-system credit hours is that degree treated as equivalent to?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_national_qualifications_framework",
+       19
+      ],
+      [
+       "hec_national_qualifications_framework",
+       4
+      ],
+      [
+       "hec_national_qualifications_framework",
+       19
+      ]
+     ],
+     "search_ranks": [
+      1,
+      9,
+      3
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_national_qualifications_framework",
+       19
+      ],
+      [
+       "hec_national_qualifications_framework",
+       4
+      ],
+      [
+       "hec_national_qualifications_framework",
+       19
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 directly states that a 2-year annual-system BA/BSc is equivalent to 50 credit hours under the semester system."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "The passage explicitly states that a 2-year annual-system BA/BSc is equivalent to 50 credit hours under the semester system."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2797,
+   "completion_tokens": 152
+  },
+  {
+   "id": "test-014",
+   "type": "factual",
+   "question": "According to HEC's policy on affiliated colleges, what financial penalty can a university face for not complying with HEC's ban on MS/MPhil/PhD programmes in its affiliated colleges?",
+   "answer": "According to HEC's policy, a university may face a financial penalty of a 15% suspension of the Performance Grant for non-compliance with the ban on MS/MPhil/PhD programmes in its affiliated colleges [hec_affiliated_colleges_policy, p. 2].",
+   "raw_answer": "According to HEC's policy, a university may face a financial penalty of a 15% suspension of the Performance Grant for non-compliance with the ban on MS/MPhil/PhD programmes in its affiliated colleges [1].",
+   "citations": [
+    [
+     "hec_affiliated_colleges_policy",
+     2
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_affiliated_colleges_policy:p2:c1",
+     "doc": "hec_affiliated_colleges_policy",
+     "page": 2,
+     "score": 0.9211,
+     "search_rank": 2,
+     "text": "has compromised the quality of education. The instructions were issued to the affiliating universities offering sub-standard programs in the affiliated institutions wlthout meeting the minimum standards in terms of relevant qualified permanent/reg u la r PhD Faculty, Research Supervision experience, library and Laboratory facilities, access to the digital library, etc. 2. These violations of the affiliating universities were reported to the HEC Commission on September 07 , 2022, for appropriate decision. The H EC Commission has endorsed the earlier decision of HEC and reiterated that the Affiliated lnstitutions/Colleges of the universities should not be allowed to offer level-7 & 8 i.e., MS/MPhil/PhD or equivalent qualifications. 3. Non-compliance of the Commission policies/gu idelines may lead to suspension of the Performance Grant (15%) to such lnstitutions and their eligibility for additional incentives announced from time to time. 4. Foregoing in view, it is reiterated that all the affiliating u niversities/hig her education institutions are called upon to completely comply with the policies/g u idelines/quality standards of the 'Commission' in letter & spirit and refrain from actions that may erode the quality of learning, and good governance. I am sure, with your continued support, together we can continue to build a better and"
+    }
+   ],
+   "error": "",
+   "seconds": 31.786,
+   "retrieval_seconds": 0.793,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's policy on financial penalties for non-compliance with programme bans."
+    },
+    {
+     "step": "retrieve",
+     "query": "According to HEC's policy on affiliated colleges, what financial penalty can a university face for not complying with HEC's ban on MS/MPhil/PhD programmes in its affiliated colleges?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_affiliated_colleges_policy",
+       2
+      ],
+      [
+       "hec_affiliated_colleges_policy",
+       2
+      ],
+      [
+       "hec_graduate_education_policy",
+       5
+      ]
+     ],
+     "search_ranks": [
+      2,
+      1,
+      6
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_affiliated_colleges_policy",
+       2
+      ],
+      [
+       "hec_affiliated_colleges_policy",
+       2
+      ],
+      [
+       "hec_graduate_education_policy",
+       5
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": false,
+     "missing": "Specific financial penalty for not complying with HEC's ban on MS/MPhil/PhD programmes in affiliated colleges",
+     "reason": "Passage 1 mentions that non-compliance with HEC policies may lead to suspension of the Performance Grant (15%) to such institutions."
+    },
+    {
+     "step": "rewrite_query",
+     "query": "HEC specific financial penalty for not complying with ban on MS/MPhil/PhD programmes in affiliated colleges"
+    },
+    {
+     "step": "retrieve",
+     "query": "HEC specific financial penalty for not complying with ban on MS/MPhil/PhD programmes in affiliated colleges",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_affiliated_colleges_policy",
+       2
+      ],
+      [
+       "hec_anti_plagiarism_policy",
+       14
+      ],
+      [
+       "hec_affiliated_colleges_policy",
+       1
+      ]
+     ],
+     "search_ranks": [
+      1,
+      12,
+      9
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_affiliated_colleges_policy",
+       2
+      ],
+      [
+       "hec_affiliated_colleges_policy",
+       2
+      ],
+      [
+       "hec_anti_plagiarism_policy",
+       14
+      ],
+      [
+       "hec_affiliated_colleges_policy",
+       1
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": false,
+     "missing": "The exact financial penalty for non-compliance with HEC's ban on MS/MPhil/PhD programmes in affiliated colleges",
+     "reason": "Passage 1 mentions that non-compliance may lead to suspension of the Performance Grant (15%) to such institutions."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "The passage mentions a 15% suspension of the Performance Grant as a financial penalty for non-compliance."
+    }
+   ],
+   "llm_calls": 6,
+   "prompt_tokens": 5010,
+   "completion_tokens": 285
+  },
+  {
+   "id": "test-015",
+   "type": "factual",
+   "question": "According to HEC's Degree Attestation FAQs, what should an applicant do if the hard plastic coating on their degree is difficult to remove?",
+   "answer": "If the hard plastic coating on their degree is difficult to remove, the applicant should send their documents after removing 4X4 inches hard coating from the back side for the purpose of affixing stamp and signature by the Attestation Officer [hec_degree_attestation_faqs, p. 8].",
+   "raw_answer": "If the hard plastic coating on their degree is difficult to remove, the applicant should send their documents after removing 4X4 inches hard coating from the back side for the purpose of affixing stamp and signature by the Attestation Officer [1].",
+   "citations": [
+    [
+     "hec_degree_attestation_faqs",
+     8
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_degree_attestation_faqs:p8:c0",
+     "doc": "hec_degree_attestation_faqs",
+     "page": 8,
+     "score": 0.9953,
+     "search_rank": 1,
+     "text": "Degree Attestation FAQ’s Higher Education Commission 8 35 Is there any duration limit for transcript to be attested? An applicant may get attestation of transcript at any time. 36 Do the Regional Centers of the HEC at Lahore, Karachi, Peshawar and Quetta attest degrees? Yes, the HEC Regional Centers situated at Lahore, Karachi, Peshawar and Quetta provide complete attestation services. 37 Does the HEC attest Matric and Intermediate Certificates? No. Matric and Intermediate Certificates (Asnaad) are attested by the Inter Board Committee of Chairmen (IBCC). 38 Does the HEC attest degrees which are in laminated or in hard plastic coating? No. Applicants are advised to remove lamination/plastic coating first and then send the degrees/transcripts for attestation. If hard coating is difficult to remove, then send your documents after removing 4X4 inches hard coating from back side for the purpose of affixing stamp and signature by Attestation Officer. 39 Does the HEC attest transcripts for incomplete studies? Yes, transcripts for incomplete studies are attested subject to condition that said transcript must be countersigned by the Controller of Examination of the concerned university/DAIs and the status of incomplete studies should also be mentioned on it. Moreover, the applicant will have to check"
+    }
+   ],
+   "error": "",
+   "seconds": 16.854,
+   "retrieval_seconds": 0.376,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It refers to HEC's Degree Attestation FAQs and asks about a specific procedure."
+    },
+    {
+     "step": "retrieve",
+     "query": "According to HEC's Degree Attestation FAQs, what should an applicant do if the hard plastic coating on their degree is difficult to remove?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_degree_attestation_faqs",
+       8
+      ],
+      [
+       "hec_degree_attestation_faqs",
+       9
+      ],
+      [
+       "hec_degree_attestation_faqs",
+       9
+      ]
+     ],
+     "search_ranks": [
+      1,
+      7,
+      2
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_degree_attestation_faqs",
+       8
+      ],
+      [
+       "hec_degree_attestation_faqs",
+       9
+      ],
+      [
+       "hec_degree_attestation_faqs",
+       9
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 directly addresses the issue of removing hard plastic coating and provides the solution."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "The answer correctly cites passage 1 and accurately reflects the advice given about removing the hard coating."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2832,
+   "completion_tokens": 155
+  },
+  {
+   "id": "test-016",
+   "type": "factual",
+   "question": "Under HEC's Transnational Education (TNE) policy, what share of seats must a local partner institution give as need-based, fully funded scholarships?",
+   "answer": "Under HEC's Transnational Education (TNE) policy, a local partner institution must give at least 05% of the allocated seats per program as need-based, fully funded scholarships [hec_transnational_education_policy, p. 8][hec_transnational_education_policy, p. 31].",
+   "raw_answer": "Under HEC's Transnational Education (TNE) policy, a local partner institution must give at least 05% of the allocated seats per program as need-based, fully funded scholarships [1][2].",
+   "citations": [
+    [
+     "hec_transnational_education_policy",
+     8
+    ],
+    [
+     "hec_transnational_education_policy",
+     31
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_transnational_education_policy:p8:c1",
+     "doc": "hec_transnational_education_policy",
+     "page": 8,
+     "score": 0.9979,
+     "search_rank": 1,
+     "text": "Admission of students for a program, examination, and assessment of requirements shall be equivalent to the comparable programs delivered by the degree awarding institution at its principal seat. xii. Degree awarded in a professional field should be accredited/recognized by the relevant professional bodies of both the countries, i.e., Pakistan and the respective foreign country. xiii. Policies and procedures shall ensure that there are adequate safeguards for the financial or academic interests of students. xiv. The site selected for the local institution must be suitable from the academic point of view and possess sustainable financial and physical viability, civic facilities like provision of water, electricity, fuel gas, telephone, and internet with appropriate bandwidth, etc. xv. The local institution has set proper rules/regulations regarding the efficiency and discipline of its students, faculty, support staff, and other employees. xvi. The local partner will provide need-based fully funded scholarships against at least 05% of the allocated seats per program. xvii. Repeated at sub-para vii in case a student at a local institution is unable to continue with the degree program, due to any reason, he/she shall have the right to transfer to the host university’s main/another campus after following due requirements. xviii. The local"
+    },
+    {
+     "id": "hec_transnational_education_policy:p31:c0",
+     "doc": "hec_transnational_education_policy",
+     "page": 31,
+     "score": 0.9805,
+     "search_rank": 5,
+     "text": "Page 31 of 32 Workshops 35 to 45 sq ft. per student PC (desirable) 1 for 3 students in case of IT courses Internet service 100 Mbps access rate shall be provided Gross Area Area in acres 3 – 1/3 acres at least (depending upon the location having potential for further development) Built in/covered Area Minimum 100 sq ft. per student Scholarships and free ships Local partners will announce and provide need- based scholarships against at least 05% of the allocated seats per program. General facilities: office, staff room Basic facilities for staff and students"
+    },
+    {
+     "id": "hec_transnational_education_policy:p29:c0",
+     "doc": "hec_transnational_education_policy",
+     "page": 29,
+     "score": 0.9771,
+     "search_rank": 2,
+     "text": "Page 29 of 32 No of rooms required 02 classrooms (each department) for 50 students Teaching and Admin Staff Offices Required 01 teaching faculty office per department Labs/ Workshop Labs/workshops should be as per need of the program per department with appropriate space. General Computer Lab General Computer laboratory for 40-50 students Internet service Internet connectivity should cater to the needs of the students and teachers. Scholarships Local partners will announce and provide need-based scholarships against at least 05% of the allocated seats per program. Accreditation Fee One-time accreditation fee (PKR 1.00 million for each Campus)"
+    }
+   ],
+   "error": "",
+   "seconds": 19.322,
+   "retrieval_seconds": 0.33,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's rule on scholarships for Transnational Education."
+    },
+    {
+     "step": "retrieve",
+     "query": "Under HEC's Transnational Education (TNE) policy, what share of seats must a local partner institution give as need-based, fully funded scholarships?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_transnational_education_policy",
+       8
+      ],
+      [
+       "hec_transnational_education_policy",
+       31
+      ],
+      [
+       "hec_transnational_education_policy",
+       29
+      ]
+     ],
+     "search_ranks": [
+      1,
+      5,
+      2
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_transnational_education_policy",
+       8
+      ],
+      [
+       "hec_transnational_education_policy",
+       31
+      ],
+      [
+       "hec_transnational_education_policy",
+       29
+      ]
+     ],
+     "relevant": [
+      1,
+      2,
+      3
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passages 1, 2, and 3 all mention that local partners must provide need-based, fully funded scholarships against at least 05% of the allocated seats per program."
+    },
+    {
+     "step": "generate",
+     "passages": 3,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "Both passages 1 and 2 mention that local partners must provide need-based scholarships against at least 05% of the allocated seats per program."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 3150,
+   "completion_tokens": 180
+  },
+  {
+   "id": "test-017",
+   "type": "factual",
+   "question": "Under HEC's policy for two degrees awarded in the same year or session, whose permission is also needed when the degrees are professional degrees?",
+   "answer": "Under HEC's policy, when the degrees are professional degrees, the permission of respective councils, for example, Pakistan Medical and Dental Council (PMDC) and Pakistan Engineering Council (PEC), would be required [hec_two_degrees_same_year_policy, p. 2].",
+   "raw_answer": "Under HEC's policy, when the degrees are professional degrees, the permission of respective councils, for example, Pakistan Medical and Dental Council (PMDC) and Pakistan Engineering Council (PEC), would be required [1].",
+   "citations": [
+    [
+     "hec_two_degrees_same_year_policy",
+     2
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_two_degrees_same_year_policy:p2:c1",
+     "doc": "hec_two_degrees_same_year_policy",
+     "page": 2,
+     "score": 0.9961,
+     "search_rank": 1,
+     "text": "in one academic year/session. 2-Year M.A in any discipline obtained in the private mode from the same University in the same academic year/session. This combination of degrees is allowed. 11 2-Year Degree (Science) obtained in the regular mode in one university in one academic session/year. 2-Year degree (Arts/ Social Science) in the private/Distance Learning mode in the same or different university in one academic session/year. This combination of degrees is allowed. Other Policy Guidelines: 1. In the case of Professional Degrees, the permission of respective councils, for example, Pakistan Medical and Dental Council (PMDC) and Pakistan Engineering Council (PEC), would be required. 2. Degrees with time clash are not allowed in any case. 3. For all above-mentioned degree programs if the policy of university does not allow for any mode, the degree program must not be started. 4. Students shall meet the pre requisites viz admission requirements of programs. Page 2 of 3"
+    }
+   ],
+   "error": "",
+   "seconds": 23.038,
+   "retrieval_seconds": 0.736,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's policy regarding professional degrees."
+    },
+    {
+     "step": "retrieve",
+     "query": "Under HEC's policy for two degrees awarded in the same year or session, whose permission is also needed when the degrees are professional degrees?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_two_degrees_same_year_policy",
+       2
+      ],
+      [
+       "hec_two_degrees_same_year_policy",
+       2
+      ],
+      [
+       "hec_undergraduate_education_policy",
+       6
+      ]
+     ],
+     "search_ranks": [
+      1,
+      4,
+      8
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_two_degrees_same_year_policy",
+       2
+      ],
+      [
+       "hec_two_degrees_same_year_policy",
+       2
+      ],
+      [
+       "hec_undergraduate_education_policy",
+       6
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": false,
+     "missing": "Specific councils required for Professional Degrees under HEC's policy",
+     "reason": "Passage 1 mentions that for Professional Degrees, permission of respective councils is required."
+    },
+    {
+     "step": "rewrite_query",
+     "query": "HEC Specific councils required for Professional Degrees under HEC's policy"
+    },
+    {
+     "step": "retrieve",
+     "query": "HEC Specific councils required for Professional Degrees under HEC's policy",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_undergraduate_education_policy",
+       15
+      ],
+      [
+       "hec_graduate_education_policy",
+       5
+      ],
+      [
+       "hec_graduate_education_policy",
+       11
+      ]
+     ],
+     "search_ranks": [
+      3,
+      1,
+      9
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_two_degrees_same_year_policy",
+       2
+      ],
+      [
+       "hec_undergraduate_education_policy",
+       15
+      ],
+      [
+       "hec_graduate_education_policy",
+       5
+      ],
+      [
+       "hec_graduate_education_policy",
+       11
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 explicitly states that permission from respective councils is needed for professional degrees."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "The answer correctly identifies that permission from respective councils is required for professional degrees as stated in passage 1."
+    }
+   ],
+   "llm_calls": 6,
+   "prompt_tokens": 4382,
+   "completion_tokens": 205
+  },
+  {
+   "id": "test-018",
+   "type": "factual",
+   "question": "Under HEC's Institutional Performance Evaluation (IPE) Manual, how many copies of the University Portfolio Report must the university provide?",
+   "answer": "Under HEC's Institutional Performance Evaluation (IPE) Manual, the university must provide one soft copy and six hard copies of the University Portfolio Report [hec_institutional_performance_evaluation_manual, p. 10].",
+   "raw_answer": "Under HEC's Institutional Performance Evaluation (IPE) Manual, the university must provide one soft copy and six hard copies of the University Portfolio Report [1].",
+   "citations": [
+    [
+     "hec_institutional_performance_evaluation_manual",
+     10
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "hec_institutional_performance_evaluation_manual:p10:c1",
+     "doc": "hec_institutional_performance_evaluation_manual",
+     "page": 10,
+     "score": 0.9961,
+     "search_rank": 1,
+     "text": "be provided. v. Proper electrification for laptops/computers, internet facility and printout facility are also required in the room. vi. In addition, any written reports, power-point presentations, or other information that IPE Panel have not requested but that the administration feels would be relevant to our IPE may be placed in the room. vii. One soft copy and six hard copies of the University Portfolio Report will be provided by the university."
+    }
+   ],
+   "error": "",
+   "seconds": 14.451,
+   "retrieval_seconds": 0.298,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about HEC's rule on the number of copies of the University Portfolio Report."
+    },
+    {
+     "step": "retrieve",
+     "query": "Under HEC's Institutional Performance Evaluation (IPE) Manual, how many copies of the University Portfolio Report must the university provide?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "hec_institutional_performance_evaluation_manual",
+       10
+      ],
+      [
+       "hec_institutional_performance_evaluation_manual",
+       10
+      ],
+      [
+       "hec_institutional_performance_evaluation_manual",
+       20
+      ]
+     ],
+     "search_ranks": [
+      1,
+      3,
+      8
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "hec_institutional_performance_evaluation_manual",
+       10
+      ],
+      [
+       "hec_institutional_performance_evaluation_manual",
+       10
+      ],
+      [
+       "hec_institutional_performance_evaluation_manual",
+       20
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 explicitly states that one soft copy and six hard copies of the University Portfolio Report will be provided by the university."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "The answer correctly states the number of copies as per passage 1."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2193,
+   "completion_tokens": 139
+  },
+  {
+   "id": "test-019",
+   "type": "factual",
+   "question": "I graduated from Allama Iqbal Open University. When the University of the Punjab works out my admission merit, what conversion factor is applied to my marks?",
+   "answer": "The conversion factor applied to your marks is 0.75 [punjab_university_admission_regulations, p. 18].",
+   "raw_answer": "The conversion factor applied to your marks is 0.75 [1].",
+   "citations": [
+    [
+     "punjab_university_admission_regulations",
+     18
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "punjab_university_admission_regulations:p18:c0",
+     "doc": "punjab_university_admission_regulations",
+     "page": 18,
+     "score": 0.9907,
+     "search_rank": 1,
+     "text": "-13- PART-2: CONVERSION OF GRADES/MARKS 1. Determination of Marks (Senior Cambridge and Higher Senior Cambridge) Equivalence Certificate of O&A Levels /Intermediate Certificate awarded by the foreign institutions from the applicants issued by the Inter Board Committee of Chairman (IBCC) is mandatory4. The combination of subjects for admission in a discipline shall be determined by the department where the candidate has applied along with his own percentage of Marks obtained. 2. Conversion of Marks of the Graduates from Allama Iqbal Open University Marks of the graduates from Allama Iqbal Open University shall be multiplied by 0.75 in order to equalize their marks with the Punjab University for admission and calculating merit in all programs including MS/M.Phil. /Ph.D. 3. Conversion of Marks under Semester System The Marks of all those graduates who have passed their examination under Semester System shall be multiplied by 0.85 in order to equalize their marks with the Annual System. However, the marks of the candidates holding 3 years BA/B. Sc (Hons.) degree shall be multiplied with 0.90 for admission. 4Vide Notification No. DG (QAA & QA)/HEC/NQAC-20/2015/557 dated 28-10-2015, issued by HEC"
+    }
+   ],
+   "error": "",
+   "seconds": 14.564,
+   "retrieval_seconds": 0.283,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about the conversion factor for marks from a previous university to a new university's admission merit."
+    },
+    {
+     "step": "retrieve",
+     "query": "I graduated from Allama Iqbal Open University. When the University of the Punjab works out my admission merit, what conversion factor is applied to my marks?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "punjab_university_admission_regulations",
+       18
+      ],
+      [
+       "punjab_university_admission_regulations",
+       157
+      ],
+      [
+       "punjab_university_admission_regulations",
+       29
+      ]
+     ],
+     "search_ranks": [
+      1,
+      2,
+      8
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "punjab_university_admission_regulations",
+       18
+      ],
+      [
+       "punjab_university_admission_regulations",
+       157
+      ],
+      [
+       "punjab_university_admission_regulations",
+       29
+      ]
+     ],
+     "relevant": [
+      1
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passage 1 explicitly states the conversion factor of 0.75 for graduates from Allama Iqbal Open University."
+    },
+    {
+     "step": "generate",
+     "passages": 1,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "The passage explicitly states that graduates from Allama Iqbal Open University have their marks multiplied by 0.75 for conversion."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2819,
+   "completion_tokens": 138
+  },
+  {
+   "id": "test-020",
+   "type": "factual",
+   "question": "A NUST Bachelor of Architecture student fails the final external thesis jury. How long before they can be re-evaluated, and what happens if they fail again?",
+   "answer": "A NUST Bachelor of Architecture student failing the final external thesis jury must be re-evaluated after a minimum stipulated period of 12 weeks [nust_undergraduate_student_handbook, p. 30]. If they fail again after re-evaluation, they shall have to repeat the semester [nust_undergraduate_student_handbook, p. 30].",
+   "raw_answer": "A NUST Bachelor of Architecture student failing the final external thesis jury must be re-evaluated after a minimum stipulated period of 12 weeks [1]. If they fail again after re-evaluation, they shall have to repeat the semester [1].",
+   "citations": [
+    [
+     "nust_undergraduate_student_handbook",
+     30
+    ]
+   ],
+   "retrieved": [
+    {
+     "id": "nust_undergraduate_student_handbook:p30:c2",
+     "doc": "nust_undergraduate_student_handbook",
+     "page": 30,
+     "score": 0.9831,
+     "search_rank": 2,
+     "text": "(2) The thesis shall be examined and evaluated by External Jurors and Internal Faculty members as assigned and nominated by the School. As recommended by the PCATP, the internal grading will be 40% and the external grading will be 60% of the total grades. If a student fails Final Year Thesis Jury, s/he shall be considered fail and would be re- evaluated after a minimum stipulated period of 12 weeks from the date of the original jury. In case a student does not achieve the desired standard even after re-evaluation, then s/he shall have to repeat the semester. 4. Question Paper. All question papers will be set by the respective faculty, and duly scrutinized, approved, and conducted in accordance with the University policy. As per the spirit of the Semester System, there should be no choice in attempting the questions. It shall"
+    },
+    {
+     "id": "nust_undergraduate_student_handbook:p33:c1",
+     "doc": "nust_undergraduate_student_handbook",
+     "page": 33,
+     "score": 0.9819,
+     "search_rank": 1,
+     "text": "reviews, mid-project reviews, and final reviews. The assessment shall also include portfolio review and participation/attendance. (3) Design Studios - Industrial Design. These will include all such evaluations to ascertain the level of competency of the practical application of knowledge acquired within the industrial design domain. Studio work is comprised of projects. The individual Studio project instructions are prepared by the instructor and duly approved by the school. These may also be called the class studio assignments. These studio assignments will follow the overall framework of the curriculum outline and will be approved before the start of the semester. c. For Bachelor of Architecture, Thesis Report, and Final Year Thesis Design- 9th/10th Semester (1) Any student failing the final external jury shall be considered fail and would be required to be re-evaluated after a minimum stipulated period of 12 weeks. In case the student fails after re-evaluation s/he shall have to repeat the semester. (2) The passing grade for the Thesis is C+ (2.5 Grade Point). (3) A student who, because of illness or other acceptable reasons approved by the FBS, fails to take the final external jury shall be awarded an I grade. The student is required to take the"
+    }
+   ],
+   "error": "",
+   "seconds": 17.654,
+   "retrieval_seconds": 0.331,
+   "finish_reason": "stop",
+   "trace": [
+    {
+     "step": "route_question",
+     "route": "documents",
+     "reason": "It asks about a university's rule on re-evaluation after failing a thesis."
+    },
+    {
+     "step": "retrieve",
+     "query": "A NUST Bachelor of Architecture student fails the final external thesis jury. How long before they can be re-evaluated, and what happens if they fail again?",
+     "found": 20
+    },
+    {
+     "step": "rerank",
+     "passages": [
+      [
+       "nust_undergraduate_student_handbook",
+       30
+      ],
+      [
+       "nust_undergraduate_student_handbook",
+       33
+      ],
+      [
+       "nust_undergraduate_student_handbook",
+       33
+      ]
+     ],
+     "search_ranks": [
+      2,
+      1,
+      4
+     ]
+    },
+    {
+     "step": "grade_documents",
+     "passages": [
+      [
+       "nust_undergraduate_student_handbook",
+       30
+      ],
+      [
+       "nust_undergraduate_student_handbook",
+       33
+      ],
+      [
+       "nust_undergraduate_student_handbook",
+       33
+      ]
+     ],
+     "relevant": [
+      1,
+      2
+     ],
+     "complete": true,
+     "missing": "",
+     "reason": "Passages 1 and 2 provide the required information about the 12-week period and repeating the semester if failed again."
+    },
+    {
+     "step": "generate",
+     "passages": 2,
+     "attempt": 1
+    },
+    {
+     "step": "check_hallucination",
+     "supported": true,
+     "unsupported": [],
+     "reason": "Both facts are in passage 1 and 2, and the 12-week period and repeating the semester are correctly stated."
+    }
+   ],
+   "llm_calls": 4,
+   "prompt_tokens": 2934,
+   "completion_tokens": 172
+  }
+ ]
+}
