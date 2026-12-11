@@ -21,7 +21,7 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It answers of
 
 **Question routing:** the fifth system also starts with one more step. Before any search, the LLM decides whether the message is about university and HEC rules at all. A greeting, small talk or a general-knowledge question gets a short reply without a search, followed by a fixed note that the reply is not from the documents and what the assistant is for. Anything about education goes to the documents, even a university they don't cover (which is then refused), and so does every message the router is unsure about or whose reply is unusable. The routing reply is JSON in a fixed form, like the grading's.
 
-**Planned additions:** a hand check of the judge's grades and a web demo.
+**Planned additions:** a web demo.
 
 ## Project structure
 
@@ -196,7 +196,18 @@ Pairs of systems with the same model, on the same questions. Gained: right only 
 - **The router sent all 100 test questions to the documents** with both models, so on this test set it only adds a model call. Its handling of off-topic messages is in the development findings below.
 - **Differences this small are within chance.** Systems 3, 4 and 5 differ by at most 4 questions out of 100, and their 95% intervals overlap almost completely. In the paired comparisons above, none of these differences is significant: the smallest p-value is 0.25 (Qwen3-4B, system 5 against system 4: 3 questions gained, none lost). The reranker's gain over vanilla RAG is clear with Qwen3-4B (13 questions gained, 2 lost, p = 0.007) but not with Qwen3-8B (10 and 3, p = 0.09).
 
-The grades are the judge's own, not edited by hand. The judge is not perfectly consistent: Qwen3-8B gave word for word the same answer to the IBA Karachi and BZU guest question with systems 4 and 5, and the judge graded it partial once and correct once. That one verdict is all of system 5's one-question lead over system 4 with Qwen3-8B. A hand check of a sample of the grades is planned, and its agreement rate will be reported.
+The grades are the judge's own, not edited by hand. The judge is not perfectly consistent: Qwen3-8B gave word for word the same answer to the IBA Karachi and BZU guest question with systems 4 and 5, and the judge graded it partial once and correct once. That one verdict is all of system 5's one-question lead over system 4 with Qwen3-8B.
+
+**Checking the judge by hand.** `python -m scripts.hand_check sheet` draws a fixed random sample of the correctness verdicts the judge gave on the four RAG systems' test answers (one answer per question for each verdict, with more than their share of the rarer partial and incorrect verdicts) and writes a sheet that shows each question, its reference answer and the system's answer, but not the judge's verdict. The author checked the 40 answers drawn against their reference answers (`results/test/hand_check/labels.jsonl`, with a note on each), and `python -m scripts.hand_check report results/test/hand_check/labels.jsonl` compares them with the judge:
+
+| The judge said | Answers checked | The author agrees |
+|---|---|---|
+| Correct | 16 | 16 |
+| Partial | 9 | 7 |
+| Incorrect | 15 | 11 |
+| All | 40 | **34** |
+
+On correct against not correct, which is all that accuracy counts, the author and the judge agree on all 40 answers, so no accuracy above changes. Weighted by how often the judge gives each verdict (86% of its verdicts are correct, 4% partial and 10% incorrect), the agreement is 96%. All 6 disagreements are between partial and incorrect, in both directions: twice the judge called an answer partial although one of its parts contradicts the reference ("Low Pass" for "Marginal Pass"), and four times it called an answer incorrect although it only said that one part was not in the documents. The judge is therefore not consistent at that boundary, which moves the partial counts in the type table but not the accuracy. The check covers correctness; the support check was tested on planted mistakes before the official runs (see *Checking the judge* below).
 
 ## Failure analysis
 
@@ -213,7 +224,7 @@ Every answer of system 5 that the judge did not grade correct (15 per model) was
 - **Retrieval is still the biggest cause:** the search or the grader lost a source page in 8 of Qwen3-4B's 15 failures and 6 of Qwen3-8B's. All 10 search misses are multi-hop questions, and in every one the missing page belongs to an institution the question names. When a part was missing, the model said so or refused in 5 of the 10 cases and silently left it out in 1; in the other 4 it filled the gap from another document, such as NUST's rule given as FAST-NUCES's.
 - **Misreading is the second cause, with 4 failures for each model.** Both models misread the IIUI grading table and both left out the second condition of NUST's degree rule (at least a C+ in project work). The others: a difference of one year called two years, a CGPA placed in the wrong grade band, a rule overlooked in a passage that was shown (so the answer was a refusal), and a LUMS admission-fee refund given for the admission security. The answer check passed 6 of these 8 answers and did not check the refusal; on the eighth it flagged the mistake, but the rewrite kept it. The checker is the same small model, so it can repeat the reader's mistake.
 - **Unanswerable questions:** 6 of the 8 failures give no figure but do not use the refusal sentence, and 5 of those say in their own words that the figure is not given. Only the FAST-NUCES question drew a wrong figure, from both models.
-- **The judge:** none of the 30 verdicts looked wrong under the grading rules. The planned hand check also covers answers graded correct.
+- **The judge:** none of the 30 verdicts looked wrong under the grading rules. The hand check above, which also covers answers graded correct, found the judge inconsistent only between partial and incorrect.
 
 What would address each cause: searching each institution the question names within that institution's own documents, and keyword search next to the meaning search (search misses); letting the grader add passages but not remove the reranker's top 3 (grader drops: all 4 dropped pages were in it); reading tables as rows and computing comparisons in code (misreading); and having the answer step return a refusal flag in JSON instead of a sentence, so wording cannot hide a refusal (own-words refusals).
 
