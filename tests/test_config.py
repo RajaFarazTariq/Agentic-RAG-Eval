@@ -80,3 +80,17 @@ def test_load_config_applies_overrides():
 def test_top_k_is_a_positive_whole_number(config):
     top_k = config["retrieval"]["top_k"]
     assert isinstance(top_k, int) and top_k > 0
+
+
+def test_the_demo_runs_the_official_models_with_the_official_settings(config):
+    from scripts.compare_llms import EXTRA_BODY
+    from scripts.official_runs import MODELS
+    from scripts.run_system import RETRIEVAL_SYSTEMS
+
+    demo = config["demo"]
+    assert {model["name"] for model in demo["models"]} == {candidate.model for candidate in MODELS}
+    assert all(re.fullmatch(r"[0-9a-f]{40}", model["revision"]) for model in demo["models"])
+    assert demo["dtype"] == "float16"  # vLLM's "--dtype half" on the T4s
+    assert demo["chat_template_kwargs"] == EXTRA_BODY["chat_template_kwargs"]
+    assert demo["max_new_tokens"] == EXTRA_BODY["max_tokens"]
+    assert set(demo["gpu_seconds"]) == RETRIEVAL_SYSTEMS

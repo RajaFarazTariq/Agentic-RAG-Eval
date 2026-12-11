@@ -31,8 +31,10 @@ from src.config import PROJECT_ROOT, load_config
 from src.llm import CallCounter, LLMClient, LLMError
 from src.questions import Question, load_questions
 
-if TYPE_CHECKING:  # the graph loads LangGraph: only imported when a graph system runs
+if TYPE_CHECKING:  # heavy libraries (LangGraph, PyTorch, Chroma): only imported when used
     from src.graph import GraphSettings
+    from src.reranker import Reranker
+    from src.vector_store import VectorStore
 
 SYSTEMS = ("llm_only", "vanilla_rag", "rerank_rag", "graded_rag", "agentic_rag")
 RETRIEVAL_SYSTEMS = frozenset(SYSTEMS) - {"llm_only"}  # systems that search
@@ -64,41 +66,69 @@ def build_system(name: str, config: dict[str, Any], llm: CallCounter
     The settings' "retrieval" says whether the system searches the documents at all.
     """
     if name == "llm_only":
-        return (lambda question: llm_only(question, llm)), {"retrieval": False}
-    if name in RETRIEVAL_SYSTEMS:
-        from src.embeddings import Embedder  # heavy libraries: only when needed
-        from src.vector_store import VectorStore
+        return system_function(name, config, llm), {"retrieval": False}
+    if name not in RETRIEVAL_SYSTEMS:
+        raise ValueError(f"Unknown system {name!r}; choose from {SYSTEMS}")
+    from src.embeddings import Embedder  # heavy libraries: only when needed
+    from src.vector_store import VectorStore
 
-        index_dir = PROJECT_ROOT / config["index"]["path"]
-        if not (index_dir / "manifest.json").exists():
-            raise FileNotFoundError("No saved index found. Build it first: python -m scripts.build_index")
-        store = VectorStore(Embedder.from_config(config["embeddings"]),
-                            collection_name=config["index"]["collection"], path=str(index_dir))
-        top_k = config["retrieval"]["top_k"]
-        settings = {"retrieval": True, "top_k": top_k, "index": index_info(index_dir)}
-        if name == "vanilla_rag":
-            return (lambda question: vanilla_rag(question, store, llm, top_k)), settings
-
-        reranker = None
-        if name == "rerank_rag" or config["agentic"]["rerank"]:
-            from scripts.download_data import document_titles
-            from src.reranker import Reranker
-
-            titles = document_titles() if config["index"]["add_document_title"] else None
-            reranker = Reranker.from_config(config["reranker"], titles=titles)
-            settings.update(rerank_candidates=config["retrieval"]["rerank_candidates"],
-                            reranker=dict(config["reranker"]))
-        if name == "rerank_rag":
-            candidates = config["retrieval"]["rerank_candidates"]
-            return (lambda question: rerank_rag(question, store, reranker, llm, candidates, top_k)), settings
-
-        from src.graph import AgenticRAG
-
+    index_dir = PROJECT_ROOT / config["index"]["path"]
+    if not (index_dir / "manifest.json").exists():
+        raise FileNotFoundError("No saved index found. Build it first: python -m scripts.build_index")
+    store = VectorStore(Embedder.from_config(config["embeddings"]),
+                        collection_name=config["index"]["collection"], path=str(index_dir))
+    settings = {"retrieval": True, "top_k": config["retrieval"]["top_k"], "index": index_info(index_dir)}
+    reranker = None
+    if uses_reranker(name, config):
+        reranker = load_reranker(config)
+        settings.update(rerank_candidates=config["retrieval"]["rerank_candidates"],
+                        reranker=dict(config["reranker"]))
+    if name in ("graded_rag", "agentic_rag"):
         graph = graph_settings(name, config)
-        agentic = {**config["agentic"], "route_question": graph.route_question,
-                   "check_hallucination": graph.check_hallucination}
-        return AgenticRAG(store, llm, reranker, graph), {**settings, "agentic": agentic}
-    raise ValueError(f"Unknown system {name!r}; choose from {SYSTEMS}")
+        settings["agentic"] = {**config["agentic"], "route_question": graph.route_question,
+                               "check_hallucination": graph.check_hallucination}
+    return system_function(name, config, llm, store, reranker), settings
+
+
+def uses_reranker(name: str, config: dict[str, Any]) -> bool:
+    """Does the system re-order its searches with the reranker? System 3 always, 4 and 5 if set."""
+    return name == "rerank_rag" or (name in ("graded_rag", "agentic_rag") and config["agentic"]["rerank"])
+
+
+def load_reranker(config: dict[str, Any]) -> Reranker:
+    """The reranker, reading each passage with its document's title when the index was built so."""
+    from scripts.download_data import document_titles
+    from src.reranker import Reranker
+
+    titles = document_titles() if config["index"]["add_document_title"] else None
+    return Reranker.from_config(config["reranker"], titles=titles)
+
+
+def system_function(name: str, config: dict[str, Any], llm: CallCounter,
+                    store: VectorStore | None = None, reranker: Reranker | None = None
+                    ) -> Callable[[str], Answer]:
+    """The system as a function question -> Answer, over an open index and reranker.
+
+    The official runs and the web demo (app.py) both build their systems here, so the demo
+    answers with exactly the systems that were evaluated.
+    """
+    if name not in SYSTEMS:
+        raise ValueError(f"Unknown system {name!r}; choose from {SYSTEMS}")
+    if name == "llm_only":
+        return lambda question: llm_only(question, llm)
+    if store is None:
+        raise ValueError(f"{name} searches the documents: it needs the index.")
+    if reranker is None and uses_reranker(name, config):
+        raise ValueError(f"{name} re-orders its searches: it needs the reranker.")
+    top_k = config["retrieval"]["top_k"]
+    if name == "vanilla_rag":
+        return lambda question: vanilla_rag(question, store, llm, top_k)
+    if name == "rerank_rag":
+        candidates = config["retrieval"]["rerank_candidates"]
+        return lambda question: rerank_rag(question, store, reranker, llm, candidates, top_k)
+    from src.graph import AgenticRAG
+
+    return AgenticRAG(store, llm, reranker, graph_settings(name, config))
 
 
 def graph_settings(name: str, config: dict[str, Any]) -> GraphSettings:
