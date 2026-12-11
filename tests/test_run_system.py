@@ -4,7 +4,9 @@ import json
 import subprocess
 import sys
 
-from scripts.run_system import answer_record, graph_settings, run_questions
+import pytest
+
+from scripts.run_system import answer_record, graph_settings, run_questions, system_function, uses_reranker
 from src.baselines import Answer
 from src.config import PROJECT_ROOT, load_config
 from src.llm import CallCounter, LLMError, LLMResponse
@@ -77,6 +79,33 @@ def test_system_4_has_no_routing_or_answer_check_and_system_5_has_both():
     assert system_5.route_question is True
     assert system_5.check_hallucination is True and system_5.max_generations == 2
     assert system_5.rewrite_query is True  # everything else is as in system 4
+
+
+class FakeStore:
+    def __init__(self):
+        self.searches = []
+
+    def search(self, query, top_k):
+        self.searches.append((query, top_k))
+        return [HIT]
+
+
+def test_the_official_runs_and_the_demo_build_their_systems_the_same_way(config):
+    from src.graph import AgenticRAG
+
+    llm, store = CallCounter(FakeClient()), FakeStore()
+    with pytest.raises(ValueError, match="Unknown system"):
+        system_function("best_rag", config, llm, store)
+    with pytest.raises(ValueError, match="needs the index"):
+        system_function("vanilla_rag", config, llm)
+    with pytest.raises(ValueError, match="needs the reranker"):
+        system_function("agentic_rag", config, llm, store)
+    answer = system_function("vanilla_rag", config, llm, store)("Question 1?")
+    assert store.searches == [("Question 1?", 3)] and answer.citations == [("policy", 1)]
+    system_5 = system_function("agentic_rag", config, llm, store, reranker=object())
+    assert isinstance(system_5, AgenticRAG) and system_5.settings == graph_settings("agentic_rag", config)
+    assert uses_reranker("rerank_rag", config) and uses_reranker("graded_rag", config)
+    assert not uses_reranker("vanilla_rag", config) and not uses_reranker("llm_only", config)
 
 
 def test_a_model_error_is_recorded_and_the_counter_starts_fresh_each_question():

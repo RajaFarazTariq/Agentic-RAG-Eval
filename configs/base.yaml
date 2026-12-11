@@ -71,3 +71,26 @@ agentic:                                 # systems 4 and 5, graded_rag and agent
   max_generations: 2                     # answers per question, the first one included
   json_schema: true                      # ask the server to enforce the JSON form of the routing,
                                          # grading and check replies
+
+demo:                                    # the web demo (app.py). On a Hugging Face ZeroGPU Space it
+                                         # runs the models itself with Transformers (src/local_llm.py);
+                                         # anywhere else it asks the server of the `llm` section
+  models:                                # the official runs' models, at the versions they downloaded
+    - name: "Qwen/Qwen3-8B"              # (both unchanged on Hugging Face since July 2025)
+      revision: "b968826d9c46dd6066d109eabc6255188de91218"
+    - name: "Qwen/Qwen3-4B"
+      revision: "1cfa9a7208912126459214e8b04321603b3df60c"
+  dtype: "float16"                       # as vLLM on Kaggle's T4s ("--dtype half")
+  device: "cuda"                         # "auto" spreads a model over several GPUs (needs accelerate)
+  max_new_tokens: 512                    # as max_tokens in the official runs
+  chat_template_kwargs:                  # as in the official runs: answer without thinking
+    enable_thinking: false
+  index_repo_env: "INDEX_REPO"           # Space variable: the private dataset that holds data/index
+                                         # (the index holds the documents' text, so it is not public)
+  token_env: "HF_TOKEN"                  # Space secret: a read-only token for that dataset
+  max_question_chars: 500                # longer questions are refused
+  gpu_seconds:                           # how long one question may hold the Space's GPU; shorter
+    vanilla_rag: 30                      # requests wait less in ZeroGPU's queue
+    rerank_rag: 30
+    graded_rag: 60
+    agentic_rag: 90

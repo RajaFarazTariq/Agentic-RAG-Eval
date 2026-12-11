@@ -27,6 +27,7 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It answers of
 
 | Path | What it holds |
 |---|---|
+| `app.py` | The web demo (Gradio): ask the systems a question, or read their official test-set answers |
 | `configs/base.yaml` | All settings: models, server address, chunk size, top-k |
 | `data/sources.csv` | Links to the source documents (the PDFs are downloaded, not stored here) |
 | `src/` | The project code, one file per job |
@@ -43,6 +44,7 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It answers of
 | `src/vector_store.py` | Store chunks in Chroma and search them by meaning |
 | `src/search_result.py` | The search-hit type, usable without loading the search libraries |
 | `src/llm.py` | Talk to the LLM through the OpenAI-compatible API |
+| `src/local_llm.py` | Run the LLM inside the program with Transformers, where no model server can run (the web demo's Space) |
 | `src/prompts.py` | All prompts in one place |
 | `src/citations.py` | Turn cited passage numbers into `[document, p. N]` and find citations in answers |
 | `src/baselines.py` | Baseline systems: LLM only, vanilla RAG, and vanilla RAG + reranker |
@@ -51,6 +53,7 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It answers of
 | `src/questions.py` | Load and validate question sets |
 | `src/evaluate.py` | Scoring helpers: source-page rank, refusal detection |
 | `src/judge.py` | Grade answers with a judge model: correct, and backed by their passages? |
+| `src/demo.py` | What the web demo shows: citations linked to the official PDFs, the graph's steps, the official answers |
 | `src/config.py` | Load the settings file |
 
 ## Quick start (Windows, Python 3.14)
@@ -84,6 +87,9 @@ Demos:
 | `python -m scripts.demo_llm` | Ask the LLM directly |
 | `python -m scripts.demo_search` | Search sentences by meaning (first run downloads BGE-M3, about 2.3 GB) |
 | `python -m scripts.demo_graph` | A small LangGraph with a conditional edge and a capped retry loop: the shape of the agentic graph, with stand-in steps instead of models |
+| `python app.py` | The web demo in the browser: ask systems 2 to 5 anything, and follow each step; or read the official test-set answers with the judge's verdicts (needs `data/index` and the Ollama model) |
+
+**The web demo online:** on a free Hugging Face ZeroGPU Space, where no model server can run, `app.py` runs Qwen3-4B and Qwen3-8B itself with Transformers (`src/local_llm.py`), at the versions and settings of the official runs, and downloads the search index from a private dataset (the index holds the documents' text, which this repository does not redistribute). `python -m scripts.publish_space` collects the Space's files into `build/space/`. First, `notebooks/kaggle_demo_check.ipynb` checks on Kaggle that this code answers the first 20 test questions as the official runs did.
 
 ## Evaluation data
 

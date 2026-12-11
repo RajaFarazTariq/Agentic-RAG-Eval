@@ -22,5 +22,8 @@ huggingface-hub==2.5.0
 # Agent graph
 langgraph==1.2.25
 
+# Web demo (app.py); its Hugging Face Space gets its own list from scripts/publish_space.py
+gradio==6.33.0
+
 # Tests
 pytest==9.2.0
