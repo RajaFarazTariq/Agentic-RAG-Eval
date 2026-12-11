@@ -228,6 +228,31 @@ Every answer of system 5 that the judge did not grade correct (15 per model) was
 
 What would address each cause: searching each institution the question names within that institution's own documents, and keyword search next to the meaning search (search misses); letting the grader add passages but not remove the reranker's top 3 (grader drops: all 4 dropped pages were in it); reading tables as rows and computing comparisons in code (misreading); and having the answer step return a refusal flag in JSON instead of a sentence, so wording cannot hide a refusal (own-words refusals).
 
+## Limitations
+
+- **A small test set.** With 100 questions, the 95% intervals of the RAG systems are 13 to 16 points wide, so differences of a few questions between systems 3, 4 and 5 cannot be told apart from chance, and each question type has only 10 to 40 questions.
+- **The test set has now been studied.** The failure analysis read every answer system 5 got wrong, so a change made to fix those answers can no longer be measured fairly on these 100 questions: it needs new ones.
+- **One writer, one collection, one language.** All 115 questions and reference answers come from a single writer, over 42 English documents from HEC and 11 Pakistani universities, and every question names its institution or document. Real students would also ask in Urdu or Roman Urdu, often without naming the university, and the results may not carry over to other kinds of documents.
+- **One judge.** Every grade comes from `openai/gpt-oss-120b`. It was checked on 60 answers with known grades and on 40 test verdicts by hand, and it is not consistent between partial and incorrect; its support verdicts were checked only on 53 of the 60 development answers (refusals get none). A second judge from another model family would show how much the grades depend on the judge.
+- **A strict refusal rule.** An unanswerable question counts as refused only when the answer contains the refusal sentence. The rule was fixed before the test and kept, so 6 of system 5's 8 failures on unanswerable questions count as answers although they give no figure.
+- **Small models in one setup.** Qwen3 4B and 8B with thinking off, temperature 0 and float16 on T4 GPUs. A larger model, or thinking switched on, could change how much the agentic steps help, and the times hold for this hardware only.
+- **One question at a time, from a fixed snapshot.** The system does not use the earlier turns of a conversation, and it answers from the documents as they were downloaded in 2026, so a rule changed later is not seen.
+
+## Future work
+
+Each change below targets a measured failure, and will be measured on a new test set written before any run, not on the current one.
+
+- **Search each named institution in its own documents** (all 10 search misses of system 5 were pages of an institution the question names), and **add keyword search (BM25) next to the meaning search**, for exact terms such as "Schedule-I" or a section number.
+- **Let the grader add passages but never remove the reranker's top 3** (all 4 pages it dropped were among them).
+- **Read tables as rows with their column names, compute comparisons in code, and check that every part of the question is answered** (the 8 misreadings).
+- **Return the refusal as a field in JSON** instead of a sentence, and have the grader check that a passage is about the same case (for example undergraduate, not MS admissions).
+- **A larger, fresh test set:** 300 to 500 questions written before any run, partly by a second writer, including questions that do not name the institution.
+- **Urdu and Roman Urdu questions** over the same English documents. BGE-M3 handles many languages, so the same index can be tried first.
+- **A second judge** from another model family, and a hand check of the support verdicts.
+- **A stronger reader as a ceiling:** the same pipeline with a large model, to show how much of the gap the agentic steps close for a small one, with the cost per answer.
+- **A bigger collection** of about 200 documents, to see how accuracy falls as there are more pages to search.
+- **Other fields:** the same pipeline and evaluation could run over medical guidelines and laboratory reference texts, where answers must cite their source and refuse when it is missing. Images such as X-rays would need a multimodal model, and any medical use would need review by clinicians.
+
 ## Development findings
 
 Measured on the 15-question development set, not the final test set:
