@@ -90,7 +90,7 @@ demo:                                    # the web demo (app.py). On a Hugging F
   token_env: "HF_TOKEN"                  # Space secret: a read-only token for that dataset
   max_question_chars: 500                # longer questions are refused
   gpu_seconds:                           # how long one question may hold the Space's GPU; shorter
-    vanilla_rag: 30                      # requests wait less in ZeroGPU's queue
-    rerank_rag: 30
-    graded_rag: 60
+    vanilla_rag: 30                      # requests wait less in ZeroGPU's queue. In the demo check
+    rerank_rag: 30                       # (results/demo_check) the slowest questions took 10, 9, 24
+    graded_rag: 60                       # and 38 s on Kaggle's T4s; the Space's GPU is faster
     agentic_rag: 90

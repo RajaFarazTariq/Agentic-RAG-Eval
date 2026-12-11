@@ -1,0 +1,128 @@
+{
+ "questions_file": "data/eval/questions.jsonl",
+ "limit": 20,
+ "demo": {
+  "models": [
+   {
+    "name": "Qwen/Qwen3-8B",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218"
+   },
+   {
+    "name": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
+   }
+  ],
+  "dtype": "float16",
+  "device": "auto",
+  "max_new_tokens": 512,
+  "chat_template_kwargs": {
+   "enable_thinking": false
+  },
+  "index_repo_env": "INDEX_REPO",
+  "token_env": "HF_TOKEN",
+  "max_question_chars": 500,
+  "gpu_seconds": {
+   "vanilla_rag": 30,
+   "rerank_rag": 30,
+   "graded_rag": 60,
+   "agentic_rag": 90
+  }
+ },
+ "code_version": "29e0a96",
+ "torch": "2.13.0+cu130",
+ "machine": "Linux-6.18.55+-x86_64-with-glibc2.39",
+ "results": {
+  "qwen3-8b/vanilla_rag": {
+   "questions": 20,
+   "errors": 0,
+   "same_answer": 19,
+   "different": [
+    "test-001"
+   ],
+   "unusable_json_replies": 0,
+   "same_search_pages": 20,
+   "mean_seconds": 4.7,
+   "max_seconds": 9.787,
+   "mean_llm_calls": 1.0
+  },
+  "qwen3-8b/rerank_rag": {
+   "questions": 20,
+   "errors": 0,
+   "same_answer": 20,
+   "different": [],
+   "unusable_json_replies": 0,
+   "same_search_pages": 20,
+   "mean_seconds": 5.0,
+   "max_seconds": 6.957,
+   "mean_llm_calls": 1.0
+  },
+  "qwen3-8b/graded_rag": {
+   "questions": 20,
+   "errors": 0,
+   "same_answer": 20,
+   "different": [],
+   "unusable_json_replies": 0,
+   "same_search_pages": 20,
+   "mean_seconds": 10.5,
+   "max_seconds": 15.904,
+   "mean_llm_calls": 2.0
+  },
+  "qwen3-8b/agentic_rag": {
+   "questions": 20,
+   "errors": 0,
+   "same_answer": 20,
+   "different": [],
+   "unusable_json_replies": 0,
+   "same_search_pages": 20,
+   "mean_seconds": 19.0,
+   "max_seconds": 38.318,
+   "mean_llm_calls": 4.2
+  },
+  "qwen3-4b/vanilla_rag": {
+   "questions": 20,
+   "errors": 0,
+   "same_answer": 20,
+   "different": [],
+   "unusable_json_replies": 0,
+   "same_search_pages": 20,
+   "mean_seconds": 4.7,
+   "max_seconds": 7.463,
+   "mean_llm_calls": 1.0
+  },
+  "qwen3-4b/rerank_rag": {
+   "questions": 20,
+   "errors": 0,
+   "same_answer": 19,
+   "different": [
+    "test-009"
+   ],
+   "unusable_json_replies": 0,
+   "same_search_pages": 20,
+   "mean_seconds": 5.4,
+   "max_seconds": 8.795,
+   "mean_llm_calls": 1.0
+  },
+  "qwen3-4b/graded_rag": {
+   "questions": 20,
+   "errors": 0,
+   "same_answer": 20,
+   "different": [],
+   "unusable_json_replies": 0,
+   "same_search_pages": 20,
+   "mean_seconds": 10.9,
+   "max_seconds": 24.303,
+   "mean_llm_calls": 2.2
+  },
+  "qwen3-4b/agentic_rag": {
+   "questions": 20,
+   "errors": 0,
+   "same_answer": 20,
+   "different": [],
+   "unusable_json_replies": 0,
+   "same_search_pages": 20,
+   "mean_seconds": 17.5,
+   "max_seconds": 31.786,
+   "mean_llm_calls": 4.15
+  }
+ }
+}
