@@ -21,7 +21,7 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It answers of
 
 **Question routing:** the fifth system also starts with one more step. Before any search, the LLM decides whether the message is about university and HEC rules at all. A greeting, small talk or a general-knowledge question gets a short reply without a search, followed by a fixed note that the reply is not from the documents and what the assistant is for. Anything about education goes to the documents, even a university they don't cover (which is then refused), and so does every message the router is unsure about or whose reply is unusable. The routing reply is JSON in a fixed form, like the grading's.
 
-**Planned additions:** a hand check of the judge's grades, confidence intervals, and a web demo.
+**Planned additions:** a hand check of the judge's grades, a failure analysis, and a web demo.
 
 ## Project structure
 
@@ -124,26 +124,30 @@ python -m scripts.run_system --system vanilla_rag --questions test --out results
 python -m scripts.grade_run results/test/vanilla_rag.json
 ```
 
-The first saves every answer with the passages the model was shown, its time, and its model calls and tokens. The second grades every answer and prints the summary, overall and per question type: accuracy (refusing an unanswerable question counts as correct), refusals of unanswerable questions, wrong refusals of answerable ones, faithfulness, context recall (were the source pages retrieved?), citation accuracy, and time and model calls per question. Both save after every question, and `--resume` continues one that was cut off (by a rate limit, for example). `python -m scripts.results_table` then prints the tables below from every graded run, marking any run whose grading is unfinished. Systems so far: `llm_only`, `vanilla_rag`, `rerank_rag`, `graded_rag` (system 4) and `agentic_rag` (system 5); the run file of a graph system also saves each step the graph took. Without `--questions test` the dev set is used, for trying things out; `--questions routing` runs the router's check set.
+The first saves every answer with the passages the model was shown, its time, and its model calls and tokens. The second grades every answer and prints the summary, overall and per question type: accuracy (refusing an unanswerable question counts as correct), refusals of unanswerable questions, wrong refusals of answerable ones, faithfulness, context recall (were the source pages retrieved?), citation accuracy, and time and model calls per question. Both save after every question, and `--resume` continues one that was cut off (by a rate limit, for example). `python -m scripts.results_table` then prints the tables below from every graded run, marking any run whose grading is unfinished, and `python -m scripts.results_charts` redraws the two charts in `assets/`. Systems so far: `llm_only`, `vanilla_rag`, `rerank_rag`, `graded_rag` (system 4) and `agentic_rag` (system 5); the run file of a graph system also saves each step the graph took. Without `--questions test` the dev set is used, for trying things out; `--questions routing` runs the router's check set.
 
 **Official runs on a free GPU:** `notebooks/kaggle_official_runs.ipynb` builds the index on Kaggle's GPU, then serves Qwen3-4B (one T4) and Qwen3-8B (split over two) with vLLM and answers the test set (or the dev set, to try a new system first) with the chosen systems (`scripts/official_runs.py`: thinking off, answers capped at 512 tokens, temperature 0). The reranker runs on the second GPU while vLLM serves: Qwen3-4B leaves it free, and Qwen3-8B, spread over both, takes 85% of each GPU's memory instead of 90% to make room (with one question at a time this only changes vLLM's cache size). The downloaded answer files are then graded with `scripts.grade_run`, so the judge's key never goes to Kaggle.
 
 ## Results
 
-The 100-question test set, answered on Kaggle's 2 x T4 GPUs (vLLM 0.34.0, float16, thinking off, temperature 0) and graded by `openai/gpt-oss-120b`. Every answer, the passages it was given and its grades are in `results/test/`; `python -m scripts.results_table` rebuilds these tables from them.
+The 100-question test set, answered on Kaggle's 2 x T4 GPUs (vLLM 0.34.0, float16, thinking off, temperature 0) and graded by `openai/gpt-oss-120b`. Every answer, the passages it was given and its grades are in `results/test/`; `python -m scripts.results_table` rebuilds these tables from them, and `python -m scripts.results_charts` the charts.
 
-| System | Model | Accuracy | Answerable: correct | Unanswerable: refused | Answerable: wrongly refused | Faithfulness | Context recall | Cites a source page | Time per answer |
-|---|---|---|---|---|---|---|---|---|---|
-| LLM only | Qwen3-4B | **5%** | 6% | 0% | 0% | - | - | - | 4.7 s |
-| LLM only | Qwen3-8B | **9%** | 11% | 0% | 0% | - | - | - | 6.7 s |
-| Vanilla RAG | Qwen3-4B | **75%** | 72% | 93% | 9% | 82% | 87% | 95% | 3.4 s |
-| Vanilla RAG | Qwen3-8B | **77%** | 76% | 80% | 6% | 89% | 87% | 91% | 3.1 s |
-| RAG + reranker | Qwen3-4B | **86%** | 86% | 87% | 5% | 93% | 92% | 96% | 3.5 s |
-| RAG + reranker | Qwen3-8B | **84%** | 86% | 73% | 2% | 91% | 92% | 95% | 3.0 s |
-| + grading and rewriting | Qwen3-4B | **82%** | 84% | 73% | 2% | 90% | 91% | 94% | 7.4 s |
-| + grading and rewriting | Qwen3-8B | **84%** | 87% | 67% | 1% | 94% | 92% | 92% | 6.1 s |
-| + routing and answer checking | Qwen3-4B | **85%** | 86% | 80% | 2% | 93% | 91% | 94% | 11.1 s |
-| + routing and answer checking | Qwen3-8B | **85%** | 88% | 67% | 1% | 97% | 92% | 93% | 9.3 s |
+![Accuracy with its 95% interval, and mean seconds per answer, for each of the 5 systems with Qwen3-4B and Qwen3-8B. Retrieval lifts accuracy from 5-9% to 75-77% and the reranker to 84-86%; the two agentic systems stay at 82-85% while taking 6 to 11 s per answer instead of about 3 s. The intervals of systems 3, 4 and 5 overlap almost completely.](assets/results_accuracy_time.svg)
+
+Each accuracy comes with its 95% interval (Wilson score): with 100 questions, 86 correct answers could come from a system whose true accuracy is anywhere from about 78% to 91%.
+
+| System | Model | Accuracy | 95% interval | Answerable: correct | Unanswerable: refused | Answerable: wrongly refused | Faithfulness | Context recall | Cites a source page | Time per answer |
+|---|---|---|---|---|---|---|---|---|---|---|
+| LLM only | Qwen3-4B | **5%** | 2–11% | 6% | 0% | 0% | - | - | - | 4.7 s |
+| LLM only | Qwen3-8B | **9%** | 5–16% | 11% | 0% | 0% | - | - | - | 6.7 s |
+| Vanilla RAG | Qwen3-4B | **75%** | 66–82% | 72% | 93% | 9% | 82% | 87% | 95% | 3.4 s |
+| Vanilla RAG | Qwen3-8B | **77%** | 68–84% | 76% | 80% | 6% | 89% | 87% | 91% | 3.1 s |
+| RAG + reranker | Qwen3-4B | **86%** | 78–91% | 86% | 87% | 5% | 93% | 92% | 96% | 3.5 s |
+| RAG + reranker | Qwen3-8B | **84%** | 76–90% | 86% | 73% | 2% | 91% | 92% | 95% | 3.0 s |
+| + grading and rewriting | Qwen3-4B | **82%** | 73–88% | 84% | 73% | 2% | 90% | 91% | 94% | 7.4 s |
+| + grading and rewriting | Qwen3-8B | **84%** | 76–90% | 87% | 67% | 1% | 94% | 92% | 92% | 6.1 s |
+| + routing and answer checking | Qwen3-4B | **85%** | 77–91% | 86% | 80% | 2% | 93% | 91% | 94% | 11.1 s |
+| + routing and answer checking | Qwen3-8B | **85%** | 77–91% | 88% | 67% | 1% | 97% | 92% | 93% | 9.3 s |
 
 Correct answers by question type:
 
@@ -160,6 +164,23 @@ Correct answers by question type:
 | + routing and answer checking | Qwen3-4B | 38 (+1 partial) | 10 | 14 | 11 (+2 partial) | 12 |
 | + routing and answer checking | Qwen3-8B | 38 (+1 partial) | 10 | 14 | 13 (+3 partial) | 10 |
 
+![The share of each question type answered correctly, system by system, for Qwen3-4B and Qwen3-8B. Factual questions jump to about 95% with retrieval and stay there; paraphrase and table questions reach 93-100% with the reranker; multi-hop questions rise further with systems 4 and 5, to 55% (Qwen3-4B) and 65% (Qwen3-8B); unanswerable questions refused fall after vanilla RAG.](assets/results_by_type.svg)
+
+Pairs of systems with the same model, on the same questions. Gained: right only with the second system; lost: right only with the first. The p-value (exact McNemar test) is the chance of a split at least this uneven if the two systems were equally good:
+
+| From → to | Model | Questions gained | Questions lost | p (exact McNemar) |
+|---|---|---|---|---|
+| LLM only → Vanilla RAG | Qwen3-4B | 71 | 1 | < 0.001 |
+| LLM only → Vanilla RAG | Qwen3-8B | 68 | 0 | < 0.001 |
+| Vanilla RAG → RAG + reranker | Qwen3-4B | 13 | 2 | 0.007 |
+| Vanilla RAG → RAG + reranker | Qwen3-8B | 10 | 3 | 0.09 |
+| RAG + reranker → + grading and rewriting | Qwen3-4B | 2 | 6 | 0.29 |
+| RAG + reranker → + grading and rewriting | Qwen3-8B | 3 | 3 | 1.00 |
+| + grading and rewriting → + routing and answer checking | Qwen3-4B | 3 | 0 | 0.25 |
+| + grading and rewriting → + routing and answer checking | Qwen3-8B | 1 | 0 | 1.00 |
+| RAG + reranker → + routing and answer checking | Qwen3-4B | 2 | 3 | 1.00 |
+| RAG + reranker → + routing and answer checking | Qwen3-8B | 3 | 2 | 1.00 |
+
 - **Without documents, the models invent answers.** Both answered all 15 unanswerable questions with confident figures, and different ones: asked how many days a university has to pay out a refund under HEC's policy (the policy sets no such deadline), Qwen3-4B said 60 and Qwen3-8B 15. (The LLM-only prompt has no refusal instruction, since there is nothing to check against, so this is how a plain chatbot behaves.)
 - **Retrieval matters far more than model size:** it lifts accuracy from 5% to 75% (4B) and from 9% to 77% (8B), and factual questions from 1 and 5 to 38 of 40.
 - **What the bigger model adds:** both sizes see exactly the same passages, so the difference is reading. Qwen3-8B answered 4 more questions correctly than Qwen3-4B (3 of them table questions) and none fewer, and fewer of its answers made unsupported claims (89% vs 82% faithful). It also refused fewer unanswerable questions (12 vs 14 of 15).
@@ -173,7 +194,7 @@ Correct answers by question type:
 - **The answer check fixed some answers and broke none.** Up to the check, systems 4 and 5 took exactly the same steps on every question, so every difference comes from the check. It flagged 9 of Qwen3-4B's answers and 10 of Qwen3-8B's. With Qwen3-4B, three rewritten answers became correct: a C- described as "Low Pass" instead of "Marginal Pass", an endowment fund of Rs. 15 million called "2 times" Rs. 5 million, and the LUMS single-room hostel fee, where system 4 had given the double-room fee as the single-room one and system 5 refused. One more became partly right. With Qwen3-8B, two wrong answers became partly right and none fully. The 6 correct answers it flagged stayed correct after the rewrite, and no answer that system 4 got right was lost. Faithfulness rose from 90% to 93% (Qwen3-4B) and from 94% to 97% (Qwen3-8B). The check still passes some mistakes: Qwen3-4B placed a UET Lahore student with 40 credit hours "likely in their third year or beyond" (the rules make that the second year) and gave a limit of 20 credit hours instead of 18.
 - **Unanswerable questions: fewer refusals by the rule, mostly in wording.** An unanswerable question counts as refused only when the answer contains the refusal sentence. Systems 4 and 5 met that rule less often: 13, 11 and 12 of 15 for systems 3, 4 and 5 with Qwen3-4B, and 11, 10 and 10 with Qwen3-8B. Read by hand, most of the misses say in their own words that the figure is not given ("The exact amount is not specified in the provided context.") or answer around the question without giving a figure. With system 5, one answer per model stated a wrong figure, against 1 (Qwen3-4B) and 2 (Qwen3-8B) with the reranker. That one is the FAST-NUCES admission-test weight described above: document grading kept the MS handbook's page in all four runs, so it did not catch it. The grades stay as the rule gives them, since the rule was fixed before the test.
 - **The router sent all 100 test questions to the documents** with both models, so on this test set it only adds a model call. Its handling of off-topic messages is in the development findings below.
-- **Differences this small are within chance.** Systems 3, 4 and 5 differ by at most 4 questions out of 100. In an exact McNemar test on the questions where two systems disagree, none of these differences is significant: the smallest p-value is 0.25 (Qwen3-4B, system 5 against system 4: 3 questions gained, none lost). The reranker's gain over vanilla RAG is clear with Qwen3-4B (13 questions gained, 2 lost, p = 0.007) but not with Qwen3-8B (10 and 3, p = 0.09).
+- **Differences this small are within chance.** Systems 3, 4 and 5 differ by at most 4 questions out of 100, and their 95% intervals overlap almost completely. In the paired comparisons above, none of these differences is significant: the smallest p-value is 0.25 (Qwen3-4B, system 5 against system 4: 3 questions gained, none lost). The reranker's gain over vanilla RAG is clear with Qwen3-4B (13 questions gained, 2 lost, p = 0.007) but not with Qwen3-8B (10 and 3, p = 0.09).
 
 The grades are the judge's own, not edited by hand. The judge is not perfectly consistent: Qwen3-8B gave word for word the same answer to the IBA Karachi and BZU guest question with systems 4 and 5, and the judge graded it partial once and correct once. That one verdict is all of system 5's one-question lead over system 4 with Qwen3-8B. A hand check of a sample of the grades is planned, and its agreement rate will be reported.
 

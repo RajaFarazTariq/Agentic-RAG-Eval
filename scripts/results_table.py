@@ -6,7 +6,8 @@ Run from the repo root, after grading each run with scripts/grade_run.py:
 
 Reads every <model>/<system>.graded.json in the folder: one row per system and model,
 simplest system first. A run whose grading stopped early or hit errors is marked, so an
-incomplete number never looks final.
+incomplete number never looks final. Each accuracy comes with its 95% interval, and each
+system is compared with the one before it on the same questions (exact McNemar test).
 """
 
 from __future__ import annotations
@@ -15,7 +16,9 @@ import argparse
 import json
 import re
 import sys
+from math import comb, sqrt
 from pathlib import Path
+from statistics import NormalDist
 from typing import Any
 
 from scripts.common import use_utf8_output
@@ -29,6 +32,55 @@ LABELS = {"llm_only": "LLM only", "vanilla_rag": "Vanilla RAG", "rerank_rag": "R
 TYPES = ("factual", "paraphrase", "table", "multi_hop", "unanswerable")
 TYPE_LABELS = {"factual": "Factual", "paraphrase": "Paraphrase", "table": "Table",
                "multi_hop": "Multi-hop", "unanswerable": "Unanswerable"}
+# Each system against the one it builds on, and the full agentic system against the reranker.
+PAIRS = (("llm_only", "vanilla_rag"), ("vanilla_rag", "rerank_rag"), ("rerank_rag", "graded_rag"),
+         ("graded_rag", "agentic_rag"), ("rerank_rag", "agentic_rag"))
+Z95 = NormalDist().inv_cdf(0.975)  # about 1.96: the z-value of a 95% interval
+
+
+def correct_count(report: dict[str, Any]) -> int:
+    """Answers graded correct (partial ones count as not correct, as in the accuracy)."""
+    return sum(row["correctness"] == "correct" for row in report["rows"])
+
+
+def wilson_interval(successes: int, total: int, z: float = Z95) -> tuple[float, float]:
+    """The Wilson score interval of a share: how far chance alone could move it.
+
+    With 100 questions, 86 correct could come from a system whose true accuracy is anywhere
+    from about 78% to 91%. Unlike plus-or-minus around the share, the interval stays between
+    0 and 1 and still works at 0% and 100%.
+    """
+    if total <= 0:
+        raise ValueError("an interval needs at least one question")
+    share = successes / total
+    spread = z * z / total
+    centre = (share + spread / 2) / (1 + spread)
+    half = z * sqrt(share * (1 - share) / total + spread / (4 * total)) / (1 + spread)
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def mcnemar_p(gained: int, lost: int) -> float:
+    """Exact two-sided McNemar test: could chance alone split the disagreements this unevenly?
+
+    Only questions where two systems disagree count: `gained` are right only with the second,
+    `lost` right only with the first. If the systems were equally good, each disagreement
+    would be a coin flip, so the p-value is a binomial tail, doubled for the two sides.
+    """
+    disagreements = gained + lost
+    if disagreements == 0:
+        return 1.0
+    tail = sum(comb(disagreements, k) for k in range(min(gained, lost) + 1))
+    return min(1.0, 2 * tail / 2 ** disagreements)
+
+
+def paired_counts(first: dict[str, Any], second: dict[str, Any]) -> tuple[int, int]:
+    """Questions right only with the second run (gained) and only with the first (lost)."""
+    before = {row["id"]: row["correctness"] == "correct" for row in first["rows"]}
+    after = {row["id"]: row["correctness"] == "correct" for row in second["rows"]}
+    if before.keys() != after.keys():
+        raise ValueError("the two runs did not grade the same questions")
+    return (sum(after[i] and not before[i] for i in before),
+            sum(before[i] and not after[i] for i in before))
 
 
 def load_reports(folder: Path) -> list[dict[str, Any]]:
@@ -69,14 +121,29 @@ def seconds(value: float | None) -> str:
     return "-" if value is None else f"{value:.1f} s"
 
 
+def interval(report: dict[str, Any]) -> str:
+    """The accuracy's 95% interval, e.g. "78–91%"."""
+    if not report["rows"]:
+        return "-"
+    low, high = wilson_interval(correct_count(report), len(report["rows"]))
+    return f"{low * 100:.0f}–{high * 100:.0f}%"
+
+
+def p_value(p: float) -> str:
+    if p < 0.001:
+        return "< 0.001"
+    return f"{p:.3f}" if p < 0.01 else f"{p:.2f}"
+
+
 def main_table(reports: list[dict[str, Any]]) -> list[str]:
-    lines = ["| System | Model | Accuracy | Answerable: correct | Unanswerable: refused "
+    lines = ["| System | Model | Accuracy | 95% interval | Answerable: correct | Unanswerable: refused "
              "| Answerable: wrongly refused | Faithfulness | Context recall | Cites a source page "
              "| Time per answer |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
     for report in reports:
         s = report["summary"]
-        cells = [*names(report), f"**{percent(s['accuracy'])}**", percent(s["answerable_accuracy"]),
+        cells = [*names(report), f"**{percent(s['accuracy'])}**", interval(report),
+                 percent(s["answerable_accuracy"]),
                  percent(s["refusal_accuracy"]), percent(s["false_refusal_rate"]),
                  percent(s["faithfulness"]), percent(s["context_recall"]),
                  percent(s["citation_accuracy"]), seconds(s["mean_seconds"])]
@@ -99,11 +166,38 @@ def type_table(reports: list[dict[str, Any]]) -> list[str]:
     return lines
 
 
+def paired_table(reports: list[dict[str, Any]]) -> list[str]:
+    """Each pair of systems in PAIRS with the same model, on the same questions.
+
+    Runs with judge errors, run errors or ungraded answers are left out (markdown() lists them).
+    """
+    runs = {(report["run"]["system"], report["run"]["llm"]["model"]): report
+            for report in reports if not any(problems(report))}
+    models = list(dict.fromkeys(report["run"]["llm"]["model"] for report in reports))
+    lines = []
+    for first, second in PAIRS:
+        for model in models:
+            if (first, model) in runs and (second, model) in runs:
+                gained, lost = paired_counts(runs[first, model], runs[second, model])
+                lines.append(f"| {LABELS[first]} → {LABELS[second]} | {model.split('/')[-1]} | "
+                             f"{gained} | {lost} | {p_value(mcnemar_p(gained, lost))} |")
+    if not lines:
+        return []
+    return ["| From → to | Model | Questions gained | Questions lost | p (exact McNemar) |",
+            "|---|---|---|---|---|", *lines]
+
+
 def markdown(reports: list[dict[str, Any]]) -> str:
-    """Both tables and their notes."""
+    """The tables and their notes."""
     lines = main_table(reports) + ["", "Correct answers by question type:", ""] + type_table(reports)
+    paired = paired_table(reports)
+    if paired:
+        lines += ["", "Pairs of systems with the same model, on the same questions (gained: right only "
+                      "with the second system; lost: right only with the first):",
+                  "", *paired]
     judges = sorted({report["judge"]["model"] for report in reports})
-    lines += ["", f"Graded by {', '.join(judges)}."]
+    lines += ["", f"Graded by {', '.join(judges)}. The 95% interval is the Wilson score interval "
+                  "of the accuracy."]
     for report in reports:
         judge_failed, run_errors, missing = problems(report)
         if judge_failed or run_errors or missing:
