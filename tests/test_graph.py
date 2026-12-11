@@ -448,3 +448,20 @@ def test_unusable_check_replies_are_rejected(text):
 ])
 def test_the_query_is_taken_from_the_rewriters_reply(reply, query):
     assert clean_query(reply) == query
+
+
+def test_the_readmes_diagram_shows_every_step_of_the_graph_and_no_other():
+    from xml.etree import ElementTree
+
+    from src.config import PROJECT_ROOT
+
+    labels = {"route_question": "Route", "direct_answer": "Direct reply", "retrieve": "Search",
+              "rerank": "Rerank", "grade_documents": "Grade", "rewrite_query": "Rewrite",
+              "generate": "Answer", "check_hallucination": "Check", "refuse": "Refuse"}
+    system_5 = AgenticRAG(FakeStore([]), CallCounter(ScriptedModel()), FakeReranker(),
+                          GraphSettings(route_question=True, check_hallucination=True))
+    assert set(system_5.graph.get_graph().nodes) - {"__start__", "__end__"} == set(labels)
+    diagram = ElementTree.parse(PROJECT_ROOT / "assets" / "agentic_graph.svg")
+    boxes = {text.text for text in diagram.iter("{http://www.w3.org/2000/svg}text") if text.get("class") == "title"}
+    assert boxes == set(labels.values()) | {"Question", "Cited answer"}
+    assert "](assets/agentic_graph.svg)" in (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
