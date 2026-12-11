@@ -50,7 +50,8 @@ def state(monkeypatch):
                         questions={QUESTION.id: QUESTION}, official=official, examples=["Fee?"],
                         settings={"top_k": 3, "rerank_candidates": 20, "max_question_chars": 50,
                                   "gpu_seconds": {"vanilla_rag": 30, "rerank_rag": 30, "graded_rag": 60,
-                                                  "agentic_rag": 90}})
+                                                  "agentic_rag": 90}},
+                        note="How the answers are made.")
     monkeypatch.setattr(app, "STATE", loaded)
     return loaded
 
@@ -102,3 +103,22 @@ def test_the_examples_cover_every_question_type_and_the_router(config):
     examples = app.examples(config)
     assert len(examples) == len(app.EXAMPLE_TYPES) + 1 and examples[-1] == app.OFF_TOPIC_EXAMPLE
     assert len(set(examples)) == len(examples)
+
+
+def test_the_note_under_the_page_says_how_the_answers_are_made(monkeypatch):
+    monkeypatch.setattr(app, "ON_SPACE", False)
+    on_kaggle = app.footer(True, "Qwen3-8B")
+    assert "Transformers" in on_kaggle and "158 of the 160" in on_kaggle and "\n" not in on_kaggle
+    assert app.SPACE_NOTE not in on_kaggle and on_kaggle.endswith(app.CHECK_NOTE)
+    assert app.footer(False, "qwen3:4b-q4_K_M").startswith("Running on this computer with qwen3:4b-q4_K_M")
+    monkeypatch.setattr(app, "ON_SPACE", True)
+    assert app.SPACE_NOTE in app.footer(True, "Qwen3-8B")
+
+
+def test_the_live_link_on_kaggle_is_asked_for_on_the_command_line():
+    args = app.arguments(["--transformers", "--model", "Qwen/Qwen3-8B", "--share", "--set", "demo.device=auto"])
+    assert (args.transformers, args.model, args.share, args.set) == (True, ["Qwen/Qwen3-8B"], True,
+                                                                     ["demo.device=auto"])
+    assert app.arguments([]).transformers is False  # a Space starts the app without arguments
+    with pytest.raises(SystemExit):
+        app.arguments(["--transformers", "--model", "Qwen/Qwen3-14B"])  # not one of demo.models

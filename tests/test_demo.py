@@ -3,7 +3,7 @@
 import json
 
 from src.config import PROJECT_ROOT
-from src.demo import (SYSTEM_LABELS, Document, baseline_steps, cost_markdown, escape, link_citations,
+from src.demo import (HTML, SYSTEM_LABELS, Document, baseline_steps, cost_markdown, escape, link_citations,
                       load_official, model_label, official_markdown, passages_markdown, question_choice,
                       read_documents, step_line, steps_markdown)
 from src.questions import Question, Source, load_questions
@@ -133,3 +133,17 @@ def test_names_and_choices_for_people():
     assert model_label("qwen3-8b") == "Qwen3-8B" and model_label("other") == "other"
     long = Question("test-007", "x" * 120, "multi_hop", "A.")
     assert question_choice(long) == f"test-007 (multi-hop): {'x' * 89}…"
+
+
+def test_the_same_words_are_written_as_html_for_the_static_explorer():
+    docs = {**DOCS, "odd": Document("Odd & Co", "https://x.edu/a.pdf?v=1&t=2")}
+    answer = link_citations("Fee <b>[fee_policy, p. 6]</b> and [odd, p. 2], not [no_link, p. 1].", docs, HTML)
+    assert answer == ('Fee &lt;b&gt;<a href="https://hec.gov.pk/refund.pdf#page=6" target="_blank" rel="noopener">'
+                      'fee_policy, p. 6</a>&lt;/b&gt; and <a href="https://x.edu/a.pdf?v=1&amp;t=2#page=2" '
+                      'target="_blank" rel="noopener">odd, p. 2</a>, not [no_link, p. 1].')
+    check = {"step": "check_hallucination", "supported": False, "unsupported": ["Fee <5%"], "reason": ""}
+    assert step_line(check, DOCS, HTML) == "<b>Check</b>: not backed by the passages: “Fee &lt;5%”."
+    route = {"step": "route_question", "route": "direct", "reason": "A *greeting*", "fallback": "x"}
+    assert step_line(route, DOCS, HTML) == (
+        "<b>Route</b>: reply directly: the message is not about the documents. <i>A *greeting*</i> "
+        "<i>(the model's reply was unusable, so this step did what the system without it does)</i>")

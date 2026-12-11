@@ -3,6 +3,8 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It answers of
 
 **Status:** work in progress. Five systems are evaluated on the test set with Qwen3-4B and Qwen3-8B: LLM only, vanilla RAG, vanilla RAG + a reranker, and two agentic systems built on it (see [Results](#results)).
 
+**Demo:** [browse every official test-set answer](https://huggingface.co/spaces/RajaFarazTariq/agentic-rag-eval), with the judge's verdict, the steps each system took and the passages it read. To ask your own question, run the live demo on the laptop or on Kaggle's free GPUs (see [Quick start](#quick-start-windows-python-314)).
+
 ## How it works
 
 ![Indexing, once per document: PDFs are read and cleaned, chunked, embedded with BGE-M3 and saved in a Chroma index. Answering, for each question: the question is embedded, the 3 closest chunks are retrieved, Qwen3 answers only from them, and its citations become document and page references.](assets/rag_pipeline.svg)
@@ -20,8 +22,6 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It answers of
 **Answer checking:** the fifth system adds one step to the graph. After the answer is written, the LLM checks it against the passages it was written from and lists every claim they do not back: a figure that differs, or a conclusion that does not follow, such as a day placed in the wrong refund period. If it lists any, the answer is written again in the same conversation, with those claims and the check's reason (at most 2 answers). The second answer is kept even if it still fails the check, because the checker is the same small model and can be wrong. A refusal is not checked. The check's reply is JSON in a fixed form, like the grading's.
 
 **Question routing:** the fifth system also starts with one more step. Before any search, the LLM decides whether the message is about university and HEC rules at all. A greeting, small talk or a general-knowledge question gets a short reply without a search, followed by a fixed note that the reply is not from the documents and what the assistant is for. Anything about education goes to the documents, even a university they don't cover (which is then refused), and so does every message the router is unsure about or whose reply is unusable. The routing reply is JSON in a fixed form, like the grading's.
-
-**Planned additions:** a web demo.
 
 ## Project structure
 
@@ -89,7 +89,7 @@ Demos:
 | `python -m scripts.demo_graph` | A small LangGraph with a conditional edge and a capped retry loop: the shape of the agentic graph, with stand-in steps instead of models |
 | `python app.py` | The web demo in the browser: ask systems 2 to 5 anything, and follow each step; or read the official test-set answers with the judge's verdicts (needs `data/index` and the Ollama model) |
 
-**The web demo online:** on a free Hugging Face ZeroGPU Space, where no model server can run, `app.py` runs Qwen3-4B and Qwen3-8B itself with Transformers (`src/local_llm.py`), at the versions and settings of the official runs, and downloads the search index from a private dataset (the index holds the documents' text, which this repository does not redistribute). `python -m scripts.publish_space` collects the Space's files into `build/space/`.
+**The demo online:** the Hugging Face Space is a static page, built by `python -m scripts.build_explorer` into `build/explorer/`: every official test-set answer with its verdicts, steps and passages, free and always on. Live questions need a GPU, and Hugging Face's Gradio Spaces need a paid plan, so the live demo runs on Kaggle's free GPUs when it is needed: `notebooks/kaggle_live_demo.ipynb` starts `app.py` with a temporary public link. There the model runs inside the app with Transformers (`src/local_llm.py`), at the versions and settings of the official runs. For a paid ZeroGPU Space, `python -m scripts.publish_space` collects its files into `build/space/`; the app then downloads the search index from a private dataset, because the index holds the documents' text, which this repository does not redistribute.
 
 **The demo answers as the official runs did.** `notebooks/kaggle_demo_check.ipynb` ran the demo's code on Kaggle's T4s with the first 20 test questions, both models and systems 2 to 5. 158 of the 160 answers were word for word the official ones; the other 2 differed only in wording ("Tuition Fee" for "tuition fee", and "162 credit hours" said in another order), with the same facts and citations. No routing, grading or check reply was unusable without vLLM forcing its JSON form. In 10 of the 80 graph runs a step differed without changing the answer: passages with almost equal scores swapped places in the search or the reranker (8 runs; the GPUs' arithmetic differs slightly between the two setups), or the router or the answer check gave its reason in other words (2 runs). For one question (test-017) the swap made Qwen3-4B's grader search once more. The answers and the summary are in `results/demo_check/`.
 

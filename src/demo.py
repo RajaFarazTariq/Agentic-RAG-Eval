@@ -1,4 +1,6 @@
-"""What the web demo (app.py) shows, written as Markdown.
+"""What the demos show: as Markdown for the web demo (app.py), as HTML for the static
+results explorer (scripts/build_explorer.py). Both are written by the same functions,
+so they always say the same thing.
 
 - An answer, with each citation linked to the official PDF at that page.
 - The passages the answer was written from.
@@ -11,8 +13,10 @@ Plain functions, so they are tested without a browser or a model.
 from __future__ import annotations
 
 import csv
+import html
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -33,9 +37,36 @@ SYSTEM_LABELS = {
 VERDICTS = {"correct": "✔️ Correct", "partial": "◐ Partly correct", "incorrect": "✗ Incorrect"}
 FAITHFULNESS = {"supported": "every claim is backed by its passages",
                 "unsupported": "makes a claim its passages do not back"}
-FALLBACK = " _(the model's reply was unusable, so this step did what the system without it does)_"
+FALLBACK = "(the model's reply was unusable, so this step did what the system without it does)"
 MARKDOWN_SPECIAL = re.compile(r"([\\`*_\[\]<>#|~$])")
 LIST_START = re.compile(r"^(\s*)(\d+)([.)])|^(\s*)([-+])")  # "8. " or "- " would start a list
+
+
+def escape(text: str) -> str:
+    """Show text from a document or a model as it is in Markdown, not as Markdown formatting."""
+    text = MARKDOWN_SPECIAL.sub(r"\\\1", " ".join(text.split()))
+    return LIST_START.sub(lambda m: f"{m[1]}{m[2]}\\{m[3]}" if m[2] else f"{m[4]}\\{m[5]}", text)
+
+
+@dataclass(frozen=True)
+class Markup:
+    """How the text is written: Markdown (the web demo) or HTML (the static explorer)."""
+
+    escape: Callable[[str], str]  # text from a document or a model, on one line, shown as written
+    answer: Callable[[str], str]  # a model's answer around its citations
+    bold: Callable[[str], str]
+    italic: Callable[[str], str]
+    link: Callable[[str, str], str]  # (written label, address)
+    unlinked: Callable[[str], str]  # a written citation without an address, in brackets
+
+
+MARKDOWN = Markup(escape=escape, answer=lambda text: text,  # answers are shown as the Markdown they are
+                  bold=lambda text: f"**{text}**", italic=lambda text: f"_{text}_",
+                  link=lambda label, url: f"[{label}]({url})", unlinked=lambda label: f"\\[{label}\\]")
+HTML = Markup(escape=lambda text: html.escape(" ".join(text.split())), answer=html.escape,
+              bold=lambda text: f"<b>{text}</b>", italic=lambda text: f"<i>{text}</i>",
+              link=lambda label, url: f'<a href="{html.escape(url)}" target="_blank" rel="noopener">{label}</a>',
+              unlinked=lambda label: f"[{label}]")
 
 
 @dataclass(frozen=True)
@@ -52,24 +83,24 @@ def read_documents(path: Path = SOURCES_CSV) -> dict[str, Document]:
         return {Path(row["file"]).stem: Document(row["title"], row["url"]) for row in csv.DictReader(file)}
 
 
-def escape(text: str) -> str:
-    """Show text from a document or a model as it is, not as Markdown formatting."""
-    text = MARKDOWN_SPECIAL.sub(r"\\\1", " ".join(text.split()))
-    return LIST_START.sub(lambda m: f"{m[1]}{m[2]}\\{m[3]}" if m[2] else f"{m[4]}\\{m[5]}", text)
-
-
-def page_link(doc: str, page: int, documents: dict[str, Document], text: str | None = None) -> str:
-    """A Markdown link to the official PDF at that page, e.g. [doc, p. 4](https://...pdf#page=4)."""
-    label = text or f"{doc}, p. {page}"
+def page_link(doc: str, page: int, documents: dict[str, Document], text: str | None = None,
+              markup: Markup = MARKDOWN) -> str:
+    """A link to the official PDF at that page, e.g. [doc, p. 4](https://...pdf#page=4)."""
+    label = markup.escape(text or f"{doc}, p. {page}")
     document = documents.get(doc)
     if document is None or not document.url:
-        return f"\\[{escape(label)}\\]"
-    return f"[{escape(label)}]({document.url}#page={page})"
+        return markup.unlinked(label)
+    return markup.link(label, f"{document.url}#page={page}")
 
 
-def link_citations(text: str, documents: dict[str, Document]) -> str:
+def link_citations(text: str, documents: dict[str, Document], markup: Markup = MARKDOWN) -> str:
     """The answer with each [doc_name, p. N] turned into a link to that page."""
-    return PAGE_CITATION.sub(lambda m: page_link(m[1].strip(), int(m[2]), documents), text)
+    parts, last = [], 0
+    for match in PAGE_CITATION.finditer(text):
+        parts += [markup.answer(text[last:match.start()]),
+                  page_link(match[1].strip(), int(match[2]), documents, markup=markup)]
+        last = match.end()
+    return "".join(parts + [markup.answer(text[last:])])
 
 
 def passages_markdown(sources: list[SearchResult], documents: dict[str, Document]) -> str:
@@ -85,60 +116,63 @@ def passages_markdown(sources: list[SearchResult], documents: dict[str, Document
     return "\n\n".join(parts)
 
 
-def pages(passages: list[list[Any]], documents: dict[str, Document]) -> str:
+def pages(passages: list[list[Any]], documents: dict[str, Document], markup: Markup = MARKDOWN) -> str:
     """A list of [doc, page] pairs as links: "[a, p. 1](...), [b, p. 7](...)"."""
-    return ", ".join(page_link(doc, int(page), documents) for doc, page in passages) or "none"
+    return ", ".join(page_link(doc, int(page), documents, markup=markup) for doc, page in passages) or "none"
 
 
-def baseline_steps(system: str, top_k: int, candidates: int) -> list[str]:
+def baseline_steps(system: str, top_k: int, candidates: int, markup: Markup = MARKDOWN) -> list[str]:
     """What systems 2 and 3 always do: they have no graph, so they leave no trace."""
+    search, answer = markup.bold("Search"), markup.bold("Answer")
     if system == "vanilla_rag":
-        return [f"**Search**: the question finds the {top_k} closest passages.",
-                "**Answer** from them."]
-    return [f"**Search**: the question finds {candidates} candidate passages.",
-            f"**Rerank**: the reranker keeps the best {top_k}.",
-            "**Answer** from them."]
+        return [f"{search}: the question finds the {top_k} closest passages.", f"{answer} from them."]
+    return [f"{search}: the question finds {candidates} candidate passages.",
+            f"{markup.bold('Rerank')}: the reranker keeps the best {top_k}.",
+            f"{answer} from them."]
 
 
-def step_line(step: dict[str, Any], documents: dict[str, Document]) -> str:
+def step_line(step: dict[str, Any], documents: dict[str, Document], markup: Markup = MARKDOWN) -> str:
     """One of the graph's steps in plain words."""
-    name = step["step"]
+    m, name = markup, step["step"]
+
+    def reason() -> str:
+        return f" {m.italic(m.escape(step['reason']))}" if step.get("reason") else ""
+
     if name == "route_question":
         where = ("search the documents" if step["route"] == "documents"
                  else "reply directly: the message is not about the documents")
-        line = f"**Route**: {where}." + (f" _{escape(step['reason'])}_" if step.get("reason") else "")
+        line = f"{m.bold('Route')}: {where}." + reason()
     elif name == "direct_answer":
-        line = "**Reply** without searching (not from the documents)."
+        line = f"{m.bold('Reply')} without searching (not from the documents)."
     elif name == "retrieve":
-        line = f"**Search** for “{escape(step['query'])}”: {step['found']} passages."
+        line = f"{m.bold('Search')} for “{m.escape(step['query'])}”: {step['found']} passages."
         if "passages" in step:
-            line += f" The closest: {pages(step['passages'], documents)}."
+            line += f" The closest: {pages(step['passages'], documents, m)}."
     elif name == "rerank":
-        line = f"**Rerank**: keeps the best {len(step['passages'])}: {pages(step['passages'], documents)}."
+        line = f"{m.bold('Rerank')}: keeps the best {len(step['passages'])}: {pages(step['passages'], documents, m)}."
     elif name == "grade_documents":
         relevant = step["relevant"]
-        kept = pages([step["passages"][number - 1] for number in relevant], documents) if relevant else "none"
+        kept = pages([step["passages"][number - 1] for number in relevant], documents, m) if relevant else "none"
         enough = ("enough to answer" if step["complete"]
-                  else f"not enough; missing: {escape(step['missing'] or 'the rest of the answer')}")
-        line = f"**Grade**: {len(relevant)} of {len(step['passages'])} passages are relevant ({kept}); {enough}."
-        if step.get("reason"):
-            line += f" _{escape(step['reason'])}_"
+                  else f"not enough; missing: {m.escape(step['missing'] or 'the rest of the answer')}")
+        line = (f"{m.bold('Grade')}: {len(relevant)} of {len(step['passages'])} passages are relevant "
+                f"({kept}); {enough}." + reason())
     elif name == "rewrite_query":
-        line = f"**Rewrite**: the next search looks for “{escape(step['query'])}”."
+        line = f"{m.bold('Rewrite')}: the next search looks for “{m.escape(step['query'])}”."
     elif name == "generate":
         again = " again, fixing what the check found" if step.get("attempt", 1) > 1 else ""
-        line = f"**Answer**{again}, from {step['passages']} passages."
+        line = f"{m.bold('Answer')}{again}, from {step['passages']} passages."
     elif name == "check_hallucination":
         if step["supported"]:
-            line = "**Check**: every claim is backed by the passages."
+            line = f"{m.bold('Check')}: every claim is backed by the passages."
         else:
-            claims = "; ".join(f"“{escape(claim)}”" for claim in step["unsupported"]) or "a claim"
-            line = f"**Check**: not backed by the passages: {claims}."
+            claims = "; ".join(f"“{m.escape(claim)}”" for claim in step["unsupported"]) or "a claim"
+            line = f"{m.bold('Check')}: not backed by the passages: {claims}."
     elif name == "refuse":
-        line = "**Refuse**: nothing relevant was found, so no answer is written."
+        line = f"{m.bold('Refuse')}: nothing relevant was found, so no answer is written."
     else:
-        line = f"**{escape(name)}**"
-    return line + (FALLBACK if step.get("fallback") else "")
+        line = m.bold(m.escape(name))
+    return line + (f" {m.italic(FALLBACK)}" if step.get("fallback") else "")
 
 
 def steps_markdown(lines: list[str]) -> str:
@@ -164,7 +198,8 @@ def model_label(folder: str) -> str:
 def load_official(results_dir: Path) -> dict[str, dict[str, dict[str, dict[str, Any]]]]:
     """The graded test-set answers, by question id, then model label, then system.
 
-    Each answer joins its graded row (verdicts) with its run record (the passages shown).
+    Each answer joins its graded row (verdicts) with its run record: the passages shown (as
+    [doc, page] in "retrieved", and in full in "passages") and the graph's steps ("trace").
     Runs whose grading is incomplete are left out, as in the results tables.
     """
     official: dict[str, dict[str, dict[str, dict[str, Any]]]] = {}
@@ -181,8 +216,10 @@ def load_official(results_dir: Path) -> dict[str, dict[str, dict[str, dict[str, 
         model = model_label(graded_path.parent.name)
         for row in rows:
             record = by_id[row["id"]]
+            shown = record.get("retrieved") or []
             official.setdefault(row["id"], {}).setdefault(model, {})[system] = {
-                **row, "retrieved": [[hit["doc"], hit["page"]] for hit in record.get("retrieved") or []]}
+                **row, "retrieved": [[hit["doc"], hit["page"]] for hit in shown],
+                "passages": shown, "trace": record.get("trace") or []}
     return official
 
 
@@ -193,7 +230,7 @@ def question_choice(question: Question) -> str:
 
 
 def verdict_line(row: dict[str, Any]) -> str:
-    """The judge's (or the refusal rule's) verdicts on one answer."""
+    """The judge's (or the refusal rule's) verdicts on one answer, as plain text."""
     verdict = VERDICTS[row["correctness"]]
     if row["correctness_by"] == "rule":
         verdict += " (the system refused)" if row["scores"].get("refused") else ""
@@ -201,16 +238,19 @@ def verdict_line(row: dict[str, Any]) -> str:
     return verdict + (f" · {faithful}" if faithful else "")
 
 
+def answer_key(question: Question, documents: dict[str, Document], markup: Markup = MARKDOWN) -> str:
+    """The reference answer the judge compared against, with its source pages."""
+    if not question.sources:
+        return "Not in the documents: the right answer is to refuse."
+    return (f"{markup.escape(question.reference_answer)} Source: "
+            + pages([[source.doc, source.page] for source in question.sources], documents, markup) + ".")
+
+
 def official_markdown(question: Question, answers: dict[str, dict[str, Any]],
                       documents: dict[str, Document]) -> str:
     """One test question with its answer key and every system's official answer."""
-    if question.sources:
-        key = f"{escape(question.reference_answer)} Source: " + pages(
-            [[source.doc, source.page] for source in question.sources], documents) + "."
-    else:
-        key = "Not in the documents: the right answer is to refuse."
     parts = [f"**{question.id}** ({question.type.replace('_', '-')}): {escape(question.question)}",
-             f"**Answer key:** {key}"]
+             f"**Answer key:** {answer_key(question, documents)}"]
     for system, label in SYSTEM_LABELS.items():
         row = answers.get(system)
         if row is None:

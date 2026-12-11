@@ -5,10 +5,14 @@ lent to it for each question, and the search index comes from a private dataset.
 else the app asks the model server of configs/base.yaml (Ollama on the laptop) and searches
 data/index:
     python app.py
+On Kaggle's GPUs (notebooks/kaggle_live_demo.ipynb) it runs a model itself too, and --share
+gives a temporary public link, for showing the live demo to someone:
+    python app.py --transformers --model Qwen/Qwen3-8B --share --set demo.device=auto
 """
 
 from __future__ import annotations
 
+import argparse
 import os
 import time
 from dataclasses import dataclass
@@ -43,12 +47,13 @@ Ask about 42 official documents: 19 HEC policies and the regulations of 11 unive
 cites its pages, and you can follow every step the system took. These are the systems and models
 evaluated on a 100-question test set ([results and code]({REPO}))."""
 
-ON_SPACE_NOTE = """The models run here with Hugging Face Transformers, with the official runs' settings
-(half precision, temperature 0, thinking off, at most 512 tokens per reply); the official runs used
-vLLM, so a few answers may be worded differently. vLLM also forced the graph's routing, grading and
-check replies into their JSON form; here the prompts ask for it and each reply is checked.
-A free GPU is lent to each question, with a daily limit per visitor (more when logged in to Hugging Face).
-Answers come only from the documents: check the linked pages before relying on one."""
+TRANSFORMERS_NOTE = """The models run here with Hugging Face Transformers, with the official runs' settings
+(half precision, temperature 0, thinking off, at most 512 tokens per reply). The official runs used vLLM:
+on the first 20 test questions, 158 of the 160 answers were the same word for word, and the other 2 had
+the same facts and citations. vLLM also forced the graph's routing, grading and check replies into their
+JSON form; here the prompts ask for it and each reply is checked."""
+SPACE_NOTE = "A free GPU is lent to each question, with a daily limit per visitor (more when logged in to Hugging Face)."
+CHECK_NOTE = "Answers come only from the documents: check the linked pages before relying on one."
 
 
 @dataclass
@@ -62,6 +67,7 @@ class Loaded:
     official: dict[str, dict[str, dict[str, dict[str, Any]]]]  # src.demo.load_official
     examples: list[str]
     settings: dict[str, Any]  # top_k, rerank_candidates, max_question_chars, gpu_seconds
+    note: str  # how the answers are made, under the page
 
 
 STATE: Loaded | None = None  # filled by load() before the page starts
@@ -90,16 +96,29 @@ def examples(config: dict[str, Any]) -> list[str]:
     return picked + [OFF_TOPIC_EXAMPLE]
 
 
-def load(config: dict[str, Any]) -> Loaded:
-    """Open the index, load the reranker and the models, and build the systems."""
+def footer(in_app: bool, model: str) -> str:
+    """The note under the page: how the answers are made, and a reminder to check them."""
+    if in_app:
+        notes = [" ".join(TRANSFORMERS_NOTE.split())] + ([SPACE_NOTE] if ON_SPACE else [])
+    else:
+        notes = [f"Running on this computer with {model} from the model server in configs/base.yaml."]
+    return " ".join(notes + [CHECK_NOTE])
+
+
+def load(config: dict[str, Any], transformers: bool = False, models: list[str] | None = None) -> Loaded:
+    """Open the index, load the reranker and the models, and build the systems.
+
+    The models run inside the app with Transformers on a Space, or with `transformers`; then
+    `models` (names from demo.models) picks which to load, all of them by default.
+    """
     from src.embeddings import Embedder  # heavy libraries: only when the app starts
     from src.vector_store import VectorStore
 
-    if ON_SPACE:
-        # Transformers cannot force a JSON form (see src/local_llm.py), and every model goes on
-        # the GPU now: ZeroGPU moves them onto the lent GPU for each question.
-        config = apply_overrides(config, ["agentic.json_schema=false", "embeddings.device=cuda",
-                                          "reranker.device=cuda"])
+    in_app = ON_SPACE or transformers
+    if in_app:  # Transformers cannot force a JSON form (see src/local_llm.py)
+        config = apply_overrides(config, ["agentic.json_schema=false"])
+    if ON_SPACE:  # every model goes on the GPU now: ZeroGPU moves them onto the lent GPU for each question
+        config = apply_overrides(config, ["embeddings.device=cuda", "reranker.device=cuda"])
         index_dir = space_index(config)
     else:
         index_dir = PROJECT_ROOT / config["index"]["path"]
@@ -108,11 +127,11 @@ def load(config: dict[str, Any]) -> Loaded:
     store = VectorStore(Embedder.from_config(config["embeddings"]),
                         collection_name=config["index"]["collection"], path=str(index_dir))
     reranker = load_reranker(config)
-    if ON_SPACE:
+    if in_app:
         from src.local_llm import LocalLLM
 
         llms = {model["name"].split("/")[-1]: CallCounter(LocalLLM.from_config(model, config["demo"]))
-                for model in config["demo"]["models"]}
+                for model in config["demo"]["models"] if not models or model["name"] in models}
     else:
         llms = {config["llm"]["model"]: CallCounter(LLMClient.from_config(config["llm"]))}
     systems = {(model, system): system_function(system, config, llm, store, reranker)
@@ -124,7 +143,7 @@ def load(config: dict[str, Any]) -> Loaded:
     return Loaded(documents=read_documents(), llms=llms, systems=systems,
                   questions={question.id: question for question in questions},
                   official=load_official(PROJECT_ROOT / "results" / "test"),
-                  examples=examples(config), settings=settings)
+                  examples=examples(config), settings=settings, note=footer(in_app, next(iter(llms))))
 
 
 def gpu_seconds(question: str, system_label: str, model: str) -> int:
@@ -208,15 +227,30 @@ def page() -> gr.Blocks:
             official = gr.Markdown(show_official(choices[0], official_models[0]))
             for trigger in (choice.change, official_model.change):
                 trigger(show_official, inputs=[choice, official_model], outputs=official)
-        gr.Markdown(ON_SPACE_NOTE if ON_SPACE else
-                    f"Running on this computer with {models[0]} from the model server in configs/base.yaml.")
+        gr.Markdown(STATE.note)
     return blocks
+
+
+def arguments(argv: list[str] | None = None) -> argparse.Namespace:
+    """The command line. On a Space the app starts without any."""
+    names = [model["name"] for model in load_config()["demo"]["models"]]
+    parser = argparse.ArgumentParser(description="The web demo: ask the evaluated systems a question.")
+    parser.add_argument("--transformers", action="store_true",
+                        help="run the models inside the app, as on the Space (needs a GPU)")
+    parser.add_argument("--model", action="append", choices=names,
+                        help="with --transformers: load only this model (repeatable; default: all)")
+    parser.add_argument("--share", action="store_true", help="also give a temporary public link")
+    parser.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                        help="change a setting, e.g. --set demo.device=auto (repeatable)")
+    return parser.parse_args(argv)
 
 
 def main() -> None:
     global STATE
-    STATE = load(load_config())  # on ZeroGPU the models must be placed before the page starts
-    page().launch()
+    args = arguments()
+    # On ZeroGPU the models must be placed before the page starts.
+    STATE = load(load_config(overrides=args.set), transformers=args.transformers, models=args.model)
+    page().launch(share=args.share)
 
 
 if __name__ == "__main__":
