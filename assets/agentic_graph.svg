@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 486" width="960" height="486" role="img" aria-labelledby="title desc">
+  <title id="title">The agentic graph of systems 4 and 5</title>
+  <desc id="desc">A question is first routed: a message that is not about university or HEC rules gets a short direct reply with a note that it is not from the documents. Otherwise the graph searches the 20 closest chunks, the reranker keeps the best 3, and Qwen3 grades them: it keeps the relevant ones and says whether they are enough. If something is missing, it writes a search for the missing part and searches again, at most twice in all; if nothing relevant was found after the last search, it refuses with a fixed sentence. Then Qwen3 answers from the kept passages, citing them, and checks that every claim is backed by them. If a claim is not backed, it answers again, at most twice in all, and the answer comes out with document and page citations. Routing, the direct reply and the check are in system 5 only.</desc>
+  <defs>
+    <linearGradient id="teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#115e59"/></linearGradient><linearGradient id="orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c2410c"/><stop offset="1" stop-color="#9a3412"/></linearGradient><linearGradient id="gray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#57606a"/><stop offset="1" stop-color="#424a53"/></linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".22"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 1L9 5L0 9z" fill="#7d8590"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif; text-anchor: middle; fill: #fff; }
+      .title { font-size: 14.5px; font-weight: 600; }
+      .sub { font-size: 12px; fill-opacity: .9; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace; font-size: 11.5px; }
+      .lane { font-size: 12px; }
+      .note { font-size: 12px; fill: #7d8590; }
+      .start { text-anchor: start; }
+      .end { text-anchor: end; }
+      .icon { fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      .flow { fill: none; stroke: #7d8590; stroke-width: 2; }
+      .only5 { fill: none; stroke: #fff; stroke-opacity: .85; stroke-width: 1.6; stroke-dasharray: 6 4; }
+    </style>
+  </defs>
+
+  <rect x="8" y="8" width="944" height="470" rx="18" fill="#0f766e" fill-opacity=".06" stroke="#0f766e" stroke-opacity=".4" stroke-width="1.5"/>
+  <rect x="28" y="24" width="300" height="26" rx="13" fill="#0f766e"/>
+  <text class="lane" x="178" y="41.5"><tspan font-weight="700" letter-spacing="1.2">AGENTIC GRAPH</tspan><tspan fill-opacity=".9">&#160;&#160;&#183;&#160;&#160;systems 4 and 5</tspan></text>
+
+  <!-- the usual path, left to right -->
+  <path class="flow" d="M142 205H156" marker-end="url(#arrow)"/>
+  <path class="flow" d="M272 205H286" marker-end="url(#arrow)"/>
+  <path class="flow" d="M402 205H416" marker-end="url(#arrow)"/>
+  <path class="flow" d="M532 205H546" marker-end="url(#arrow)"/>
+  <path class="flow" d="M662 205H676" marker-end="url(#arrow)"/>
+  <path class="flow" d="M792 205H806" marker-end="url(#arrow)"/>
+
+  <!-- off-topic: a direct reply -->
+  <path class="flow" d="M214 262V342" marker-end="url(#arrow)"/>
+  <rect x="180" y="289" width="68" height="22" rx="11" fill="#57606a"/>
+  <text class="sub" x="214" y="304.5">off-topic</text>
+
+  <!-- something missing: rewrite the search, then search again -->
+  <path class="flow" d="M590 262V376Q590 384 582 384H508" marker-end="url(#arrow)"/>
+  <text class="note end" x="582" y="331">something missing</text>
+  <path class="flow" d="M378 384H352Q344 384 344 376V262" marker-end="url(#arrow)"/>
+  <text class="note start" x="354" y="304">search again (at most 2 searches)</text>
+
+  <!-- nothing relevant after the last search: refuse -->
+  <path class="flow" d="M626 262V376Q626 384 634 384H676" marker-end="url(#arrow)"/>
+
+  <!-- a claim not backed: answer again -->
+  <path class="flow" d="M864 148V126Q864 118 856 118H742Q734 118 734 126V148" marker-end="url(#arrow)"/>
+  <text class="note" x="799" y="94">a claim not backed:</text>
+  <text class="note" x="799" y="108">answer again (at most 2)</text>
+
+  <!-- done: the answer -->
+  <path class="flow" d="M864 262V342" marker-end="url(#arrow)"/>
+  <text class="note start" x="872" y="296">backed, or</text>
+  <text class="note start" x="872" y="310">2nd answer</text>
+
+  <!-- Question -->
+  <rect x="28" y="150" width="112" height="110" rx="14" fill="url(#teal)" filter="url(#shadow)"/>
+  <rect x="28" y="150" width="112" height="110" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(72 164)"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.75 7.75a2.25 2.25 0 1 1 3.2 2.04c-.6.28-.95.75-.95 1.4v.31"/><circle cx="12" cy="14.1" r=".9" fill="#fff" stroke="none"/></g>
+  <text class="title" x="84" y="212">Question</text>
+  <text class="sub" x="84" y="230">any message</text>
+  <!-- Route (system 5) -->
+  <rect x="158" y="150" width="112" height="110" rx="14" fill="url(#orange)" filter="url(#shadow)"/>
+  <rect x="158" y="150" width="112" height="110" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <rect class="only5" x="162" y="154" width="104" height="102" rx="11"/>
+  <g class="icon" transform="translate(202 164)"><path d="M12 21v-8M12 13L6 7M12 13l6-6"/><path d="M6 11V7h4M18 11V7h-4"/></g>
+  <text class="title" x="214" y="212">Route</text>
+  <text class="sub" x="214" y="230">about university</text>
+  <text class="sub" x="214" y="246">or HEC rules?</text>
+  <!-- Search -->
+  <rect x="288" y="150" width="112" height="110" rx="14" fill="url(#teal)" filter="url(#shadow)"/>
+  <rect x="288" y="150" width="112" height="110" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(332 164)"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.9-4.9"/></g>
+  <text class="title" x="344" y="212">Search</text>
+  <text class="sub" x="344" y="230">20 closest chunks</text>
+  <text class="sub" x="344" y="246">(BGE-M3)</text>
+  <!-- Rerank -->
+  <rect x="418" y="150" width="112" height="110" rx="14" fill="url(#teal)" filter="url(#shadow)"/>
+  <rect x="418" y="150" width="112" height="110" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(462 164)"><path d="M4 6h10M4 12h7M4 18h4"/><path d="M18 5v14M15 16l3 3 3-3"/></g>
+  <text class="title" x="474" y="212">Rerank</text>
+  <text class="sub" x="474" y="230">keep the best 3</text>
+  <text class="sub" x="474" y="246">(cross-encoder)</text>
+  <!-- Grade -->
+  <rect x="548" y="150" width="112" height="110" rx="14" fill="url(#orange)" filter="url(#shadow)"/>
+  <rect x="548" y="150" width="112" height="110" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(592 164)"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L8 4.5"/><path d="M3.5 12l1.5 1.5L8 10.5"/><path d="M4 16.5l3 3M7 16.5l-3 3"/></g>
+  <text class="title" x="604" y="212">Grade</text>
+  <text class="sub" x="604" y="230">keep the relevant;</text>
+  <text class="sub" x="604" y="246">enough to answer?</text>
+  <!-- Answer -->
+  <rect x="678" y="150" width="112" height="110" rx="14" fill="url(#orange)" filter="url(#shadow)"/>
+  <rect x="678" y="150" width="112" height="110" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <g class="icon" transform="translate(722 164)"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></g>
+  <text class="title" x="734" y="212">Answer</text>
+  <text class="sub" x="734" y="230">from the kept</text>
+  <text class="sub" x="734" y="246">passages, cited</text>
+  <!-- Check (system 5) -->
+  <rect x="808" y="150" width="112" height="110" rx="14" fill="url(#orange)" filter="url(#shadow)"/>
+  <rect x="808" y="150" width="112" height="110" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <rect class="only5" x="812" y="154" width="104" height="102" rx="11"/>
+  <g class="icon" transform="translate(852 164)"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></g>
+  <text class="title" x="864" y="212">Check</text>
+  <text class="sub" x="864" y="230">is every claim</text>
+  <text class="sub" x="864" y="246">backed by them?</text>
+
+  <!-- Direct reply (system 5) -->
+  <rect x="138" y="344" width="152" height="80" rx="14" fill="url(#orange)" filter="url(#shadow)"/>
+  <rect x="138" y="344" width="152" height="80" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <rect class="only5" x="142" y="348" width="144" height="72" rx="11"/>
+  <text class="title" x="214" y="372">Direct reply</text>
+  <text class="sub" x="214" y="390">short, with a note:</text>
+  <text class="sub" x="214" y="406">not from the documents</text>
+  <!-- Rewrite -->
+  <rect x="378" y="344" width="128" height="80" rx="14" fill="url(#orange)" filter="url(#shadow)"/>
+  <rect x="378" y="344" width="128" height="80" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <text class="title" x="442" y="372">Rewrite</text>
+  <text class="sub" x="442" y="390">a search for</text>
+  <text class="sub" x="442" y="406">the missing part</text>
+  <!-- Refuse -->
+  <rect x="678" y="344" width="112" height="80" rx="14" fill="url(#gray)" filter="url(#shadow)"/>
+  <rect x="678" y="344" width="112" height="80" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <text class="title" x="734" y="372">Refuse</text>
+  <text class="sub" x="734" y="390">nothing relevant</text>
+  <text class="sub" x="734" y="406">after 2 searches</text>
+  <!-- the answer -->
+  <rect x="808" y="344" width="112" height="80" rx="14" fill="url(#teal)" filter="url(#shadow)"/>
+  <rect x="808" y="344" width="112" height="80" rx="14" fill="url(#gloss)" stroke="#fff" stroke-opacity=".14"/>
+  <text class="title" x="864" y="372">Cited answer</text>
+  <text class="sub mono" x="864" y="391">[2] &#8594; [doc, p. N]</text>
+
+  <!-- legend -->
+  <rect x="28" y="446" width="14" height="14" rx="3" fill="url(#orange)"/>
+  <text class="note start" x="48" y="458">a call to Qwen3</text>
+  <rect x="160" y="446" width="14" height="14" rx="3" fill="url(#teal)"/>
+  <text class="note start" x="180" y="458">no call to Qwen3</text>
+  <rect x="300" y="446" width="14" height="14" rx="3" fill="url(#gray)"/>
+  <text class="note start" x="320" y="458">a fixed reply</text>
+  <rect x="424" y="446" width="14" height="14" rx="3" fill="none" stroke="#7d8590" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <text class="note start" x="444" y="458">system 5 only: system 4 has no routing and no check</text>
+</svg>
