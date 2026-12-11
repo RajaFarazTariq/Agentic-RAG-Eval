@@ -21,7 +21,7 @@ An agentic RAG assistant built with LangGraph and small open LLMs. It answers of
 
 **Question routing:** the fifth system also starts with one more step. Before any search, the LLM decides whether the message is about university and HEC rules at all. A greeting, small talk or a general-knowledge question gets a short reply without a search, followed by a fixed note that the reply is not from the documents and what the assistant is for. Anything about education goes to the documents, even a university they don't cover (which is then refused), and so does every message the router is unsure about or whose reply is unusable. The routing reply is JSON in a fixed form, like the grading's.
 
-**Planned additions:** a hand check of the judge's grades, a failure analysis, and a web demo.
+**Planned additions:** a hand check of the judge's grades and a web demo.
 
 ## Project structure
 
@@ -197,6 +197,25 @@ Pairs of systems with the same model, on the same questions. Gained: right only 
 - **Differences this small are within chance.** Systems 3, 4 and 5 differ by at most 4 questions out of 100, and their 95% intervals overlap almost completely. In the paired comparisons above, none of these differences is significant: the smallest p-value is 0.25 (Qwen3-4B, system 5 against system 4: 3 questions gained, none lost). The reranker's gain over vanilla RAG is clear with Qwen3-4B (13 questions gained, 2 lost, p = 0.007) but not with Qwen3-8B (10 and 3, p = 0.09).
 
 The grades are the judge's own, not edited by hand. The judge is not perfectly consistent: Qwen3-8B gave word for word the same answer to the IBA Karachi and BZU guest question with systems 4 and 5, and the judge graded it partial once and correct once. That one verdict is all of system 5's one-question lead over system 4 with Qwen3-8B. A hand check of a sample of the grades is planned, and its agreement rate will be reported.
+
+## Failure analysis
+
+Every answer of system 5 that the judge did not grade correct (15 per model) was read with its passages and graph steps and given one main cause. The labels and a note on each are in `results/test/failure_analysis.csv`.
+
+| Cause | Qwen3-4B | Qwen3-8B | Example |
+|---|---|---|---|
+| The search never found a source page | 6 | 4 | The FAST-NUCES page was never found, and Qwen3-4B gave NUST's minimum CGPA (3.00) as FAST-NUCES's |
+| The grader dropped a source page that the search had found | 2 | 2 | Without the page that makes 40 credit hours the second year, both models applied the third-year limit (20 instead of 18) |
+| The model misread a passage it was shown | 4 | 4 | Both models read 67% as the 70-74% row of IIUI's grading table (B, 3.00) instead of 65-69% (C+, 2.50) |
+| Unanswerable: gave a figure from a passage about another case | 1 | 1 | The 50% weight of the admission test for MS admissions, given for undergraduates |
+| Unanswerable: gave no figure, but did not use the refusal sentence | 2 | 4 | "The exact amount is not specified in the provided context." |
+
+- **Retrieval is still the biggest cause:** the search or the grader lost a source page in 8 of Qwen3-4B's 15 failures and 6 of Qwen3-8B's. All 10 search misses are multi-hop questions, and in every one the missing page belongs to an institution the question names. When a part was missing, the model said so or refused in 5 of the 10 cases and silently left it out in 1; in the other 4 it filled the gap from another document, such as NUST's rule given as FAST-NUCES's.
+- **Misreading is the second cause, with 4 failures for each model.** Both models misread the IIUI grading table and both left out the second condition of NUST's degree rule (at least a C+ in project work). The others: a difference of one year called two years, a CGPA placed in the wrong grade band, a rule overlooked in a passage that was shown (so the answer was a refusal), and a LUMS admission-fee refund given for the admission security. The answer check passed 6 of these 8 answers and did not check the refusal; on the eighth it flagged the mistake, but the rewrite kept it. The checker is the same small model, so it can repeat the reader's mistake.
+- **Unanswerable questions:** 6 of the 8 failures give no figure but do not use the refusal sentence, and 5 of those say in their own words that the figure is not given. Only the FAST-NUCES question drew a wrong figure, from both models.
+- **The judge:** none of the 30 verdicts looked wrong under the grading rules. The planned hand check also covers answers graded correct.
+
+What would address each cause: searching each institution the question names within that institution's own documents, and keyword search next to the meaning search (search misses); letting the grader add passages but not remove the reranker's top 3 (grader drops: all 4 dropped pages were in it); reading tables as rows and computing comparisons in code (misreading); and having the answer step return a refusal flag in JSON instead of a sentence, so wording cannot hide a refusal (own-words refusals).
 
 ## Development findings
 

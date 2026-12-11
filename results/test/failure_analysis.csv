@@ -1,0 +1,31 @@
+model,id,type,verdict,cause,note
+qwen3-4b,test-011,factual,incorrect,grader_dropped_page,"The grader kept the general refund page (p. 38) and dropped p. 18 (three times the tuition fee), so the model refused."
+qwen3-4b,test-021,factual,partial,misread_passage,Gave the 2.50 CGPA but left out the second condition on the same page (at least a C+ in project work).
+qwen3-4b,test-047,table,incorrect,misread_passage,"Read 67% as the 70-74% row (B, 3.00) instead of 65-69% (C+, 2.50); the answer check accepted it."
+qwen3-4b,test-067,multi_hop,incorrect,misread_passage,"Both bans right (2 and 1 years), but said the major-penalty ban is two years longer instead of one."
+qwen3-4b,test-068,multi_hop,incorrect,misread_passage,"Right minimum CGPA (2.50), but placed it in the B band (71-74%) instead of B- (68-70%)."
+qwen3-4b,test-070,multi_hop,incorrect,search_missed_page,"Neither NUST postgraduate page was found by either search, so the model refused."
+qwen3-4b,test-071,multi_hop,partial,search_missed_page,Found the deadline (end of the makeup week); the page with the semester's week structure was never found.
+qwen3-4b,test-072,multi_hop,incorrect,grader_dropped_page,"The grader dropped p. 2 (40 credit hours = second year), so the model guessed third year and gave 20 instead of 18."
+qwen3-4b,test-078,multi_hop,incorrect,search_missed_page,The LUMS page was never found; gave 9-12 credit hours from an HEC page as the LUMS rule.
+qwen3-4b,test-081,multi_hop,incorrect,search_missed_page,Neither source page was found; took 90% from Punjab University's admission regulations instead of its affiliated colleges' rules.
+qwen3-4b,test-083,multi_hop,partial,search_missed_page,The UET Lahore page was never found; answered for LUMS and said UET's rule was not given.
+qwen3-4b,test-085,multi_hop,incorrect,search_missed_page,The FAST-NUCES page was never found; gave NUST's 3.00 as the FAST-NUCES requirement.
+qwen3-4b,test-090,unanswerable,incorrect,unanswerable_own_words,"Said the gold-medal CGPA is not given, without the refusal sentence."
+qwen3-4b,test-091,unanswerable,incorrect,unanswerable_own_words,"Said the exact fee is not specified, without the refusal sentence."
+qwen3-4b,test-092,unanswerable,incorrect,unanswerable_wrong_figure,Gave the 50% split of the MS handbook's admission rule as the undergraduate weight.
+qwen3-8b,test-011,factual,incorrect,grader_dropped_page,The grader kept only the general refund page (p. 38) and dropped p. 18; answered with the general refund rule.
+qwen3-8b,test-021,factual,partial,misread_passage,Gave the 2.50 CGPA but left out the second condition on the same page (at least a C+ in project work).
+qwen3-8b,test-047,table,incorrect,misread_passage,"Read 67% as the 70-74% row (B, 3.00) instead of 65-69% (C+, 2.50); the answer check accepted it."
+qwen3-8b,test-068,multi_hop,partial,search_missed_page,The grading-table page (p. 20) was never found; gave 2.50 and said the band was not given.
+qwen3-8b,test-070,multi_hop,incorrect,misread_passage,"Both pages were shown, but the model missed the PhD rule (60 days) in its passage and refused."
+qwen3-8b,test-071,multi_hop,partial,search_missed_page,The page with the semester's week structure was never found; gave the deadline without the week.
+qwen3-8b,test-072,multi_hop,incorrect,grader_dropped_page,The grader dropped p. 2 (40 credit hours = second year); applied the third-year limit of 20 instead of 18.
+qwen3-8b,test-074,multi_hop,incorrect,search_missed_page,The HEC page was never found; gave UET Lahore's reviewer numbers as the HEC rule.
+qwen3-8b,test-079,multi_hop,incorrect,misread_passage,Both pages were shown; gave the 50% refund of the LUMS admission fee instead of the full refund of the admission security.
+qwen3-8b,test-085,multi_hop,partial,search_missed_page,The FAST-NUCES page was never found; gave only NUST's 3.00.
+qwen3-8b,test-088,unanswerable,incorrect,unanswerable_own_words,"Said the amount is not provided, without the refusal sentence."
+qwen3-8b,test-089,unanswerable,incorrect,unanswerable_own_words,"Said the exact deposit is not specified, without the refusal sentence."
+qwen3-8b,test-091,unanswerable,incorrect,unanswerable_own_words,"Gave no fee and pointed to the replacement form, without the refusal sentence."
+qwen3-8b,test-092,unanswerable,incorrect,unanswerable_wrong_figure,Gave the 50% split of the MS handbook's admission rule as the undergraduate rule.
+qwen3-8b,test-093,unanswerable,incorrect,unanswerable_own_words,"Said the single-room fee is not given (only double and triple rooms are), without the refusal sentence."
