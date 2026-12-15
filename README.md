@@ -399,7 +399,7 @@ The integration tests load BGE-M3 and call Ollama, so they need about 6 GB of fr
 
 `data/sources.csv` lists every document with its official link, and `python -m scripts.download_data` downloads them into `data/raw/`. The PDFs come from the publishers' own websites and are not redistributed in this repository.
 
-Websites change: Habib University's course catalog link now redirects to an online catalog instead of the PDF, so that file has to be saved from a browser. The official runs therefore use the exact files the questions were written from, attached to the Kaggle notebook as a private dataset, and `tests/test_questions.py` confirms them: every evidence quote must be on its stated page.
+Websites change: Habib University's course catalog link now redirects to an online catalog instead of the PDF. For a file like this, `data/sources.csv` also gives `archive_url`, a copy saved by the [Internet Archive](https://web.archive.org): the download script fetches it when the official link gives no PDF, and the demo's citations link to it. The Habib copy is byte for byte the file the questions were written from. The official runs use those exact files, attached to the Kaggle notebook as a private dataset, and `tests/test_questions.py` confirms them: every evidence quote must be on its stated page.
 
 ## License
 
