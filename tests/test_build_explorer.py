@@ -74,12 +74,26 @@ def test_the_data_cannot_end_its_script_tag_early():
     page = page_html({"answers": "x </script><b>bold</b>"}, "<table></table>")
     data = re.search(r'<script type="application/json" id="data">(.*?)</script>', page, re.S).group(1)
     assert json.loads(data.replace("<\\/", "</")) == {"answers": "x </script><b>bold</b>"}
-    assert "%DATA%" not in page and "%RESULTS%" not in page and "%REPO%" not in page
+    assert not re.search(r"%[A-Z]+%", page)  # every placeholder of the template is filled
+
+
+def test_the_page_plays_the_recorded_demo_and_says_how_it_was_made():
+    page = page_html({}, "<table></table>")
+    section = re.search(r'<section id="live-demo">(.*?)</section>', page, re.S).group(1)
+    assert '<video controls preload="metadata" poster="demo_poster.jpg">' in section
+    assert '<source src="demo.mp4" type="video/mp4"' in section
+    # the video is uploaded to the Space separately: without it, the player is hidden, not broken
+    assert "onerror=\"document.getElementById('live-demo').hidden = true\"" in section
+    assert len(re.findall(r"<li>", section)) == 4
+    note = " ".join(section.split())
+    assert "with Qwen3-8B and system 5" in note and "development set, which is not scored" in note
+    assert "The answers are not edited" in note and "each answer shows its real time" in note
 
 
 def test_the_space_folder_is_a_static_page_with_its_settings(tmp_path):
     out = tmp_path / "explorer"
-    assert {path.as_posix() for path in build(out)} == {"index.html", "README.md", "LICENSE"}
+    assert {path.as_posix() for path in build(out)} == {"index.html", "README.md", "LICENSE", "demo_poster.jpg"}
+    assert (out / "demo_poster.jpg").read_bytes() == (PROJECT_ROOT / "assets" / "demo_poster.jpg").read_bytes()
     settings = yaml.safe_load((out / "README.md").read_text(encoding="utf-8").split("---")[1])
     assert settings["sdk"] == "static" and settings["app_file"] == "index.html"
     assert settings["license"] == "other" and len(settings["short_description"]) <= 60
