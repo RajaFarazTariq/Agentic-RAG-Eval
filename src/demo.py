@@ -71,7 +71,11 @@ HTML = Markup(escape=lambda text: html.escape(" ".join(text.split())), answer=ht
 
 @dataclass(frozen=True)
 class Document:
-    """One source document: its title and official link."""
+    """One source document: its title and the link that opens the PDF.
+
+    The link is the official one, or the archived copy of the same file where the official
+    link no longer gives the PDF (`archive_url` in data/sources.csv).
+    """
 
     title: str
     url: str
@@ -80,12 +84,13 @@ class Document:
 def read_documents(path: Path = SOURCES_CSV) -> dict[str, Document]:
     """Every document's title and link, by doc name (the file name without ".pdf")."""
     with path.open(encoding="utf-8", newline="") as file:
-        return {Path(row["file"]).stem: Document(row["title"], row["url"]) for row in csv.DictReader(file)}
+        return {Path(row["file"]).stem: Document(row["title"], (row.get("archive_url") or "").strip() or row["url"])
+                for row in csv.DictReader(file)}
 
 
 def page_link(doc: str, page: int, documents: dict[str, Document], text: str | None = None,
               markup: Markup = MARKDOWN) -> str:
-    """A link to the official PDF at that page, e.g. [doc, p. 4](https://...pdf#page=4)."""
+    """A link to the document's PDF at that page, e.g. [doc, p. 4](https://...pdf#page=4)."""
     label = markup.escape(text or f"{doc}, p. {page}")
     document = documents.get(doc)
     if document is None or not document.url:

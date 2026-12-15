@@ -16,11 +16,16 @@ HIT = SearchResult("fee_policy:p6:c0", "8. Fees *are* refunded <in full>.", 0.9,
 LINK = "[fee\\_policy, p. 6](https://hec.gov.pk/refund.pdf#page=6)"
 
 
-def test_every_document_has_a_title_and_an_official_link():
+def test_every_document_has_a_title_and_a_link_to_its_pdf():
     documents = read_documents()
     assert len(documents) == 42
     assert all(document.title and document.url.startswith("https://") for document in documents.values())
-    assert documents["hec_undergraduate_education_policy"].url.endswith(".pdf")
+    assert documents["hec_undergraduate_education_policy"].url == (
+        "https://www.hec.gov.pk/english/services/students/UEP/Documents/UGE-Policy.pdf")
+    # Habib's official catalog link now opens a web page, so citations open the archived copy of the PDF
+    catalog = documents["habib_university_course_catalog_academic_policies"].url
+    assert catalog == ("https://web.archive.org/web/20260323053057id_/"
+                       "https://habib.edu.pk/wp-content/uploads/2025/11/HU-Course-Catalog-2025-26.pdf")
 
 
 def test_text_from_documents_and_models_is_shown_as_written():
