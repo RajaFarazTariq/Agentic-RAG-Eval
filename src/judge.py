@@ -39,6 +39,7 @@ class Grade:
 
 @dataclass(frozen=True)
 class AnswerGrades:
+    """The judge's grades of one answer: correctness, and faithfulness when there is something to check."""
     correctness: Grade
     faithfulness: Grade | None  # None: nothing to check (a refusal, or no passages shown)
 

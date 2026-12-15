@@ -92,6 +92,7 @@ class GraphSettings:
 
     @classmethod
     def from_config(cls, config: dict[str, Any]) -> GraphSettings:
+        """The graph's settings from the `agentic` and `retrieval` sections of the config."""
         agentic, retrieval = config["agentic"], config["retrieval"]
         return cls(top_k=retrieval["top_k"], rerank_candidates=retrieval["rerank_candidates"],
                    route_question=agentic["route_question"],

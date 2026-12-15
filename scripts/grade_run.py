@@ -29,6 +29,7 @@ from src.search_result import SearchResult
 
 
 def graded_path(run_path: Path) -> Path:
+    """Where the grades of a run file go: answers.json -> answers.graded.json."""
     return run_path.with_name(run_path.stem + ".graded.json")
 
 
@@ -98,10 +99,12 @@ def reuse_grades(old: dict[str, Any], q: Question, record: dict[str, Any]) -> di
 
 
 def percent(value: float | None) -> str:
+    """A share as a whole percentage, e.g. "86%"; "-" when there is none."""
     return "-" if value is None else f"{value:.0%}"
 
 
 def print_summary(s: dict[str, Any]) -> None:
+    """Print a graded run's summary: accuracy, refusals, faithfulness, recall, citations, cost."""
     print(f"\nQuestions: {s['questions']}  (run errors: {s['errors']})")
     print(f"Accuracy (correct answers, refusals included):  {percent(s['accuracy'])}"
           f"   verdicts: {s['correctness']}")

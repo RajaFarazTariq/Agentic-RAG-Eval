@@ -51,6 +51,7 @@ class TableReport:
 
 @dataclass(frozen=True)
 class DocumentResult:
+    """The tables found in one document, with its number of pages."""
     doc_name: str
     pages: int
     tables: list[TableReport]
@@ -136,10 +137,12 @@ def summarize(results: list[DocumentResult]) -> dict:
 
 
 def percent(part: int, whole: int) -> str:
+    """A share as a whole percentage, e.g. "84%"; "-" when the whole is 0."""
     return f"{part / whole:.0%}" if whole else "-"
 
 
 def print_summary(results: list[DocumentResult], seconds: float, worst: int = 5) -> None:
+    """Print the rows kept per document, the worst-read tables and the totals."""
     s = summarize(results)
     print("\nPer document (tables, rows kept / linked rows):")
     for r in results:

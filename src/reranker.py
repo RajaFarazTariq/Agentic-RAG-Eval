@@ -21,7 +21,8 @@ class PairScorer(Protocol):
     """Anything that scores (question, text) pairs: the cross-encoder, or a fake in tests."""
 
     def predict(self, inputs: Sequence[tuple[str, str]], *, batch_size: int,
-                show_progress_bar: bool) -> Sequence[float]: ...
+                show_progress_bar: bool) -> Sequence[float]:
+        """A relevance score for each (question, passage) pair, as a CrossEncoder gives."""
 
 
 class Reranker:

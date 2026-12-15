@@ -136,6 +136,7 @@ def agreement(graded: list[dict[str, Any]], labels: dict[str, dict[str, str]]) -
 
 
 def print_summary(summary: dict[str, Any], agree: dict[str, Any] | None) -> None:
+    """Print the judge's verdicts and, with hand labels, how often it agrees with them."""
     s = summary
     print(f"\nGraded {s['graded']} of {s['answers']} answers "
           f"({s['correctness_by_judge']} correctness verdicts by the judge, the rest by rule)")

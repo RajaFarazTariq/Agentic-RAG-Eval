@@ -252,6 +252,7 @@ def inputs_problem(config: dict[str, Any]) -> str | None:
 
 
 def package_version(name: str) -> str:
+    """An installed package's version, or "not installed"."""
     try:
         return metadata.version(name)
     except metadata.PackageNotFoundError:
@@ -277,6 +278,7 @@ def attach_scores(result: dict[str, Any], out_dir: Path) -> dict[str, Any]:
 
 
 def print_table(results: list[dict[str, Any]]) -> None:
+    """Print one row per model: whether it started, its speed and its answer-check scores."""
     header = (f"{'Model':18} {'Started':8} {'tok/s':>6} {'Answered':>9} {'Right page':>11} "
               f"{'Refused 2':>10} {'Invented':>9} {'Cut off':>8}")
     print("\n" + header + "\n" + "-" * len(header))

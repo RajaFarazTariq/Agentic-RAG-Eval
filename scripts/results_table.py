@@ -118,6 +118,7 @@ def names(report: dict[str, Any]) -> tuple[str, str]:
 
 
 def seconds(value: float | None) -> str:
+    """A time for the tables, e.g. "3.5 s"; "-" when there is none."""
     return "-" if value is None else f"{value:.1f} s"
 
 
@@ -130,12 +131,14 @@ def interval(report: dict[str, Any]) -> str:
 
 
 def p_value(p: float) -> str:
+    """A p-value for the tables: "< 0.001", three decimals below 0.01, otherwise two."""
     if p < 0.001:
         return "< 0.001"
     return f"{p:.3f}" if p < 0.01 else f"{p:.2f}"
 
 
 def main_table(reports: list[dict[str, Any]]) -> list[str]:
+    """The main results table: one Markdown row per graded run."""
     lines = ["| System | Model | Accuracy | 95% interval | Answerable: correct | Unanswerable: refused "
              "| Answerable: wrongly refused | Faithfulness | Context recall | Cites a source page "
              "| Time per answer |",

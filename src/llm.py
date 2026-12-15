@@ -79,6 +79,7 @@ class CallCounter:
         self.reset()
 
     def reset(self) -> None:
+        """Count from zero again, before a new question."""
         self.calls = 0
         self.prompt_tokens = 0
         self.completion_tokens = 0
@@ -86,6 +87,7 @@ class CallCounter:
 
     def chat(self, messages: list[dict[str, str]],
              response_format: dict[str, Any] | None = None) -> LLMResponse:
+        """Send the conversation to the client, as LLMClient.chat does, and add up what the reply cost."""
         extra = {"response_format": response_format} if response_format else {}
         reply = self.client.chat(messages, **extra)  # a failed call raises LLMError, not counted
         self.calls += 1

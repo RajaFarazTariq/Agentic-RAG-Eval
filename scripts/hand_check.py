@@ -308,6 +308,7 @@ def compare(sample: list[dict[str, Any]], labels: dict[int, dict[str, Any]],
 
 
 def write_sample(out: Path) -> None:
+    """Draw the blind sample of the judge's verdicts and write it, with its tick sheet, to `out`."""
     config = load_config()
     questions = {q.id: q for q in load_questions(PROJECT_ROOT / config["data"]["test_set"])}
     sample = draw_sample(judge_verdicts())
@@ -319,6 +320,7 @@ def write_sample(out: Path) -> None:
 
 
 def print_report(labels_path: Path, out: Path) -> None:
+    """Print how often the hand labels agree with the judge, and every disagreement."""
     sample = [json.loads(line) for line in (out / "sample.jsonl").read_text(encoding="utf-8").splitlines()
               if line.strip()]
     result = compare(sample, load_hand_labels(labels_path), judge_verdicts())

@@ -178,6 +178,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def print_summary(summary: dict[str, Any]) -> None:
+    """Print how the model read the passages: citations, refusals and cut-off answers."""
     s = summary
     print(f"\nAnswerable questions ({s['answerable']}):")
     print(f"  answered instead of refusing:   {s['answered']}/{s['answerable']}")
