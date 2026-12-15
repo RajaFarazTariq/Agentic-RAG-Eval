@@ -25,6 +25,7 @@ CUTOFFS = (3, 5, 10, 20)  # reported with --rerank
 
 
 def rank_text(rank: int | None) -> str:
+    """A source page's rank for printing: "-" when it was not found."""
     return "-" if rank is None else str(rank)
 
 

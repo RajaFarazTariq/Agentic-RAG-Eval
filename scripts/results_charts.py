@@ -61,19 +61,23 @@ def style() -> str:
 
 
 def text(x: float, y: float, content: str, cls: str = "", anchor: str = "start") -> str:
+    """An SVG text element, its content escaped."""
     attributes = (f' class="{cls}"' if cls else "") + (f' text-anchor="{anchor}"' if anchor != "start" else "")
     return f'<text x="{x:.1f}" y="{y:.1f}"{attributes}>{escape(content)}</text>'
 
 
 def line(x1: float, y1: float, x2: float, y2: float, cls: str) -> str:
+    """An SVG line element."""
     return f'<line class="{cls}" x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}"/>'
 
 
 def dot(x: float, y: float, series: int, radius: float) -> str:
+    """An SVG circle for one result, coloured by its series (the model)."""
     return f'<circle class="dot s{series}" cx="{x:.1f}" cy="{y:.1f}" r="{radius:g}"/>'
 
 
 def svg(height: float, title: str, description: str, body: list[str]) -> str:
+    """A whole chart: its size, a title and description for screen readers, styles and body."""
     return "\n".join([
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height:.0f}" width="{WIDTH}" '
         f'height="{height:.0f}" role="img" aria-labelledby="title desc">',
@@ -93,10 +97,12 @@ def model_names(reports: list[dict[str, Any]]) -> list[str]:
 
 
 def system_names(reports: list[dict[str, Any]]) -> list[str]:
+    """The systems of the reports, in table order, each once."""
     return list(dict.fromkeys(report["run"]["system"] for report in reports))  # already in order
 
 
 def by_run(reports: list[dict[str, Any]]) -> dict[tuple[str, str], dict[str, Any]]:
+    """The reports by (system, model name)."""
     return {(report["run"]["system"], names(report)[1]): report for report in reports}
 
 
