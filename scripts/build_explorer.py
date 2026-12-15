@@ -9,6 +9,10 @@ system took and the passages it read; above them, the accuracy of each system. I
 no server and no GPU, so it is hosted for free as a static Hugging Face Space. The
 wording is that of the web demo (src/demo.py). Uploading is done by hand, logged in to
 Hugging Face (the command is printed at the end).
+
+At the top, the page plays a recording of the live demo, demo.mp4, from the Space itself.
+The video is not in this repository: it is uploaded to the Space once, and the page hides
+its player where the file is missing. Its poster image is assets/demo_poster.jpg.
 """
 
 from __future__ import annotations
@@ -32,6 +36,8 @@ REPO = "https://github.com/RajaFarazTariq/Agentic-RAG-Eval"
 TYPE_LABELS = {"factual": "Factual", "paraphrase": "Paraphrase", "table": "Table", "multi_hop": "Multi-hop",
                "unanswerable": "Unanswerable"}
 MARKER = ".explorer-build"  # marks a folder this script wrote, so only such a folder is replaced
+VIDEO = "demo.mp4"  # the recording of the live demo, uploaded to the Space by hand
+POSTER = Path("assets") / "demo_poster.jpg"  # the frame shown before the video plays
 
 README = """---
 title: Agentic RAG Eval
@@ -49,7 +55,8 @@ short_description: Agentic RAG over Pakistani university and HEC rules
 
 Every official test-set answer of [Agentic-RAG-Eval](https://github.com/RajaFarazTariq/Agentic-RAG-Eval):
 five systems, two models, 100 questions, with the judge's verdicts, the steps each system took and the
-passages it read. The code, the method and the full results are in the GitHub repository.
+passages it read, below a short recording of the live demo. The code, the method and the full results
+are in the GitHub repository.
 
 Copyright (c) 2026 Raja Faraz Tariq. All rights reserved: see LICENSE. The HEC and university
 documents belong to their publishers; each passage links to its official PDF.
@@ -129,7 +136,8 @@ def explorer_data(questions: list[Question], official: dict[str, Any], documents
 def page_html(data: dict[str, Any], table: str) -> str:
     """The page: the template, the results table and the data (safe inside a script tag)."""
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    return PAGE.replace("%RESULTS%", table).replace("%REPO%", REPO).replace("%DATA%", payload)
+    return (PAGE.replace("%RESULTS%", table).replace("%REPO%", REPO).replace("%VIDEO%", VIDEO)
+            .replace("%POSTER%", POSTER.name).replace("%DATA%", payload))
 
 
 def build(out: Path, root: Path = PROJECT_ROOT) -> list[Path]:
@@ -149,7 +157,8 @@ def build(out: Path, root: Path = PROJECT_ROOT) -> list[Path]:
                        (MARKER, "Written by scripts/build_explorer.py; replaced on every run.\n")):
         (out / name).write_text(text, encoding="utf-8", newline="\n")
     shutil.copyfile(root / "LICENSE", out / "LICENSE")
-    return [Path("index.html"), Path("README.md"), Path("LICENSE")]
+    shutil.copyfile(root / POSTER, out / POSTER.name)
+    return [Path("index.html"), Path("README.md"), Path("LICENSE"), Path(POSTER.name)]
 
 
 def main() -> None:
@@ -162,6 +171,7 @@ def main() -> None:
     print(f"Wrote {len(written)} files to {args.out} (index.html: {size:.1f} MB)")
     print("\nUpload them, logged in to Hugging Face (hf auth login), with:")
     print(f'    hf upload <your-name>/<space-name> "{args.out}" . --repo-type space --exclude {MARKER}')
+    print(f"The recording of the live demo is uploaded once, the same way, as {VIDEO}; this upload keeps it.")
 
 
 PAGE = """<!doctype html>
@@ -207,6 +217,8 @@ ol { padding-left: 1.4em; margin: 8px 0 0; }
 li { margin: 4px 0; }
 blockquote { margin: 4px 0 12px; padding: 0 0 0 12px; border-left: 3px solid var(--line); color: var(--muted); }
 footer { margin-top: 32px; color: var(--muted); font-size: .9rem; }
+video { display: block; width: 100%; height: auto; border-radius: 6px; background: #000; margin: 4px 0 10px; }
+#live-demo ol { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -217,6 +229,22 @@ footer { margin-top: 32px; color: var(--muted); font-size: .9rem; }
 policies and the regulations of 11 universities. Every answer is shown unchanged, with the judge's verdict,
 the steps the system took and the passages it read. <a href="%REPO%" target="_blank" rel="noopener">Code,
 method and full results on GitHub</a>.</p>
+
+<section id="live-demo">
+<h2>Watch the live demo</h2>
+<!-- Without the recording next to the page (it is uploaded to the Space separately), the player is hidden. -->
+<video controls preload="metadata" poster="%POSTER%"><source src="%VIDEO%" type="video/mp4"
+  onerror="document.getElementById('live-demo').hidden = true"></video>
+<ol class="muted">
+  <li>A factual question: one search, a cited answer, and the citation opening the official PDF at its page.</li>
+  <li>A two-part question: the grader finds a part missing, and the system searches again.</li>
+  <li>A question the documents cannot answer: two searches find nothing, and it refuses.</li>
+  <li>An off-topic message: the router replies without searching.</li>
+</ol>
+<p class="muted">Recorded on Kaggle's free T4 GPUs, with Qwen3-8B and system 5. The first three questions come from
+the development set, which is not scored. The answers are not edited; the waiting while the model works is cut,
+and each answer shows its real time.</p>
+</section>
 
 <h2>Accuracy on the 100 test questions</h2>
 <p class="muted">Correct answers, refusals of unanswerable questions included; in brackets, the 95% interval.</p>
