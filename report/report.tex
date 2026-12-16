@@ -1,0 +1,279 @@
+% Technical report for Agentic-RAG-Eval. Build: tectonic report.tex (see report/README.md).
+% The tables in tables/ are written by `python -m scripts.report_tables` from results/test/.
+\documentclass[10pt,twocolumn]{article}
+\usepackage[a4paper,margin=0.75in,columnsep=0.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\setlist{leftmargin=*,itemsep=1pt,topsep=2pt}
+\renewcommand{\arraystretch}{1.08}
+% Table rows written by scripts/report_tables.py; the primitive \input works inside a tabular.
+\makeatletter\newcommand{\tablerows}[1]{\@@input #1 }\makeatother
+
+\title{\textbf{Do Agentic Steps Help Small Open Models?\\A Step-by-Step Evaluation of Retrieval-Augmented Generation\\over University Regulations}}
+\author{Faraz Tariq\\Independent researcher, Islamabad, Pakistan\\\texttt{thisismefaraz@gmail.com}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Students in Pakistan must follow rules spread over long PDF documents from the Higher Education Commission (HEC) and
+from each university, which often differ on the same point. We ask how far retrieval, and then agentic steps that grade
+the retrieved passages, search again for what is missing, check the answer and route the question, take small open
+language models that run on a free GPU, and what each step costs. We build five systems, from the model alone to a
+LangGraph agent, and evaluate each with Qwen3-4B and Qwen3-8B on a hand-built test set of 100 questions over 42 official
+documents (about 1,800 pages), including multi-hop, table and unanswerable questions. An LLM judge, validated on planted
+errors and by a hand check, grades every answer. Retrieval raises accuracy from 5--9\% to 75--77\%, and a cross-encoder
+reranker to 84--86\%. The agentic steps improve multi-hop answers (10 to 13 of 20 with Qwen3-8B) and faithfulness (91\%
+to 97\%), but lose about as much elsewhere: their 82--85\% is within chance of the reranker, at 2.4--4.5 model calls and
+6--11\,s per answer instead of one call and about 3\,s. A failure analysis attributes about half of the remaining errors
+to retrieval. The code, the test set and every graded answer are public.
+\end{abstract}
+
+\section{Introduction}
+Rules on admission, grading, fees and refunds in Pakistan are published as PDF handbooks by HEC and by each university,
+and they often differ on the same point, such as a minimum CGPA or a refund deadline. Asked such questions without the
+documents, the two models we study answered only 5 and 9 of 100 correctly, and gave a confident figure for every
+question the documents cannot answer. Retrieval-augmented generation (RAG) grounds answers in retrieved
+text~\citep{lewis2020rag,gao2023survey}, and agentic variants add steps that judge the retrieved passages, search again
+or critique the answer~\citep{asai2024selfrag,yan2024crag,jeong2024adaptive}. These steps cost extra model calls, and they
+are often demonstrated with larger or specially trained models. We ask whether they pay off for small open models (4B and
+8B parameters) that run on a free GPU, as a student or a small institution could afford. Our contributions:
+\begin{itemize}
+\item a test set of 100 questions written and verified against 42 official documents, each with its reference answer,
+evidence quote and page, in five types: factual, multi-hop, table, paraphrased and unanswerable;
+\item a step-by-step ablation of five systems with two model sizes, with 95\% intervals and paired significance tests;
+\item an LLM judge validated on planted errors, and a hand check of its verdicts;
+\item a failure analysis of every wrong answer of the full system, with a proposed fix for each cause;
+\item the code, every graded answer, a browsable explorer of all answers and a live demo.\footnote{Code and results:
+\url{https://github.com/RajaFarazTariq/Agentic-RAG-Eval}. Explorer and recorded demo:
+\url{https://huggingface.co/spaces/RajaFarazTariq/agentic-rag-eval}.}
+\end{itemize}
+
+\section{Related work}
+RAG retrieves passages and conditions generation on them~\citep{lewis2020rag}; a cross-encoder that reads the query and
+a passage together is a standard way to re-rank the first results~\citep{nogueira2019passage}. We use the multilingual
+M3 embeddings~\citep{chen2024m3} and an M3-based reranker. Several methods make retrieval adaptive or self-correcting:
+Self-RAG trains a model to retrieve on demand and critique its output with reflection tokens~\citep{asai2024selfrag};
+CRAG evaluates the retrieved documents and triggers corrective actions~\citep{yan2024crag}; Adaptive-RAG chooses a
+retrieval strategy by question complexity~\citep{jeong2024adaptive}. Our systems 4 and 5 follow the same ideas (grade,
+re-search, route, check) with prompting only, no training, which is what a small team can deploy. For evaluation, RGB
+tests noise robustness and negative rejection, i.e.\ refusing when the answer is absent~\citep{chen2024rgb}; RAGAS scores
+faithfulness and relevance without references~\citep{es2024ragas}. We use an LLM judge~\citep{zheng2023judge} from a
+different model family than the models we evaluate, because LLM evaluators tend to favour their own
+generations~\citep{panickssery2024self}. Our multi-hop questions, like those of HotpotQA~\citep{yang2018hotpotqa}, need
+facts from two places, here often two documents of different institutions.
+
+\section{Data}
+\paragraph{Documents.} 42 public English PDFs, about 1,800 pages: 19 HEC policies (undergraduate and graduate
+education, plagiarism, fee refunds, distance learning and others) and 23 regulation documents from 11 Pakistani
+universities (handbooks, academic rules, grading, hostel and refund policies). The documents are not redistributed; the
+repository lists each official link (and, for one file whose link moved, an archived copy of the same file).
+
+\paragraph{Test set.} 100 questions: 40 factual, 20 multi-hop, 15 table, 15 unanswerable and 10 paraphrased (worded
+differently from the document, sometimes with a small calculation). Each question names its institution or document, so
+that it has one right answer, and comes with a reference answer and the exact evidence quote, document and page; an
+automatic test checks that every quote appears on its page. Every document is used, at most six times as a main source.
+Every question was then checked against its source pages a second, independent time, which led to 8 corrections, and all
+42 documents were searched to confirm that the unanswerable questions have no answer. The test set was frozen before any
+scored run. A separate development set of 15 questions was used for all tuning, and a routing set of 15 messages (10
+off-topic, 5 education questions that no document covers) tests the router.
+
+\section{Systems}
+\paragraph{Shared pipeline.} PyMuPDF extracts each page's text, normalised so that ligatures such as ``fi'' still match.
+Pages are split into 200-word chunks with a 40-word overlap, never across pages (3,648 chunks). Each chunk is embedded
+with BGE-M3 together with its document's title, which raised the source page's rank into the top 3 for 12 of 16
+development source pages instead of 5, because chunks rarely name their institution. The answer prompt asks the model
+to answer only from the numbered passages, cite them by number, and otherwise reply with a fixed refusal sentence; the
+code turns each number into a [document, page] citation.
+
+\paragraph{The five systems.}
+(1) \emph{LLM only}: the model answers from memory. (2) \emph{Vanilla RAG}: the 3 closest chunks. (3) \emph{+ Reranker}:
+the 20 closest chunks are re-ordered by a cross-encoder (bge-reranker-v2-m3), which keeps 3. (4) \emph{+ Grading and
+rewriting}, a LangGraph graph (Figure~\ref{fig:graph}): the model grades the reranked passages, keeps the relevant ones
+and says whether they answer the whole question; if a part is missing, it writes a search for that part only and grades
+what the second search finds (at most two searches); if nothing relevant is found, it refuses. (5) \emph{+ Routing and
+answer checking}: a router first sends off-topic messages to a short direct reply (any doubt goes to the documents), and
+after the answer the model lists every claim its passages do not back; if there is one, it answers again with those
+claims and the reason (at most two answers, and the second is kept because the checker can be wrong). The routing,
+grading and checking replies are JSON in a fixed form, enforced by the server and checked by the code; an unusable reply
+is asked for once more, then the step falls back to what the simpler system would do. Prompts were tuned only on the
+development set.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/agentic_graph.png}
+\caption{The graph of systems 4 and 5. Orange steps call the model; teal steps do not; dashed steps exist in system 5
+only. Searches and answers are each capped at two.}
+\label{fig:graph}
+\end{figure*}
+
+\section{Experimental setup}
+\paragraph{Models and serving.} Qwen3-4B and Qwen3-8B~\citep{qwen3}, served by vLLM 0.34.0~\citep{kwon2023vllm} in
+float16 on two NVIDIA T4 GPUs (free Kaggle notebooks), with thinking switched off, temperature 0 and at most 512 tokens
+per reply. The reranker runs on the second GPU.
+
+\paragraph{Grading.} Refusals are graded by rule: refusing an unanswerable question is correct and refusing an
+answerable one is incorrect, where a refusal is the fixed sentence. All other answers are graded by gpt-oss-120b, an
+open-weight model~\citep{openai2025gptoss}, on two questions: does the answer match the reference (correct, partial or
+incorrect), and is every claim backed by the passages it was given (faithfulness). Accuracy counts only correct answers.
+We also report context recall (the share of source pages among the passages shown to the answer step), time and model
+calls per answer.
+
+\paragraph{Checking the judge.} Before the test runs, the judge graded 60 development answers with known grades: 45 real
+answers (44 agreed on correctness) and 15 copies with planted mistakes (all 15 caught); on support, it agreed on 39 of 39
+real and 13 of 14 planted answers. After the runs, the author checked a stratified sample of 40 of its correctness
+verdicts against the reference answers: they agreed on all 40 as correct against not correct, and on 34 of 40 exactly;
+all six disagreements were between partial and incorrect, which does not change any accuracy.
+
+\paragraph{Statistics.} Each accuracy has a 95\% Wilson interval~\citep{wilson1927}. Systems with the same model are
+compared on the same questions with the exact McNemar test~\citep{mcnemar1947}, which counts the questions gained and
+lost between them.
+
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llrcrrrrrr}
+\toprule
+System & Model & Accuracy & 95\% interval & Answerable & Unanswerable & Faithful & Context & Calls & Seconds \\
+ & & & & correct & refused & & recall & & \\
+\midrule
+\tablerows{tables/main.tex}
+\bottomrule
+\end{tabular}
+\caption{Results on the 100 test questions. Time is the mean per answer on T4 GPUs; calls are model calls per answer.}
+\label{tab:main}
+\end{table*}
+
+\section{Results}
+Table~\ref{tab:main} gives the main results, Figure~\ref{fig:accuracy} shows the intervals and times, Table~\ref{tab:types}
+breaks the correct answers down by question type, and Table~\ref{tab:pairs} gives the paired tests.
+
+\paragraph{Retrieval matters most.} Without documents, both models answered every unanswerable question with a confident
+figure, and different ones: asked how many days a university has to pay out a refund under HEC's policy (the policy sets
+no deadline), Qwen3-4B said 60 and Qwen3-8B 15. (The LLM-only prompt has no refusal instruction, so this is how a plain
+chatbot behaves.) Retrieval raised accuracy from 5\% to 75\% (4B) and from 9\% to 77\% (8B), and factual questions from 1
+and 5 to 38 of 40.
+
+\paragraph{The reranker gives the clearest gain.} With the reranker, the answerable questions whose passages missed a
+source page fell from 17 to 10 and context recall rose from 87\% to 92\%. The gains are in the harder types: paraphrased
+questions 7 to 10 for both models, multi-hop 6 to 10 (4B) and 7 to 10 (8B). The gain is significant for Qwen3-4B (13
+questions gained, 2 lost, $p=0.007$) but not for Qwen3-8B ($p=0.09$). A closer passage can also mislead: for an
+unanswerable question about the weight of FAST-NUCES's admission test for undergraduates, the reranker promoted a page on
+MS admissions (test 50\%), and both models answered 50\%.
+
+\paragraph{The agentic steps help where they were aimed, but not overall.} Systems 4 and 5 answered more multi-hop
+questions (10 to 11 with Qwen3-4B and 10 to 13 with Qwen3-8B, from system 3 to system 5) and made fewer unsupported claims
+(faithfulness 91\% to 97\% with Qwen3-8B), but lost about as many questions elsewhere. Their 82--85\% is within chance of
+the reranker's 84--86\%: the smallest $p$ between systems 3, 4 and 5 is 0.25. They also cost more: about 2.4 model calls
+and 6--7.5\,s per answer for system 4, and 4.5 calls and 9--11\,s for system 5, against one call and about 3\,s.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/results_accuracy_time.png}
+\caption{Accuracy with its 95\% interval (left) and mean seconds per answer (right), for each system and model.}
+\label{fig:accuracy}
+\end{figure*}
+
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{llccccc}
+\toprule
+System & Model & \tablerows{tables/types_header.tex} \\
+\midrule
+\tablerows{tables/types.tex}
+\bottomrule
+\end{tabular}
+\caption{Correct answers by question type, with the number of questions of each type (partly correct answers in
+brackets).}
+\label{tab:types}
+\end{table*}
+
+\paragraph{Why.} Of the 10 answerable questions whose reranked passages missed a source page, the second search brought
+every source page to the answer step for 3 (4B) and 4 (8B); multi-hop context recall rose from 72.5\% to 77.5\% and
+82.5\%. In one case the reranker found only LUMS's page for a question on two universities' security deposits; the grader
+named the missing part, the rewritten search found Habib University's page, and the answer became right. But the grader
+also dropped a source page that the reranker had shown, for 3 (4B) and 4 (8B) questions, including the only factual
+question either model lost. The answer check flagged 9 (4B) and 10 (8B) answers; three of Qwen3-4B's became correct, and
+none that system 4 got right was lost. Unanswerable questions were refused less often by the strict rule (13, 11 and 12
+of 15 for systems 3, 4 and 5 with Qwen3-4B; 11, 10 and 10 with Qwen3-8B), mostly because answers said in their own words
+that the figure is not given. The router sent all 100 test questions to the documents; on the routing set, both models
+answered all 10 off-topic messages directly. Finally, the judge graded one identical answer partial once and correct once;
+that single verdict is all of system 5's lead over system 4 with Qwen3-8B.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrr}
+\toprule
+From $\rightarrow$ to & Model & Gained & Lost & $p$ \\
+\midrule
+\tablerows{tables/pairs.tex}
+\bottomrule
+\end{tabular}
+\caption{Paired comparisons on the same 100 questions (exact McNemar test).}
+\label{tab:pairs}
+\end{table}
+
+\section{Failure analysis}
+We read every answer of system 5 that the judge did not grade correct (15 per model) with its passages and steps, and
+gave each one main cause (Table~\ref{tab:failures}). Retrieval is still the largest cause: the search or the grader lost a
+source page in 8 of Qwen3-4B's failures and 6 of Qwen3-8B's. All 10 search misses are multi-hop questions, and each
+missing page belongs to an institution the question names; in 4 of them the model filled the gap from another
+document, such as one university's rule given as another's. Misreading is second, with 4 per model, such as reading 67\% as the 70--74\% row of a grading
+table; the answer check passed 6 of these 8 answers, since the checker is the same small model and can repeat the
+reader's mistake. Of the 8 unanswerable failures, 6 give no figure but do not use the refusal sentence.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrr}
+\toprule
+Main cause & 4B & 8B \\
+\midrule
+Search never found a source page & 6 & 4 \\
+Grader dropped a source page & 2 & 2 \\
+Passage misread & 4 & 4 \\
+Unanswerable: figure from another case & 1 & 1 \\
+Unanswerable: no figure, own words & 2 & 4 \\
+\bottomrule
+\end{tabular}
+\caption{Causes of system 5's wrong answers.}
+\label{tab:failures}
+\end{table}
+
+Each cause suggests a fix to measure on a new test set: search each named institution within its own documents and add
+keyword search next to the dense search (search misses); let the grader add passages but never remove the reranker's top
+three, which held all four dropped pages (grader drops); read tables as rows and compute comparisons in code
+(misreading); and return the refusal as a field in the JSON reply rather than a sentence (refusal wording).
+
+\section{Limitations}
+With 100 questions, the 95\% intervals of the RAG systems are 13 to 16 points wide, so differences of a few questions
+cannot be separated from chance, and each question type has only 10 to 40 questions. The test set has now been studied
+through the failure analysis, so fixes must be measured on new questions. All questions come from one writer, over
+English documents, and each names its institution; real students also ask in Urdu or Roman Urdu, often without naming
+the university. Every grade comes from one judge, which wavers between partial and incorrect. The results hold for 4B
+and 8B models with thinking off on T4 GPUs, and a larger model may benefit differently from the agentic steps.
+
+\section{Conclusion}
+For small open models over regulation documents, retrieval and a reranker deliver most of the accuracy, cheaply.
+Agentic steps make answers to multi-hop questions better and claims more faithful, but they do not raise overall accuracy
+and cost two to three times the time, so they are worth it where faithfulness matters more than speed. Next, we will test
+the same pipeline on questions asked in Urdu and Roman Urdu over the same English documents, with a new test set written
+in those languages, and measure the fixes above on fresh questions.
+
+{\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+\end{document}

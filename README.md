@@ -4,6 +4,8 @@ An agentic RAG assistant for Pakistani university and HEC regulations, built wit
 
 **Demo:** [watch a 1½-minute recording of the live demo and browse every official test-set answer](https://huggingface.co/spaces/RajaFarazTariq/agentic-rag-eval), with the judge's verdict, the steps each system took and the passages it read. To ask your own question, run the live demo on the laptop or on Kaggle's free GPUs (see [Quick start](#quick-start-windows-python-314)).
 
+**Technical report:** [report/report.pdf](report/report.pdf), five pages: the data, the five systems, the evaluation, the results and the failure analysis, with references to related work.
+
 [![The live demo answering a two-part question with system 5 and Qwen3-8B: the grader finds a part missing, the system rewrites its search and searches again, then answers with page citations and checks every claim. Click to watch the recording.](assets/demo_poster.jpg)](https://huggingface.co/spaces/RajaFarazTariq/agentic-rag-eval)
 
 ## The problem
@@ -268,6 +270,7 @@ Demos:
 | `tests/` | Automatic checks (pytest) |
 | `results/` | Saved runs and their grades |
 | `assets/` | Images used in this README |
+| `report/` | The technical report: its LaTeX source, the PDF, and tables written from `results/test/` by `scripts/report_tables.py` |
 | `LICENSE` | Copyright and terms of use |
 
 | Module | Job |
